@@ -2,8 +2,12 @@
 
 Ye Zhang. MUSA 5500 Geospatial Data Science in Python, Fall 2026.
 
-**Website:** https://musa5500.vercel.app/
-**Report:** [`docs/report.md`](docs/report.md) (3 pages, also as [PDF](web/public/report.pdf))
+**Website (GitHub Pages):** https://yezhanggg.github.io/YZMUSA5500/
+**Mirror (Vercel):** https://musa5500.vercel.app/
+
+The home page has two buttons: **Slides** (the House Bill and the method, in 7 slides) and **Tool** (the interactive map).
+
+**Write-up:** a multi-page Quarto site at [`/writeup/`](https://yezhanggg.github.io/YZMUSA5500/writeup/) with four pages: data collection, analysis, visualization and results. The source is in [`writeup/`](writeup/).
 
 ## What this project is
 
@@ -71,6 +75,12 @@ Website:
 cd web && npm install && npm run dev   # Node 22+
 ```
 
-The site is hosted on Vercel at https://musa5500.vercel.app/.
+Write-up (Quarto 1.8). It reads the figures and the saved notebook outputs, then renders into `web/public/writeup/`:
+
+```bash
+python writeup/prepare.py && quarto render writeup
+```
+
+The site is hosted on GitHub Pages (`.github/workflows/pages.yml`) at https://yezhanggg.github.io/YZMUSA5500/, with a mirror on Vercel at https://musa5500.vercel.app/.
 
 Apache-2.0.

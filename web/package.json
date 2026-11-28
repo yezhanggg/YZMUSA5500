@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "preview": "vite preview",
     "notebooks": "python render_notebooks.py",
+    "writeup": "python ../writeup/prepare.py && quarto render ../writeup",
     "report:pdf": "node report_pdf.mjs"
   },
   "dependencies": {

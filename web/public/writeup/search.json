@@ -1,0 +1,198 @@
+[
+  {
+    "objectID": "results.html",
+    "href": "results.html",
+    "title": "4. Results",
+    "section": "",
+    "text": "10%of tracts where an ADU pays off today (356 of 3,445)\n\n\n~1,000ADUs by 2031 under today’s rules (314 to 2,451)\n\n\n~13,500ADUs by 2031 under HB 2186 (6,500 to 20,400)\n\n\n~2.9Mhome lots with room for a unit"
+  },
+  {
+    "objectID": "results.html#what-we-found",
+    "href": "results.html#what-we-found",
+    "title": "4. Results",
+    "section": "What we found",
+    "text": "What we found\nGrowth slowed after 2019. Jobs and real rents grew more slowly after 2019. Most single-tract changes are too noisy to read alone.\nThere are no natural clusters. Tracts spread smoothly across growth paths. The seven K-means groups are a useful summary, not hard types.\nAn ADU pays in about one tract in ten. 356 tracts (10.3%, home to 11.6% of people) pass at $250 per sq ft. Another 26% come close. Most passing tracts are in and around Philadelphia: Montgomery County has the most (76), then Philadelphia (73) and Chester (67).\n\n\n\nWhere a new ADU pays off\n\n\nBuild cost matters most. At $175 per sq ft the share that pays off rises to 36%. At a 7.18% loan rate it falls to 7.3%. Cheaper building may matter as much as the zoning change.\n\n\n\nHow the payoff share moves with build cost and loan rate\n\n\nThe limit differs by place. In Philadelphia the law is the limit: only 1.2% of lots have any legal ADU path, though 73 tracts pass the payoff test. In Pittsburgh every lot has a legal path since Oct 2026, and the yard is the limit. Of the 36 largest other towns, 17 have no ADU text in their code.\nThe bill multiplies ADUs about 13 times. Under today’s rules the forecast gives about 1,000 ADUs from 2027 to 2031. Under HB 2186 it gives about 13,500, about 2,700 a year. That is still only 9% of the homes Pennsylvania permits each year now, because most places fail the payoff test. SB 1346 gives almost the same total.\n\n\n\nADUs by 2031 under HB 2186"
+  },
+  {
+    "objectID": "results.html#limits",
+    "href": "results.html#limits",
+    "title": "4. Results",
+    "section": "Limits",
+    "text": "Limits\n\nACS tract data is noisy, and the 2020-24 population base changed.\nThe crosswalk splits old tracts by land area.\nThe payoff test is a screen with one cost and one running cost share.\nThe forecast factors are judgment calls, written down in shared/assumptions.json. The range shows the assumptions, not statistical error.\nPennsylvania has no ADU permit records, so the totals cannot be checked against real counts.\nJob access covers only Philadelphia."
+  },
+  {
+    "objectID": "results.html#what-would-change-the-answer",
+    "href": "results.html#what-would-change-the-answer",
+    "title": "4. Results",
+    "section": "What would change the answer",
+    "text": "What would change the answer\n\nLower build costs would help more than any change in the loan rate.\nReading more town codes. 71% of people live in towns whose code was not read, so “today” rests on a default.\nMeasuring lots with room beyond Philadelphia and Pittsburgh would replace an estimate."
+  },
+  {
+    "objectID": "results.html#bill-status",
+    "href": "results.html#bill-status",
+    "title": "4. Results",
+    "section": "Bill status",
+    "text": "Bill status\nHB 2186 and SB 1346 were still pending on Nov 21, 2026. Both die if not enacted by Nov 30, 2026."
+  },
+  {
+    "objectID": "analysis.html",
+    "href": "analysis.html",
+    "title": "2. Analysis",
+    "section": "",
+    "text": "The four notebooks run in order. The logic of each step is a tested Python module in pipeline/tract/. The charts and maps in frames below are live. They are the same outputs the notebooks show."
+  },
+  {
+    "objectID": "analysis.html#trends",
+    "href": "analysis.html#trends",
+    "title": "2. Analysis",
+    "section": "1. Trends",
+    "text": "1. Trends\nNotebook 01. Growth before 2019 is compared with growth after 2019 for people, homes, jobs and rent.\n\nStatewide, job growth fell from 0.95% a year to 0.31%.\nReal rent growth fell from 0.76% a year to 0.41%.\nHousing held near 0.4% a year.\nPopulation seems to speed up (0.05% to 0.35%), but part of that comes from the new population base of the 2020-24 ACS.\nAbout 70% to 85% of single-tract changes are inside their margin of error. Statewide totals and group medians are firm. One tract alone is not.\n\n\n\n\nInteractive. Pick a measure from the menu. Drag a box on the scatter to filter the histogram. Each dot is a tract.\n\n\n\n\nChange in growth after 2019"
+  },
+  {
+    "objectID": "analysis.html#clustering",
+    "href": "analysis.html#clustering",
+    "title": "2. Analysis",
+    "section": "2. Clustering",
+    "text": "2. Clustering\nNotebook 02. Tracts are grouped by how they changed, with scikit-learn.\n\nSix yearly growth rates are standardized and clustered.\nk from 2 to 10 is scored by silhouette, Davies-Bouldin, the gap statistic and stability across seeds and subsamples (adjusted Rand index).\nK-means is compared with a Gaussian mixture and Ward clustering.\n\nSilhouette stays between 0.11 and 0.14 for every k, so the groups overlap a lot. K-means with k = 7 is the stable choice (ARI 0.95 across seeds). The groups describe a smooth spread of growth paths. They are a description, not a finding. One group matters for ADUs: 478 tracts where real rent fell before 2019 and then rose 4.8% a year.\n\n\n\nInteractive. Pick a score from the menu to compare k from 2 to 10.\n\n\n\n\nInteractive. Click a group in the legend to highlight it. Shift-click to add more.\n\n\n\n\nThe seven trend groups"
+  },
+  {
+    "objectID": "analysis.html#raster-analysis",
+    "href": "analysis.html#raster-analysis",
+    "title": "2. Analysis",
+    "section": "3. Raster analysis",
+    "text": "3. Raster analysis\nNotebook 03. The NLCD land cover rasters (30 m pixels) give the developed share of every tract by zonal statistics (rasterio and rasterstats).\n\n\n\nYear\nDeveloped km²\nShare of PA land\n\n\n\n\n2010\n16,745\n14.42%\n\n\n2019\n17,374\n14.97%\n\n\n2025\n17,812\n15.34%\n\n\n\nPennsylvania added about 1,070 km² of developed land from 2010 to 2025. 72% of tracts gained some, but the median tract changed only 0.4 points. Most change is in a few tracts at the edge of the suburbs.\n\n\n\nThe pixels behind the numbers: developed land around the fastest changing tract, read with a rasterio window\n\n\n\n\n\nInteractive. The new developed pixels, reprojected to web map coordinates and laid over the streets. Zoom and pan."
+  },
+  {
+    "objectID": "analysis.html#street-network",
+    "href": "analysis.html#street-network",
+    "title": "2. Analysis",
+    "section": "4. Street network",
+    "text": "4. Street network\nNotebook 03. OSMnx builds the Philadelphia street network. Each tract counts the jobs (LODES 2024) it can reach within 30 minutes by car.\n\nThe median Philadelphia tract reaches about 1.4 million jobs, 90% of the jobs in the network area.\nCenter City and North Philadelphia reach the most. The far south and far northeast reach the least.\nHarrisburg and Pittsburgh were planned too. The public OpenStreetMap servers were busy or timed out on every try (last retry Nov 26, 2026), so job access covers Philadelphia only. It is not used in the model for that reason.\n\n\n\n\nInteractive. Hover a tract to see the jobs it reaches within 30 minutes."
+  },
+  {
+    "objectID": "analysis.html#payoff",
+    "href": "analysis.html#payoff",
+    "title": "2. Analysis",
+    "section": "5. Payoff test",
+    "text": "5. Payoff test\nNotebook 04. Does the rent cover the cost to build?\n\nA 600 sq ft 1-bedroom unit costs $175, $250 or $300 per sq ft, plus 15% soft costs.\nAll of it is borrowed for 30 years at 6.53%, the 2026 average.\n30% of the rent goes to vacancy, repairs, tax and insurance.\nAt $250 per sq ft the unit needs $1,562 a month in rent.\n\n\n\n\nInteractive. Pick a loan rate from the menu. Build cost moves the answer the most."
+  },
+  {
+    "objectID": "analysis.html#machine-learning",
+    "href": "analysis.html#machine-learning",
+    "title": "2. Analysis",
+    "section": "6. Machine learning",
+    "text": "6. Machine learning\nNotebook 04. A model predicts housing growth from 2010 to 2020 by tract, from 2010 features only.\n\nModels. A baseline, ridge, a random forest and gradient boosting, all in scikit-learn.\nHonest validation. Whole counties are held out (GroupKFold), and so are 40 km grid blocks, so the model is never scored on its neighbors.\nTuning. GridSearchCV inside a Pipeline, with counties held out. It changed the error by less than 0.001.\nBacktest. Trained on the past and scored five years ahead.\nIntervals. 90% conformal intervals for each tract.\n\nGradient boosting wins with counties held out: R² 0.20 and the lowest error (MAE 0.092 log points), against about 0 for the baseline. It was picked over the random forest named in the proposal (MAE 0.100).\nsearch = GridSearchCV(\n    Pipeline([(\"model\", HistGradientBoostingRegressor())]),\n    {\"model__learning_rate\": [0.03, 0.05, 0.1], \"model__min_samples_leaf\": [10, 20, 40]},\n    cv=GroupKFold(5),\n    scoring=\"neg_mean_absolute_error\",\n)\nsearch.fit(X, y, groups=county)\n\n\n\nInteractive. Pick a validation scheme from the menu.\n\n\n\n\nWhat drives predicted growth\n\n\nFive years ahead, the backtest explains only about 2% of the spread. Housing growth can be ranked a little better than chance, but not forecast well. The 90% intervals are wide on purpose."
+  },
+  {
+    "objectID": "analysis.html#forecast",
+    "href": "analysis.html#forecast",
+    "title": "2. Analysis",
+    "section": "7. ADUs by 2031",
+    "text": "7. ADUs by 2031\nNotebook 04. The ADU count is scenario arithmetic, not a fitted model, because Pennsylvania has no ADU permit records to train on:\n\npeople × a permit rate from cities that allow ADUs × payoff × lots with room × demand × the town’s rule\n\nEach factor has a low, mid and high value. The town’s rule changes between today and the bill. The result is a range for every town and county. See Results."
+  },
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "Housing Demand and ADU Potential Across Pennsylvania",
+    "section": "",
+    "text": "Ye Zhang. MUSA 5500 Geospatial Data Science in Python, Fall 2026."
+  },
+  {
+    "objectID": "index.html#why-this-project",
+    "href": "index.html#why-this-project",
+    "title": "Housing Demand and ADU Potential Across Pennsylvania",
+    "section": "Why this project",
+    "text": "Why this project\nHouse Bill 2186 would allow one accessory dwelling unit (ADU) on every home lot in Pennsylvania. An ADU is a small second home on a house lot, like a backyard cottage or a unit over the garage. The bill covers every town with zoning, Philadelphia and Pittsburgh included. It passed the House 139 to 62 and now sits in a Senate committee. A Senate bill, SB 1346, would do the same outside the two big cities.\nBut legal does not mean built. Philadelphia has allowed ADUs in parts of the city since 2012, and only about 10 have been built legally. An ADU gets built where three things line up:\n\nDemand. People and jobs are growing.\nPayoff. The rent covers the cost to build.\nRoom. The yard has space for a unit."
+  },
+  {
+    "objectID": "index.html#the-question",
+    "href": "index.html#the-question",
+    "title": "Housing Demand and ADU Potential Across Pennsylvania",
+    "section": "The question",
+    "text": "The question\nIf the bill passes, where would ADUs actually get built? Four parts:\n\nWhere are people, homes, jobs and rents growing?\nDid that change after 2019?\nWhere would a new ADU pay for itself?\nHow many ADUs could be built by 2031, under today’s rules and under the bills?\n\nThe study covers all 3,445 census tracts (2020) and 2,572 towns in Pennsylvania, from 2010 to the latest year of each source."
+  },
+  {
+    "objectID": "index.html#the-pipeline",
+    "href": "index.html#the-pipeline",
+    "title": "Housing Demand and ADU Potential Across Pennsylvania",
+    "section": "The pipeline",
+    "text": "The pipeline\n\n\n\n\n\nflowchart LR\n  A[\"Collection&lt;br/&gt;Census API, jobs, permits,&lt;br/&gt;rasters, OpenStreetMap\"] --&gt; B[\"Join to 2020 tracts&lt;br/&gt;crosswalk, 2024 dollars\"]\n  B --&gt; C[\"Analysis&lt;br/&gt;trends, K-means, rasters,&lt;br/&gt;OSMnx, payoff, ML model\"]\n  C --&gt; D[\"Visualization&lt;br/&gt;notebook charts and maps,&lt;br/&gt;web map, slides\"]\n  D --&gt; E[\"Results&lt;br/&gt;ADUs by 2031,&lt;br/&gt;today vs the bill\"]"
+  },
+  {
+    "objectID": "index.html#pages-in-this-write-up",
+    "href": "index.html#pages-in-this-write-up",
+    "title": "Housing Demand and ADU Potential Across Pennsylvania",
+    "section": "Pages in this write-up",
+    "text": "Pages in this write-up\n\n\n\nPage\nWhat it covers\n\n\n\n\n1. Collection\nThe eight sources, how each was collected, and how they were joined\n\n\n2. Analysis\nTrends, clustering, raster analysis, street networks, the payoff test and the machine learning model\n\n\n3. Visualization\nHow the charts, maps, website and slides were built, with the interactive pieces\n\n\n4. Results\nWhat it found, the limits, and what would change the answer"
+  },
+  {
+    "objectID": "index.html#course-requirements",
+    "href": "index.html#course-requirements",
+    "title": "Housing Demand and ADU Potential Across Pennsylvania",
+    "section": "Course requirements",
+    "text": "Course requirements\n\n\n\nRequirement\nWhere\n\n\n\n\nData from an API, not just downloads\nCensus API in get_data.py (Collection)\n\n\nThree or more sources\nEight: ACS, decennial census, LODES jobs, permits, IRS migration, Freddie Mac rates, NLCD rasters, OpenStreetMap\n\n\nComplex geospatial operations\nBlock crosswalk from 2010 to 2020 tracts, blocks summed to tracts, zonal statistics, spatial joins to towns\n\n\nStreet networks with OSMnx\nJobs within 30 minutes (Analysis, step 4)\n\n\nClustering with scikit-learn\nK-means against a Gaussian mixture and Ward (Analysis, step 2)\n\n\nRaster analysis\nrasterio and rasterstats on NLCD land cover (Analysis, step 3)\n\n\nMachine learning with scikit-learn\nGradient boosting with spatial cross-validation and GridSearchCV (Analysis, step 6)\n\n\nInteractive visualizations\nAltair charts with menus, brushing and legend picks, folium maps, and the web map (Visualization)"
+  },
+  {
+    "objectID": "collection.html",
+    "href": "collection.html",
+    "title": "1. Data Collection",
+    "section": "",
+    "text": "All data is free and public. One script, get_data.py, downloads everything. Raw files go to data/raw/. Clean tables go to data/processed/. Large files are not committed to GitHub."
+  },
+  {
+    "objectID": "collection.html#sources",
+    "href": "collection.html#sources",
+    "title": "1. Data Collection",
+    "section": "Sources",
+    "text": "Sources\n\n\n\n\n\n\n\n\n\n\nData\nSource\nHow it is collected\nYears\nLevel\n\n\n\n\nPopulation, rent, home value, income, renters\nACS 5-year\nCensus API (free key)\n2010-14, 2015-19, 2020-24\nTract\n\n\nHousing units\nDecennial Census\nCensus API\n2010, 2020\nTract\n\n\nPopulation by year\nCensus Population Estimates\nScript download\n2010 to 2025\nTown\n\n\nJobs (where people work and live)\nLEHD LODES8\nScript download\n2010, 2014, 2019, 2024\nBlock, summed to tract\n\n\nNew homes permitted\nCensus Building Permits Survey\nScript download\n2010 to 2025\nTown, county\n\n\nPeople moving in and out\nIRS migration\nScript download\n2010-11 to 2022-23\nCounty\n\n\n30-year mortgage rate\nFreddie Mac\nScript download\nWeekly\nState\n\n\nLand cover, 30 m pixels\nAnnual NLCD (USGS)\nWeb map service (WCS), 60 km tiles\n2010, 2019, 2025\nRaster\n\n\nStreet network\nOpenStreetMap\nOSMnx in notebook 03\nCurrent\nMetro area\n\n\nBoundaries and crosswalk\nCensus TIGER\nScript download\n2010, 2020\nAll\n\n\nRent for a 1 bedroom\nHUD Small Area Fair Market Rents\nFeature service\nFY2026\nZIP\n\n\n\nTown ADU rules come from each town’s zoning code, read by hand into rule files with the section cited."
+  },
+  {
+    "objectID": "collection.html#the-census-api",
+    "href": "collection.html#the-census-api",
+    "title": "1. Data Collection",
+    "section": "The Census API",
+    "text": "The Census API\nThe ACS tables come from the Census API, one request per 5-year window. This is the core of the download:\nr = requests.get(\n    f\"https://api.census.gov/data/{year}/acs/acs5\",\n    params={\n        \"get\": \"NAME,\" + \",\".join(ACS_VARS),\n        \"for\": \"tract:*\",\n        \"in\": f\"state:{STATE} county:*\",\n        \"key\": key,\n    },\n    timeout=120,\n)\nrows = r.json()\ndf = pd.DataFrame(rows[1:], columns=rows[0])\ndf[\"GEOID\"] = df.state + df.county + df.tract\ndf[num] = df[num].mask(df[num] &lt; 0)   # Census uses -666666666 for \"no data\"\nThe land cover rasters come from a web map service in 60 km tiles, which are then put together into one statewide mosaic per year."
+  },
+  {
+    "objectID": "collection.html#putting-it-all-on-one-map",
+    "href": "collection.html#putting-it-all-on-one-map",
+    "title": "1. Data Collection",
+    "section": "Putting it all on one map",
+    "text": "Putting it all on one map\nThe sources come at different levels and years. Everything is moved to 2020 census tracts:\n\nTracts changed in 2020. The 2010-14 and 2015-19 ACS use 2010 tracts. They are moved to 2020 tracts with the Census block crosswalk, splitting by land area.\nJobs come by block and are summed to tracts.\nPermits and population by year come by town. They stay at the town level and feed the town forecast.\nDollars are put in 2024 terms with CPI-U, so rents from different years compare fairly.\nMargins of error. Each ACS change is checked against its 90% margin of error, so noise is not read as growth.\n\n\n\n\nMost single-tract changes sit inside their margin of error\n\n\nThe latest year differs by source: ACS 2020-24, population 2025, jobs 2024, permits 2025, migration 2022-23 and land cover 2025."
+  },
+  {
+    "objectID": "visualization.html",
+    "href": "visualization.html",
+    "title": "3. Visualization",
+    "section": "",
+    "text": "The results are shown in four ways. Each one is built for a different reader."
+  },
+  {
+    "objectID": "visualization.html#the-tool",
+    "href": "visualization.html#the-tool",
+    "title": "3. Visualization",
+    "section": "The tool",
+    "text": "The tool\nThe main output is an interactive map of every tract, town and county in Pennsylvania. Try it here, or open it full screen.\n\n\n\n\nLive. Pick a layer on the left. Hover any place for its value. Click a place for its results.\n\n\nWhat you can do on the map:\n\nSwitch the rules. Compare today’s town rules with HB 2186 and SB 1346, and map only what the bill adds.\nPlay the years. The Towns by Year layer steps from 2010 to 2025 with a Play button, for people or for new homes permitted.\nClick a place. See its growth, whether an ADU pays off, the rent it would need, the most it could cost to build, and the highest loan rate that still works.\nUse the table. Sort and search every county and town, click a row to zoom there, or download it as a CSV.\n\n\n\n\nTowns by Year: population change, with Play\n\n\n\n\n\nWhat HB 2186 adds, with the sortable table"
+  },
+  {
+    "objectID": "visualization.html#notebook-charts",
+    "href": "visualization.html#notebook-charts",
+    "title": "3. Visualization",
+    "section": "Notebook charts",
+    "text": "Notebook charts\nEach notebook has interactive charts made with Altair, with menus, brushing and clickable legends. The maps are made with folium. They are shown live on the Analysis page. One more is below: the linked tract explorer. Pick a county on the map and the charts filter to it.\n\n\n\n\nInteractive. Click a county to filter. Drag on the scatter to select tracts."
+  },
+  {
+    "objectID": "visualization.html#design-choices",
+    "href": "visualization.html#design-choices",
+    "title": "3. Visualization",
+    "section": "Design choices",
+    "text": "Design choices\n\nColor with a meaning. Amounts use steps of one hue, dark teal for the most. Growth uses red for loss and green for gain, split at zero. Trend groups get their own distinct colors. Places with no data are grey.\nPlain labels. “Pays off”, “Close” and “Does not pay” instead of model terms. Each legend says what the colors mean.\nRanges, not single numbers. Every ADU count shows a low and high. The bills are always labeled as bills, not law.\nPhones too. The map works on a phone, with the panels as a sheet that slides up."
+  },
+  {
+    "objectID": "visualization.html#how-the-website-is-built",
+    "href": "visualization.html#how-the-website-is-built",
+    "title": "3. Visualization",
+    "section": "How the website is built",
+    "text": "How the website is built\n\nThe notebooks write clean tables to the data drive.\nweb/build_data.py joins them to boundaries and writes small GeoJSON files for the map.\nThe React site reads those files. MapLibre draws them, and the colors change in the browser when you switch a layer, a year or a rule.\nThe notebooks are rendered to HTML (web/render_notebooks.py), and this write-up is rendered with Quarto.\nThe site is published on GitHub Pages and Vercel from the same build."
+  }
+]

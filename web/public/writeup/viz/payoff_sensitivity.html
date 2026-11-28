@@ -1,0 +1,71 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body{margin:0;padding:8px;font-family:system-ui,sans-serif;background:#fff}</style></head>
+<body>
+<style>
+  #altair-viz-ccb6c46ce0c14838bc773495ef7ef817.vega-embed {
+    width: 100%;
+    display: flex;
+  }
+
+  #altair-viz-ccb6c46ce0c14838bc773495ef7ef817.vega-embed details,
+  #altair-viz-ccb6c46ce0c14838bc773495ef7ef817.vega-embed details summary {
+    position: relative;
+  }
+</style>
+<div id="altair-viz-ccb6c46ce0c14838bc773495ef7ef817"></div>
+<script type="text/javascript">
+  var VEGA_DEBUG = (typeof VEGA_DEBUG == "undefined") ? {} : VEGA_DEBUG;
+  (function(spec, embedOpt){
+    let outputDiv = document.currentScript.previousElementSibling;
+    if (outputDiv.id !== "altair-viz-ccb6c46ce0c14838bc773495ef7ef817") {
+      outputDiv = document.getElementById("altair-viz-ccb6c46ce0c14838bc773495ef7ef817");
+    }
+
+    const paths = {
+      "vega": "https://cdn.jsdelivr.net/npm/vega@6?noext",
+      "vega-lib": "https://cdn.jsdelivr.net/npm/vega-lib?noext",
+      "vega-lite": "https://cdn.jsdelivr.net/npm/vega-lite@6.4.1?noext",
+      "vega-embed": "https://cdn.jsdelivr.net/npm/vega-embed@7?noext",
+    };
+
+    function maybeLoadScript(lib, version) {
+      var key = `${lib.replace("-", "")}_version`;
+      return (VEGA_DEBUG[key] == version) ?
+        Promise.resolve(paths[lib]) :
+        new Promise(function(resolve, reject) {
+          var s = document.createElement('script');
+          document.getElementsByTagName("head")[0].appendChild(s);
+          s.async = true;
+          s.onload = () => {
+            VEGA_DEBUG[key] = version;
+            return resolve(paths[lib]);
+          };
+          s.onerror = () => reject(`Error loading script: ${paths[lib]}`);
+          s.src = paths[lib];
+        });
+    }
+
+    function showError(err) {
+      outputDiv.innerHTML = `<div class="error" style="color:red;">${err}</div>`;
+      throw err;
+    }
+
+    function displayChart(vegaEmbed) {
+      vegaEmbed(outputDiv, spec, embedOpt)
+        .catch(err => showError(`Javascript Error: ${err.message}<br>This usually means there's a typo in your chart specification. See the javascript console for the full traceback.`));
+    }
+
+    if(typeof define === "function" && define.amd) {
+      requirejs.config({paths});
+      let deps = ["vega-embed"];
+      require(deps, displayChart, err => showError(`Error loading script: ${err.message}`));
+    } else {
+      maybeLoadScript("vega", "6")
+        .then(() => maybeLoadScript("vega-lite", "6.4.1"))
+        .then(() => maybeLoadScript("vega-embed", "7"))
+        .catch(showError)
+        .then(() => displayChart(vegaEmbed));
+    }
+  })({"config": {"view": {"continuousWidth": 300, "continuousHeight": 300}}, "data": {"name": "data-4e06f2ad0921cbabb7a980a97412455e"}, "mark": {"type": "line", "point": true}, "encoding": {"color": {"field": "rent_basis", "title": "Rent basis", "type": "nominal"}, "tooltip": [{"field": "rent_basis", "type": "nominal"}, {"field": "rate_label", "type": "nominal"}, {"field": "psf", "type": "quantitative"}, {"field": "share_yes", "format": ".1%", "type": "quantitative"}, {"field": "pop_share_yes", "format": ".1%", "title": "share of people", "type": "quantitative"}], "x": {"field": "psf", "scale": {"zero": false}, "title": "Build cost per sq ft ($)", "type": "quantitative"}, "y": {"axis": {"format": "%"}, "field": "share_yes", "title": "Share of tracts that pay", "type": "quantitative"}}, "height": 280, "params": [{"name": "rate", "bind": {"input": "select", "options": ["2026 average (6.53%)", "latest week (7.18%)"], "name": "Loan rate "}, "value": "2026 average (6.53%)"}], "title": "Where a 600 sq ft unit pays off, by build cost", "transform": [{"filter": "(datum.rate_label === rate)"}], "width": 440, "$schema": "https://vega.github.io/schema/vega-lite/v6.4.1.json", "datasets": {"data-4e06f2ad0921cbabb7a980a97412455e": [{"rent_basis": "rent_b1", "rate_name": "2026 average", "rate": 0.0653, "cost_level": "low", "psf": 175.0, "tracts": 3445, "share_yes": 0.3637155297532656, "share_maybe": 0.1007256894049346, "share_no": 0.5355587808417998, "pop_share_yes": 0.400693728430445, "rate_label": "2026 average (6.53%)"}, {"rent_basis": "rent_b1", "rate_name": "2026 average", "rate": 0.0653, "cost_level": "mid", "psf": 250.0, "tracts": 3445, "share_yes": 0.1033381712626995, "share_maybe": 0.260377358490566, "share_no": 0.6362844702467344, "pop_share_yes": 0.1159055105529848, "rate_label": "2026 average (6.53%)"}, {"rent_basis": "rent_b1", "rate_name": "2026 average", "rate": 0.0653, "cost_level": "high", "psf": 300.0, "tracts": 3445, "share_yes": 0.0400580551523947, "share_maybe": 0.3236574746008708, "share_no": 0.6362844702467344, "pop_share_yes": 0.0431271655969567, "rate_label": "2026 average (6.53%)"}, {"rent_basis": "rent_b1", "rate_name": "latest week", "rate": 0.0718, "cost_level": "low", "psf": 175.0, "tracts": 3445, "share_yes": 0.3059506531204644, "share_maybe": 0.0914368650217706, "share_no": 0.6026124818577648, "pop_share_yes": 0.3358188978125901, "rate_label": "latest week (7.18%)"}, {"rent_basis": "rent_b1", "rate_name": "latest week", "rate": 0.0718, "cost_level": "mid", "psf": 250.0, "tracts": 3445, "share_yes": 0.0734397677793904, "share_maybe": 0.232510885341074, "share_no": 0.6940493468795356, "pop_share_yes": 0.0818368955464545, "rate_label": "latest week (7.18%)"}, {"rent_basis": "rent_b1", "rate_name": "latest week", "rate": 0.0718, "cost_level": "high", "psf": 300.0, "tracts": 3445, "share_yes": 0.0275761973875181, "share_maybe": 0.2783744557329463, "share_no": 0.6940493468795356, "pop_share_yes": 0.0306366894419608, "rate_label": "latest week (7.18%)"}, {"rent_basis": "rent_b1_tract", "rate_name": "2026 average", "rate": 0.0653, "cost_level": "low", "psf": 175.0, "tracts": 2146, "share_yes": 0.3373718546132339, "share_maybe": 0.086672879776328, "share_no": 0.575955265610438, "pop_share_yes": 0.3711069895889992, "rate_label": "2026 average (6.53%)"}, {"rent_basis": "rent_b1_tract", "rate_name": "2026 average", "rate": 0.0653, "cost_level": "mid", "psf": 250.0, "tracts": 2146, "share_yes": 0.1178937558247903, "share_maybe": 0.2194780987884436, "share_no": 0.6626281453867661, "pop_share_yes": 0.1291475810158549, "rate_label": "2026 average (6.53%)"}, {"rent_basis": "rent_b1_tract", "rate_name": "2026 average", "rate": 0.0653, "cost_level": "high", "psf": 300.0, "tracts": 2146, "share_yes": 0.043336439888164, "share_maybe": 0.2940354147250699, "share_no": 0.6626281453867661, "pop_share_yes": 0.042567242586986, "rate_label": "2026 average (6.53%)"}, {"rent_basis": "rent_b1_tract", "rate_name": "latest week", "rate": 0.0718, "cost_level": "low", "psf": 175.0, "tracts": 2146, "share_yes": 0.277260018639329, "share_maybe": 0.1043802423112768, "share_no": 0.6183597390493942, "pop_share_yes": 0.3061145079034466, "rate_label": "latest week (7.18%)"}, {"rent_basis": "rent_b1_tract", "rate_name": "latest week", "rate": 0.0718, "cost_level": "mid", "psf": 250.0, "tracts": 2146, "share_yes": 0.0904007455731593, "share_maybe": 0.1868592730661696, "share_no": 0.722739981360671, "pop_share_yes": 0.0982597217862344, "rate_label": "latest week (7.18%)"}, {"rent_basis": "rent_b1_tract", "rate_name": "latest week", "rate": 0.0718, "cost_level": "high", "psf": 300.0, "tracts": 2146, "share_yes": 0.0344827586206896, "share_maybe": 0.2427772600186393, "share_no": 0.722739981360671, "pop_share_yes": 0.0345020636937245, "rate_label": "latest week (7.18%)"}, {"rent_basis": "safmr_1br", "rate_name": "2026 average", "rate": 0.0653, "cost_level": "low", "psf": 175.0, "tracts": 3445, "share_yes": 0.6075471698113207, "share_maybe": 0.1262699564586357, "share_no": 0.2661828737300435, "pop_share_yes": 0.6460124595205382, "rate_label": "2026 average (6.53%)"}, {"rent_basis": "safmr_1br", "rate_name": "2026 average", "rate": 0.0653, "cost_level": "mid", "psf": 250.0, "tracts": 3445, "share_yes": 0.1654571843251088, "share_maybe": 0.4420899854862119, "share_no": 0.3924528301886792, "pop_share_yes": 0.1806860916874644, "rate_label": "2026 average (6.53%)"}, {"rent_basis": "safmr_1br", "rate_name": "2026 average", "rate": 0.0653, "cost_level": "high", "psf": 300.0, "tracts": 3445, "share_yes": 0.0661828737300435, "share_maybe": 0.5413642960812772, "share_no": 0.3924528301886792, "pop_share_yes": 0.0662946410911309, "rate_label": "2026 average (6.53%)"}, {"rent_basis": "safmr_1br", "rate_name": "latest week", "rate": 0.0718, "cost_level": "low", "psf": 175.0, "tracts": 3445, "share_yes": 0.5076923076923077, "share_maybe": 0.1404934687953556, "share_no": 0.3518142235123367, "pop_share_yes": 0.5470857591181383, "rate_label": "latest week (7.18%)"}, {"rent_basis": "safmr_1br", "rate_name": "latest week", "rate": 0.0718, "cost_level": "mid", "psf": 250.0, "tracts": 3445, "share_yes": 0.1172714078374455, "share_maybe": 0.3904208998548621, "share_no": 0.4923076923076923, "pop_share_yes": 0.1263412404322756, "rate_label": "latest week (7.18%)"}, {"rent_basis": "safmr_1br", "rate_name": "latest week", "rate": 0.0718, "cost_level": "high", "psf": 300.0, "tracts": 3445, "share_yes": 0.0412191582002902, "share_maybe": 0.4664731494920174, "share_no": 0.4923076923076923, "pop_share_yes": 0.0403402383305966, "rate_label": "latest week (7.18%)"}, {"rent_basis": "median_rent_all", "rate_name": "2026 average", "rate": 0.0653, "cost_level": "low", "psf": 175.0, "tracts": 3261, "share_yes": 0.5587243176939589, "share_maybe": 0.1076356945722171, "share_no": 0.333639987733824, "pop_share_yes": 0.607148265951847, "rate_label": "2026 average (6.53%)"}, {"rent_basis": "median_rent_all", "rate_name": "2026 average", "rate": 0.0653, "cost_level": "mid", "psf": 250.0, "tracts": 3261, "share_yes": 0.2033118675252989, "share_maybe": 0.3554124501686599, "share_no": 0.4412756823060411, "pop_share_yes": 0.2302236447605862, "rate_label": "2026 average (6.53%)"}, {"rent_basis": "median_rent_all", "rate_name": "2026 average", "rate": 0.0653, "cost_level": "high", "psf": 300.0, "tracts": 3261, "share_yes": 0.0916896657467034, "share_maybe": 0.4670346519472554, "share_no": 0.4412756823060411, "pop_share_yes": 0.1022705951437174, "rate_label": "2026 average (6.53%)"}, {"rent_basis": "median_rent_all", "rate_name": "latest week", "rate": 0.0718, "cost_level": "low", "psf": 175.0, "tracts": 3261, "share_yes": 0.4814474087703158, "share_maybe": 0.119901870591843, "share_no": 0.3986507206378411, "pop_share_yes": 0.5294871113456275, "rate_label": "latest week (7.18%)"}, {"rent_basis": "median_rent_all", "rate_name": "latest week", "rate": 0.0718, "cost_level": "mid", "psf": 250.0, "tracts": 3261, "share_yes": 0.1582336706531738, "share_maybe": 0.323213738117142, "share_no": 0.5185525912296841, "pop_share_yes": 0.1776261105554153, "rate_label": "latest week (7.18%)"}, {"rent_basis": "median_rent_all", "rate_name": "latest week", "rate": 0.0718, "cost_level": "high", "psf": 300.0, "tracts": 3261, "share_yes": 0.0683839313094143, "share_maybe": 0.4130634774609015, "share_no": 0.5185525912296841, "pop_share_yes": 0.0750341315286954, "rate_label": "latest week (7.18%)"}]}}, {"mode": "vega-lite"});
+</script></body></html>

@@ -1,0 +1,49 @@
+project:
+  type: website
+  output-dir: ../web/public/writeup
+  render:
+    - index.qmd
+    - collection.qmd
+    - analysis.qmd
+    - visualization.qmd
+    - results.qmd
+  resources:
+    - viz/
+    - figures/
+
+website:
+  title: "Backyard Homes PA"
+  page-navigation: true
+  navbar:
+    background: light
+    left:
+      - href: index.qmd
+        text: Overview
+      - href: collection.qmd
+        text: 1. Collection
+      - href: analysis.qmd
+        text: 2. Analysis
+      - href: visualization.qmd
+        text: 3. Visualization
+      - href: results.qmd
+        text: 4. Results
+    right:
+      - href: ../index.html
+        text: Website
+      - icon: github
+        href: https://github.com/yezhanggg/YZMUSA5500
+        aria-label: Code on GitHub
+  page-footer:
+    left: "MUSA 5500 Geospatial Data Science in Python. Fall 2026. Ye Zhang."
+    right: "Estimates, not legal advice. Bills are not law."
+
+format:
+  html:
+    theme: [cosmo, theme.scss]
+    toc: true
+    toc-title: On this page
+    fig-align: center
+    code-copy: true
+    link-external-newwindow: true
+    smooth-scroll: true
+    include-after-body: resize.html

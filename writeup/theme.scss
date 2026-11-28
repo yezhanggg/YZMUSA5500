@@ -1,0 +1,28 @@
+/*-- scss:defaults --*/
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap');
+$primary: #143c3c;
+$body-bg: #f7f5f0;
+$body-color: #1e293b;
+$link-color: #1f5e5a;
+$navbar-bg: #f7f5f0;
+$navbar-fg: #334155;
+$footer-bg: #f7f5f0;
+$font-family-sans-serif: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+$headings-font-family: 'Source Serif 4', Georgia, serif;
+$headings-font-weight: 600;
+$font-size-root: 17px;
+
+/*-- scss:rules --*/
+.navbar { border-bottom: 1px solid #d6d3d1; }
+.navbar-brand, .navbar-title { font-family: $headings-font-family; font-weight: 600; color: $primary !important; }
+h1.title { font-size: 2.4rem; letter-spacing: -0.01em; }
+h2 { margin-top: 2.2rem; padding-bottom: 0.3rem; border-bottom: 1px solid #d6d3d1; }
+.viz { width: 100%; border: 1px solid #d6d3d1; border-radius: 10px; background: #fff; margin: 0.6rem 0 0.3rem; }
+.viz-note { font-size: 0.85rem; color: #78716c; margin-bottom: 1.6rem; }
+.big-numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1rem; margin: 1.2rem 0 1.8rem; }
+.big-numbers div { background: #fff; border: 1px solid #d6d3d1; border-radius: 10px; padding: 0.9rem 1rem; }
+.big-numbers b { display: block; font-family: $headings-font-family; font-size: 2rem; color: $primary; line-height: 1.1; }
+.big-numbers span { font-size: 0.9rem; color: #475569; }
+.step-links a { display: inline-block; margin: 0 0.6rem 0.6rem 0; padding: 0.45rem 0.9rem; border-radius: 8px; background: $primary; color: #fff; text-decoration: none; font-weight: 600; }
+.step-links a.alt { background: #fff; color: $primary; border: 1px solid #d6d3d1; }
+table { font-size: 0.92rem; }

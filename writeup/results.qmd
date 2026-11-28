@@ -1,0 +1,50 @@
+---
+title: "4. Results"
+subtitle: "The bill opens the door. The rent decides."
+---
+
+::: {.big-numbers}
+<div><b>10%</b><span>of tracts where an ADU pays off today (356 of 3,445)</span></div>
+<div><b>~1,000</b><span>ADUs by 2031 under today's rules (314 to 2,451)</span></div>
+<div><b>~13,500</b><span>ADUs by 2031 under HB 2186 (6,500 to 20,400)</span></div>
+<div><b>~2.9M</b><span>home lots with room for a unit</span></div>
+:::
+
+## What we found
+
+**Growth slowed after 2019.** Jobs and real rents grew more slowly after 2019. Most single-tract changes are too noisy to read alone.
+
+**There are no natural clusters.** Tracts spread smoothly across growth paths. The seven K-means groups are a useful summary, not hard types.
+
+**An ADU pays in about one tract in ten.** 356 tracts (10.3%, home to 11.6% of people) pass at $250 per sq ft. Another 26% come close. Most passing tracts are in and around Philadelphia: Montgomery County has the most (76), then Philadelphia (73) and Chester (67).
+
+![Where a new ADU pays off](figures/04_payoff_map.png)
+
+**Build cost matters most.** At $175 per sq ft the share that pays off rises to 36%. At a 7.18% loan rate it falls to 7.3%. Cheaper building may matter as much as the zoning change.
+
+![How the payoff share moves with build cost and loan rate](figures/04_payoff_sensitivity.png){width=85%}
+
+**The limit differs by place.** In Philadelphia the law is the limit: only 1.2% of lots have any legal ADU path, though 73 tracts pass the payoff test. In Pittsburgh every lot has a legal path since Oct 2026, and the yard is the limit. Of the 36 largest other towns, 17 have no ADU text in their code.
+
+**The bill multiplies ADUs about 13 times.** Under today's rules the forecast gives about 1,000 ADUs from 2027 to 2031. Under HB 2186 it gives about 13,500, about 2,700 a year. That is still only 9% of the homes Pennsylvania permits each year now, because most places fail the payoff test. SB 1346 gives almost the same total.
+
+![ADUs by 2031 under HB 2186](figures/04_forecast_map.png)
+
+## Limits
+
+- ACS tract data is noisy, and the 2020-24 population base changed.
+- The crosswalk splits old tracts by land area.
+- The payoff test is a screen with one cost and one running cost share.
+- The forecast factors are judgment calls, written down in `shared/assumptions.json`. The range shows the assumptions, not statistical error.
+- Pennsylvania has no ADU permit records, so the totals cannot be checked against real counts.
+- Job access covers only Philadelphia.
+
+## What would change the answer
+
+1. **Lower build costs** would help more than any change in the loan rate.
+2. **Reading more town codes.** 71% of people live in towns whose code was not read, so "today" rests on a default.
+3. **Measuring lots with room** beyond Philadelphia and Pittsburgh would replace an estimate.
+
+## Bill status
+
+HB 2186 and SB 1346 were still pending on Nov 21, 2026. Both die if not enacted by Nov 30, 2026.

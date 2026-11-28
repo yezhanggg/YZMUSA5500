@@ -7,12 +7,18 @@ import { cx } from '../lib/cx';
 import { SPRING_TAB } from '../components/primitives';
 import { href, useRoute, type Page } from './route';
 
-export const NAV: { page: Page; label: string }[] = [
+/** The menu. The write-up is a separate Quarto site at writeup/, so it is a plain link, not a hash page. */
+export const NAV: { page: Page | 'writeup'; label: string }[] = [
   { page: 'home', label: 'Home' },
+  { page: 'slides', label: 'Slides' },
   { page: 'proposal', label: 'Proposal' },
-  { page: 'map', label: 'Map' },
+  { page: 'map', label: 'Tool' },
+  { page: 'writeup', label: 'Write-up' },
   { page: 'notebooks', label: 'Notebooks & Code' },
 ];
+
+export const WRITEUP_URL = 'writeup/index.html';
+const linkOf = (p: Page | 'writeup') => (p === 'writeup' ? WRITEUP_URL : href(p));
 
 /** The house mark with the course number. */
 function Brand({ small }: { small?: boolean }) {
@@ -53,7 +59,7 @@ function MenuList({ current, onPick }: { current: Page; onPick: () => void }) {
   return (
     <motion.div role="menu" aria-label="Pages" initial={{ opacity: 0, y: -6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, scale: 0.98, transition: { duration: 0.12 } }} transition={SPRING_TAB} style={{ transformOrigin: 'top right' }} className="absolute right-0 top-full z-50 mt-2 w-[220px] rounded-md bg-white p-1 shadow-lg ring-1 ring-stone-300">
       {NAV.map((n) => (
-        <a key={n.page} role="menuitem" href={href(n.page)} onClick={onPick} aria-current={n.page === current ? 'page' : undefined} className={cx('tap block rounded-lg px-3 py-2 text-small font-semibold transition-colors', n.page === current ? 'bg-stone-100 text-slate-900' : 'text-slate-800 hover:bg-stone-100')}>
+        <a key={n.page} role="menuitem" href={linkOf(n.page)} onClick={onPick} aria-current={n.page === current ? 'page' : undefined} className={cx('tap block rounded-lg px-3 py-2 text-small font-semibold transition-colors', n.page === current ? 'bg-stone-100 text-slate-900' : 'text-slate-800 hover:bg-stone-100')}>
           {n.label}
         </a>
       ))}
@@ -75,7 +81,7 @@ export function SiteHeader() {
           {NAV.map((n) => {
             const on = n.page === page;
             return (
-              <a key={n.page} href={href(n.page)} aria-current={on ? 'page' : undefined} className={cx('relative px-3 py-1.5 text-small font-semibold transition-colors', on ? 'text-slate-900' : 'text-slate-600 hover:text-slate-900')}>
+              <a key={n.page} href={linkOf(n.page)} aria-current={on ? 'page' : undefined} className={cx('relative px-3 py-1.5 text-small font-semibold transition-colors', on ? 'text-slate-900' : 'text-slate-600 hover:text-slate-900')}>
                 {on && <motion.span layoutId="nav-pill" className="absolute inset-x-3 -bottom-[17px] h-[2px] bg-violet-800" transition={SPRING_TAB} />}
                 <span className="relative">{n.label}</span>
               </a>

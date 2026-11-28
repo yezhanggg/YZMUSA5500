@@ -1,0 +1,57 @@
+---
+title: "3. Visualization"
+subtitle: "From notebook charts to a map anyone can use"
+---
+
+The results are shown in four ways. Each one is built for a different reader.
+
+| Where | Built with | For whom |
+|---|---|---|
+| Static figures | matplotlib and GeoPandas | The write-up and the slides |
+| Notebook charts and maps | Altair and folium (GeoPandas `.explore()`) | Anyone checking the method |
+| The web map (the tool) | React, MapLibre GL and GeoJSON from `web/build_data.py` | Planners, homeowners, the public |
+| The slides | The same website, as a short deck | The class presentation |
+
+## The tool
+
+The main output is an interactive map of every tract, town and county in Pennsylvania. Try it here, or [open it full screen](../index.html#/map).
+
+::: {.column-screen-inset}
+<iframe class="viz" src="../index.html#/map" height="680" loading="lazy" title="The interactive map"></iframe>
+<p class="viz-note">Live. Pick a layer on the left. Hover any place for its value. Click a place for its results.</p>
+:::
+
+What you can do on the map:
+
+- **Switch the rules.** Compare today's town rules with HB 2186 and SB 1346, and map only what the bill adds.
+- **Play the years.** The Towns by Year layer steps from 2010 to 2025 with a Play button, for people or for new homes permitted.
+- **Click a place.** See its growth, whether an ADU pays off, the rent it would need, the most it could cost to build, and the highest loan rate that still works.
+- **Use the table.** Sort and search every county and town, click a row to zoom there, or download it as a CSV.
+
+![Towns by Year: population change, with Play](figures/site_yearly.png)
+
+![What HB 2186 adds, with the sortable table](figures/site_gain.png)
+
+## Notebook charts
+
+Each notebook has interactive charts made with Altair, with menus, brushing and clickable legends. The maps are made with folium. They are shown live on the [Analysis](analysis.qmd) page. One more is below: the linked tract explorer. Pick a county on the map and the charts filter to it.
+
+::: {.column-screen-inset}
+<iframe class="viz" src="viz/linked_view.html" height="870" loading="lazy" title="Linked tract explorer"></iframe>
+<p class="viz-note">Interactive. Click a county to filter. Drag on the scatter to select tracts.</p>
+:::
+
+## Design choices
+
+- **Color with a meaning.** Amounts use steps of one hue, dark teal for the most. Growth uses red for loss and green for gain, split at zero. Trend groups get their own distinct colors. Places with no data are grey.
+- **Plain labels.** "Pays off", "Close" and "Does not pay" instead of model terms. Each legend says what the colors mean.
+- **Ranges, not single numbers.** Every ADU count shows a low and high. The bills are always labeled as bills, not law.
+- **Phones too.** The map works on a phone, with the panels as a sheet that slides up.
+
+## How the website is built
+
+1. The notebooks write clean tables to the data drive.
+2. `web/build_data.py` joins them to boundaries and writes small GeoJSON files for the map.
+3. The React site reads those files. MapLibre draws them, and the colors change in the browser when you switch a layer, a year or a rule.
+4. The notebooks are rendered to HTML (`web/render_notebooks.py`), and this write-up is rendered with Quarto.
+5. The site is published on GitHub Pages and Vercel from the same build.

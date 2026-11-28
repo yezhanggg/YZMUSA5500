@@ -1,0 +1,16 @@
+<script>
+// Fits each chart frame to its content. Charts draw after the page loads, so it checks a few times.
+document.querySelectorAll('iframe.viz').forEach(function (f) {
+  if (!f.getAttribute('src') || f.getAttribute('src').indexOf('viz/') !== 0) return;
+  function fit() {
+    try {
+      var d = f.contentDocument;
+      var h = Math.max(d.body.scrollHeight, d.documentElement.scrollHeight);
+      var body = d.body.getBoundingClientRect().height;
+      if (body > 60) f.style.height = Math.ceil(body + 20) + 'px';
+      else if (h > 60) f.style.height = h + 'px';
+    } catch (e) {}
+  }
+  f.addEventListener('load', function () { [300, 1000, 2500, 5000].forEach(function (t) { setTimeout(fit, t); }); });
+});
+</script>

@@ -1,15 +1,15 @@
 // Pages live in the hash (#/results, #/notebooks/01_trends), so a static host only needs index.html.
 import { useSyncExternalStore } from 'react';
 
-/** The four pages in the menu, and the report (linked from Home, printed to the PDF). */
-export type Page = 'home' | 'proposal' | 'map' | 'notebooks' | 'report';
+/** The pages in the menu, the slides (linked from Home) and the report (printed to the PDF). */
+export type Page = 'home' | 'slides' | 'proposal' | 'map' | 'notebooks' | 'report';
 export interface Route {
   page: Page;
   /** The notebook open on #/notebooks/<id>. */
   sub: string | null;
 }
 
-const PAGES: Page[] = ['home', 'proposal', 'map', 'notebooks', 'report'];
+const PAGES: Page[] = ['home', 'slides', 'proposal', 'map', 'notebooks', 'report'];
 /** Pages of the older, longer site, sent to where their content is now. */
 const MOVED: Record<string, Page> = { recreate: 'notebooks', code: 'notebooks', data: 'report', methods: 'report', results: 'report' };
 

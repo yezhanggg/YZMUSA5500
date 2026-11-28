@@ -1,4 +1,4 @@
-// The site: Home, Proposal, Map, and Notebooks & Code (plus the report, linked from Home). One page
+// The site: Home (two doors: the slides and the map), Proposal, Map, and Notebooks & Code (plus the report). One page
 // at a time, picked by the hash (site/route.ts). The map (MapLibre) loads in its own chunk.
 import { Suspense, lazy, useEffect } from 'react';
 import { useRoute, type Page } from './site/route';
@@ -7,12 +7,14 @@ import Home from './site/Home';
 import DocPage from './site/DocPage';
 import Notebooks, { NotebookView } from './site/Notebooks';
 import Footer from './site/Footer';
+import Slides from './site/Slides';
 import { NOTEBOOKS } from './site/config';
 
 const ExplorePage = lazy(() => import('./explore/ExplorePage'));
 
 const TITLE: Record<Page, string> = {
   home: 'Housing Demand and ADUs in Pennsylvania',
+  slides: 'Slides',
   proposal: 'Proposal',
   map: 'Map',
   notebooks: 'Notebooks & Code',
@@ -31,6 +33,8 @@ export default function App() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [page, sub]);
+
+  if (page === 'slides') return <Slides sub={sub} />;
 
   if (page === 'map')
     return (
