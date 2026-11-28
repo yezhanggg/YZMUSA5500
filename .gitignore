@@ -10,3 +10,6 @@ __pycache__/
 .pytest_cache/
 .DS_Store
 test-results/
+
+# Personal files (talk script). Never pushed
+/nopush/
