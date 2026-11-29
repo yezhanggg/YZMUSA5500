@@ -4,7 +4,7 @@
 import { useEffect } from 'react';
 import type { ExpressionSpecification, Map as MLMap } from 'maplibre-gl';
 import { mapRef, useTool } from './store';
-import { LEGEND_ORDER, STATUS_COLOR, loadPlaces, paintGroups, placesShown, usePlaces, type PlaceMode } from './places';
+import { LEGEND_ORDER, STATUS_COLOR, countyStatus, loadPlaces, paintGroups, placesShown, usePlaces, type PlaceMode } from './places';
 
 export const PLACE_LAYERS = ['place-fill', 'place-hatch', 'place-line'] as const;
 const HATCH_IMAGE = 'bh-place-hatch';
@@ -67,12 +67,27 @@ export function usePlacesLayer() {
   const areas = useTool((s) => s.areas);
   const level = useTool((s) => s.level);
   const metric = useTool((s) => s.metric);
+  const forecastOn = useTool((s) => s.forecastOn);
   const mode = useTool((s) => s.rule);
   const loaded = usePlaces((s) => s.state);
-  const on = placesShown({ level, metric });
+  const on = placesShown({ level, metric, forecastOn });
+  // Where to Build by county: each county in the status most of its people live under (countyStatus).
+  const byCounty = !forecastOn && metric === 'legal' && level === 'county';
   useEffect(() => {
-    if (on) void loadPlaces();
-  }, [on]);
+    if (on || byCounty) void loadPlaces();
+  }, [on, byCounty]);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (status !== 'ready' || areas !== 'ready' || !map || !map.getSource('counties')) return;
+    if (!map.getLayer('county-legal-fill')) {
+      const before = map.getStyle().layers.find((l) => l.type === 'symbol')?.id;
+      map.addLayer({ id: 'county-legal-fill', type: 'fill', source: 'counties', layout: { visibility: 'none' }, paint: { 'fill-color': STATUS_COLOR.unknown, 'fill-opacity': 0.62 } }, before);
+    }
+    const st = countyStatus(usePlaces.getState().places, mode);
+    const pairs = [...st.entries()].flatMap(([name, s]) => [name, STATUS_COLOR[s]]);
+    map.setPaintProperty('county-legal-fill', 'fill-color', (pairs.length ? ['match', ['get', 'NAME'], ...pairs, STATUS_COLOR.unknown] : STATUS_COLOR.unknown) as unknown as ExpressionSpecification);
+    map.setLayoutProperty('county-legal-fill', 'visibility', byCounty ? 'visible' : 'none');
+  }, [status, areas, byCounty, mode, loaded]);
   useEffect(() => {
     const map = mapRef.current;
     if (status !== 'ready' || areas !== 'ready' || !map) return;

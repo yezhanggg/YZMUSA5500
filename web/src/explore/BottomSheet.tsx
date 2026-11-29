@@ -1,5 +1,6 @@
 // Tablet and phone: one bottom sheet with the Details of the picked area. It peeks (the name and the answer line)
 // and opens on tap, on a drag of its top part, or when a spot is picked.
+import { drawOf } from './levels';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { motion } from 'motion/react';
 import { cx } from '../lib/cx';
@@ -29,9 +30,8 @@ export default function BottomSheet({ maxWidth }: { maxWidth?: number }) {
 
   // Where to Build answers for the municipality: its name heads the sheet (as in the right panel).
   const legal = useTool((s) => placesShown(s));
-  const level = useTool((s) => s.level);
-  const townHead = useTool((s) => s.level === 'tract' && s.metric === 'yearly');
-  const head = headOf(spot, legal || townHead, level);
+  const level = useTool((s) => drawOf(s));
+  const head = headOf(spot, legal, level);
 
   // Drag the handle or the title up to open the sheet, down to shrink it. The sheet follows the finger, then settles
   // open or peeking (by the direction of the drag). A short tap still toggles it.

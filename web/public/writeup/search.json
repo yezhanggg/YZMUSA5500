@@ -4,35 +4,35 @@
     "href": "results.html",
     "title": "4. Results",
     "section": "",
-    "text": "10%of tracts where an ADU pays off today (356 of 3,445)\n\n\n~1,000ADUs by 2031 under today’s rules (314 to 2,451)\n\n\n~13,500ADUs by 2031 under HB 2186 (6,500 to 20,400)\n\n\n~2.9Mhome lots with room for a unit"
+    "text": "10%of tracts where an ADU pays off today (356 of 3,445)\n\n\n~1,500ADUs by 2031 under today’s rules (557 to 2,994)\n\n\n~13,500ADUs by 2031 under a statewide by-right rule like HB 2186 (6,500 to 20,400)\n\n\n~2.9Mhome lots with room for a unit"
   },
   {
     "objectID": "results.html#what-we-found",
     "href": "results.html#what-we-found",
     "title": "4. Results",
     "section": "What we found",
-    "text": "What we found\nGrowth slowed after 2019. Jobs and real rents grew more slowly after 2019. Most single-tract changes are too noisy to read alone.\nThere are no natural clusters. Tracts spread smoothly across growth paths. The seven K-means groups are a useful summary, not hard types.\nAn ADU pays in about one tract in ten. 356 tracts (10.3%, home to 11.6% of people) pass at $250 per sq ft. Another 26% come close. Most passing tracts are in and around Philadelphia: Montgomery County has the most (76), then Philadelphia (73) and Chester (67).\n\n\n\nWhere a new ADU pays off\n\n\nBuild cost matters most. At $175 per sq ft the share that pays off rises to 36%. At a 7.18% loan rate it falls to 7.3%. Cheaper building may matter as much as the zoning change.\n\n\n\nHow the payoff share moves with build cost and loan rate\n\n\nThe limit differs by place. In Philadelphia the law is the limit: only 1.2% of lots have any legal ADU path, though 73 tracts pass the payoff test. In Pittsburgh every lot has a legal path since Oct 2026, and the yard is the limit. Of the 36 largest other towns, 17 have no ADU text in their code.\nThe bill multiplies ADUs about 13 times. Under today’s rules the forecast gives about 1,000 ADUs from 2027 to 2031. Under HB 2186 it gives about 13,500, about 2,700 a year. That is still only 9% of the homes Pennsylvania permits each year now, because most places fail the payoff test. SB 1346 gives almost the same total.\n\n\n\nADUs by 2031 under HB 2186"
+    "text": "What we found\nGrowth slowed after 2019. Jobs and real rents grew more slowly after 2019. Most single-tract changes are too noisy to read alone.\nThere are no natural clusters. Tracts spread smoothly across growth paths. The seven K-means groups are a useful summary, not hard types.\nAn ADU pays in about one tract in ten. 356 tracts (10.3%, home to 11.6% of people) pass at $250 per sq ft. With rent moved by its margin of error, 171 (sure) to 689 (possible) pass. Another 26% come close. Most passing tracts are in and around Philadelphia: Montgomery County has the most (76), then Philadelphia (73) and Chester (67).\n\n\n\nWhere a new ADU pays off\n\n\nCost and rent move it the same. A 10% change in cost or in rent moves the result by the same amount. Cost is the least certain input, so it moves the answer most in the tests here. At $175 per sq ft the share that pays off rises to 36%. At a 7.18% loan rate it falls to 7.3%. Cheaper building may matter as much as the zoning change.\n\n\n\nHow the payoff share moves with build cost and loan rate\n\n\nThe limit differs by place. In Philadelphia the law is the limit: only 1.2% of lots have any legal ADU path, though 73 tracts pass the payoff test. In Pittsburgh every lot has a legal path since Oct 2026, and the yard is the limit. Of the 36 largest other towns, 17 have no ADU text in their code.\nA by-right rule multiplies ADUs about 9 times. Under today’s rules the forecast gives about 1,500 ADUs from 2027 to 2031. Under a statewide by-right rule like HB 2186 it gives about 13,500, about 2,700 a year. That is still only 9% of the homes Pennsylvania permits each year now, because most places fail the payoff test. A rule like SB 1346 gives almost the same total. These totals are scenario arithmetic, mostly set by owner assumptions. Across the settings tested the HB 2186 case runs from about 3,800 to 20,400. The analysis mainly decides where the ADUs go.\n\n\n\nADUs by 2031 under a rule like HB 2186"
   },
   {
     "objectID": "results.html#limits",
     "href": "results.html#limits",
     "title": "4. Results",
     "section": "Limits",
-    "text": "Limits\n\nACS tract data is noisy, and the 2020-24 population base changed.\nThe crosswalk splits old tracts by land area.\nThe payoff test is a screen with one cost and one running cost share.\nThe forecast factors are judgment calls, written down in shared/assumptions.json. The range shows the assumptions, not statistical error.\nPennsylvania has no ADU permit records, so the totals cannot be checked against real counts.\nJob access covers only Philadelphia."
+    "text": "Limits\n\nACS tract data is noisy, and the 2020-24 population base changed.\nThe crosswalk splits old tracts by land area.\nThe payoff test is a screen with one cost and one running cost share.\nRent is ACS 2020-24 in 2024 dollars, against 2026 costs. Gross rent includes tenant utilities.\nThe 30-year purchase rate is lower than the home equity rates most owners would pay (Freddie Mac 7.21% in the week of Nov 25, 2026. Home equity loans about 8.75%, Bankrate, Nov 2026).\nThe forecast factors are judgment calls, written down in shared/assumptions.json. The permit rate is an owner assumption from the project proposal (credited to Pew, page not recorded). The range shows the assumptions, not statistical error.\nPennsylvania has no ADU permit records, so the totals cannot be checked against real counts.\nJob access covers three metros (Harrisburg, Philadelphia and Pittsburgh, 924 tracts). It is context and is not in the model."
   },
   {
     "objectID": "results.html#what-would-change-the-answer",
     "href": "results.html#what-would-change-the-answer",
     "title": "4. Results",
     "section": "What would change the answer",
-    "text": "What would change the answer\n\nLower build costs would help more than any change in the loan rate.\nReading more town codes. 71% of people live in towns whose code was not read, so “today” rests on a default.\nMeasuring lots with room beyond Philadelphia and Pittsburgh would replace an estimate."
+    "text": "What would change the answer\n\nLower build costs. Cost is the least certain input and moves the answer most.\nReading more town codes. 49% of people live in towns whose code was not read, so “today” rests on a default.\nMeasuring lots with room beyond Philadelphia and Pittsburgh would replace an estimate."
   },
   {
     "objectID": "results.html#bill-status",
     "href": "results.html#bill-status",
     "title": "4. Results",
     "section": "Bill status",
-    "text": "Bill status\nHB 2186 and SB 1346 were still pending on Nov 21, 2026. Both die if not enacted by Nov 30, 2026."
+    "text": "Bill status\nHB 2186 passed the House 139 to 62 on June 1, 2026. The Senate never voted on it. It is not law. SB 1346 cleared a Senate committee 10 to 1 on July 12, 2026 and was laid on the table on Nov 17, 2026. It is not law."
   },
   {
     "objectID": "analysis.html",
@@ -46,14 +46,14 @@
     "href": "analysis.html#trends",
     "title": "2. Analysis",
     "section": "1. Trends",
-    "text": "1. Trends\nNotebook 01. Growth before 2019 is compared with growth after 2019 for people, homes, jobs and rent.\n\nStatewide, job growth fell from 0.95% a year to 0.31%.\nReal rent growth fell from 0.76% a year to 0.41%.\nHousing held near 0.4% a year.\nPopulation seems to speed up (0.05% to 0.35%), but part of that comes from the new population base of the 2020-24 ACS.\nAbout 70% to 85% of single-tract changes are inside their margin of error. Statewide totals and group medians are firm. One tract alone is not.\n\n\n\n\nInteractive. Pick a measure from the menu. Drag a box on the scatter to filter the histogram. Each dot is a tract.\n\n\n\n\nChange in growth after 2019"
+    "text": "1. Trends\nNotebook 01. Growth before 2019 is compared with growth after 2019 for people, homes, jobs and rent.\n\nStatewide, job growth fell from 0.95% a year to 0.31%.\nReal rent growth fell from 0.76% a year to 0.41%.\nHousing held near 0.4% a year.\nPopulation seems to speed up (0.05% to 0.35%), but part of that comes from the new population base of the 2020-24 ACS.\nAbout 69% to 85% of single-tract changes are inside their margin of error. Statewide totals and group medians are firm. One tract alone is not.\n\n\n\n\nInteractive. Pick a measure from the menu. Drag a box on the scatter to filter the histogram. Each dot is a tract.\n\n\n\n\nChange in growth after 2019"
   },
   {
     "objectID": "analysis.html#clustering",
     "href": "analysis.html#clustering",
     "title": "2. Analysis",
     "section": "2. Clustering",
-    "text": "2. Clustering\nNotebook 02. Tracts are grouped by how they changed, with scikit-learn.\n\nSix yearly growth rates are standardized and clustered.\nk from 2 to 10 is scored by silhouette, Davies-Bouldin, the gap statistic and stability across seeds and subsamples (adjusted Rand index).\nK-means is compared with a Gaussian mixture and Ward clustering.\n\nSilhouette stays between 0.11 and 0.14 for every k, so the groups overlap a lot. K-means with k = 7 is the stable choice (ARI 0.95 across seeds). The groups describe a smooth spread of growth paths. They are a description, not a finding. One group matters for ADUs: 478 tracts where real rent fell before 2019 and then rose 4.8% a year.\n\n\n\nInteractive. Pick a score from the menu to compare k from 2 to 10.\n\n\n\n\nInteractive. Click a group in the legend to highlight it. Shift-click to add more.\n\n\n\n\nThe seven trend groups"
+    "text": "2. Clustering\nNotebook 02. Tracts are grouped by how they changed, with scikit-learn.\n\nSix yearly growth rates are standardized and clustered.\nk from 2 to 10 is scored by silhouette, Davies-Bouldin, the gap statistic and stability across seeds and subsamples (adjusted Rand index).\nK-means is compared with a Gaussian mixture and Ward clustering.\n\nSilhouette stays between 0.11 and 0.14 for every k, so the groups overlap a lot. K-means with k = 7 is the stable choice (ARI 0.95 across seeds). The three methods agree poorly with each other (ARI 0.16 to 0.24). The groups describe a smooth spread of growth paths. They are a description, not a finding. One group matters for ADUs: 478 tracts where real rent fell before 2019 and then rose 4.8% a year.\n\n\n\nInteractive. Pick a score from the menu to compare k from 2 to 10.\n\n\n\n\nInteractive. Click a group in the legend to highlight it. Shift-click to add more.\n\n\n\n\nThe seven trend groups"
   },
   {
     "objectID": "analysis.html#raster-analysis",
@@ -74,21 +74,21 @@
     "href": "analysis.html#payoff",
     "title": "2. Analysis",
     "section": "5. Payoff test",
-    "text": "5. Payoff test\nNotebook 04. Does the rent cover the cost to build?\n\nA 600 sq ft 1-bedroom unit costs $175, $250 or $300 per sq ft, plus 15% soft costs.\nAll of it is borrowed for 30 years at 6.53%, the 2026 average.\n30% of the rent goes to vacancy, repairs, tax and insurance.\nAt $250 per sq ft the unit needs $1,562 a month in rent.\n\n\n\n\nInteractive. Pick a loan rate from the menu. Build cost moves the answer the most."
+    "text": "5. Payoff test\nNotebook 04. Does the rent cover the cost to build?\n\nA 600 sq ft 1-bedroom unit costs $175, $250 or $300 per sq ft, plus 15% soft costs.\nAll of it is borrowed for 30 years at 6.53%, the 2026 average.\n30% of the rent goes to vacancy, repairs, tax and insurance.\nAt $250 per sq ft the unit needs $1,562 a month in rent.\n\n\n\n\nInteractive. Pick a loan rate from the menu. A 10% change in cost or in rent moves the result by the same amount. Cost is the least certain input, so it moves the answer most in the tests here."
   },
   {
     "objectID": "analysis.html#machine-learning",
     "href": "analysis.html#machine-learning",
     "title": "2. Analysis",
     "section": "6. Machine learning",
-    "text": "6. Machine learning\nNotebook 04. A model predicts housing growth from 2010 to 2020 by tract, from 2010 features only.\n\nModels. A baseline, ridge, a random forest and gradient boosting, all in scikit-learn.\nHonest validation. Whole counties are held out (GroupKFold), and so are 40 km grid blocks, so the model is never scored on its neighbors.\nTuning. GridSearchCV inside a Pipeline, with counties held out. It changed the error by less than 0.001.\nBacktest. Trained on the past and scored five years ahead.\nIntervals. 90% conformal intervals for each tract.\n\nGradient boosting wins with counties held out: R² 0.20 and the lowest error (MAE 0.092 log points), against about 0 for the baseline. It was picked over the random forest named in the proposal (MAE 0.100).\nsearch = GridSearchCV(\n    Pipeline([(\"model\", HistGradientBoostingRegressor())]),\n    {\"model__learning_rate\": [0.03, 0.05, 0.1], \"model__min_samples_leaf\": [10, 20, 40]},\n    cv=GroupKFold(5),\n    scoring=\"neg_mean_absolute_error\",\n)\nsearch.fit(X, y, groups=county)\n\n\n\nInteractive. Pick a validation scheme from the menu.\n\n\n\n\nWhat drives predicted growth\n\n\nFive years ahead, the backtest explains only about 2% of the spread. Housing growth can be ranked a little better than chance, but not forecast well. The 90% intervals are wide on purpose."
+    "text": "6. Machine learning\nNotebook 04. A model predicts housing growth from 2010 to 2020 by tract, from 2010 features only.\n\nModels. A baseline, ridge, a random forest and gradient boosting, all in scikit-learn.\nHonest validation. Whole counties are held out (GroupKFold), and so are 40 km grid blocks, so the model is never scored on its neighbors.\nTuning. GridSearchCV inside a Pipeline, with counties held out. It changed the error by less than 0.001.\nBacktest. Trained on the past and scored five years ahead.\nIntervals. 90% conformal intervals for each tract.\n\nGradient boosting wins with counties held out. Its error is about 14% lower (MAE) than a constant guess (0.092 against 0.107 log points). Its R² is 0.20, against about 0 for the constant guess. It was picked over the random forest named in the proposal (MAE 0.100).\nsearch = GridSearchCV(\n    Pipeline([(\"model\", HistGradientBoostingRegressor())]),\n    {\"model__learning_rate\": [0.03, 0.05, 0.1], \"model__min_samples_leaf\": [10, 20, 40]},\n    cv=GroupKFold(5),\n    scoring=\"neg_mean_absolute_error\",\n)\nsearch.fit(X, y, groups=county)\n\n\n\nInteractive. Pick a validation scheme from the menu.\n\n\n\n\nWhat drives predicted growth\n\n\nFive years ahead, the backtest explains only about 2% of the spread. Housing growth can be ranked a little better than chance, but not forecast well. The 90% intervals are wide on purpose."
   },
   {
     "objectID": "analysis.html#forecast",
     "href": "analysis.html#forecast",
     "title": "2. Analysis",
     "section": "7. ADUs by 2031",
-    "text": "7. ADUs by 2031\nNotebook 04. The ADU count is scenario arithmetic, not a fitted model, because Pennsylvania has no ADU permit records to train on:\n\npeople × a permit rate from cities that allow ADUs × payoff × lots with room × demand × the town’s rule\n\nEach factor has a low, mid and high value. The town’s rule changes between today and the bill. The result is a range for every town and county. See Results."
+    "text": "7. ADUs by 2031\nNotebook 04. The ADU count is scenario arithmetic, not a fitted model, because Pennsylvania has no ADU permit records to train on:\n\npeople × a permit rate × payoff × lots with room × demand × the town’s rule\n\nThe permit rate is an owner assumption from the project proposal (credited to Pew, page not recorded).\nEach factor has a low, mid and high value. The town’s rule changes between today and the bill. The result is a range for every town and county. The total is scenario arithmetic, mostly set by these settings. The analysis mainly decides where the ADUs go. See Results."
   },
   {
     "objectID": "index.html",
@@ -102,14 +102,14 @@
     "href": "index.html#why-this-project",
     "title": "Housing Demand and ADU Potential Across Pennsylvania",
     "section": "Why this project",
-    "text": "Why this project\nHouse Bill 2186 would allow one accessory dwelling unit (ADU) on every home lot in Pennsylvania. An ADU is a small second home on a house lot, like a backyard cottage or a unit over the garage. The bill covers every town with zoning, Philadelphia and Pittsburgh included. It passed the House 139 to 62 and now sits in a Senate committee. A Senate bill, SB 1346, would do the same outside the two big cities.\nBut legal does not mean built. Philadelphia has allowed ADUs in parts of the city since 2012, and only about 10 have been built legally. An ADU gets built where three things line up:\n\nDemand. People and jobs are growing.\nPayoff. The rent covers the cost to build.\nRoom. The yard has space for a unit."
+    "text": "Why this project\nHouse Bill 2186 would have allowed one accessory dwelling unit (ADU) on every home lot in Pennsylvania. An ADU is a small second home on a house lot, like a backyard cottage or a unit over the garage. The bill covered every town with zoning, Philadelphia and Pittsburgh included. A Senate bill, SB 1346, would have done the same outside the two big cities. HB 2186 passed the House 139 to 62 on June 1, 2026. The Senate never voted on it. It is not law. SB 1346 cleared a Senate committee 10 to 1 on July 12, 2026 and was laid on the table on Nov 17, 2026. It is not law. So this project models a statewide by-right rule like HB 2186, and one like SB 1346.\nBut legal does not mean built. Philadelphia has allowed ADUs in parts of the city since 2012, and only about 10 have been built legally. An ADU gets built where three things line up:\n\nDemand. People and jobs are growing.\nPayoff. The rent covers the cost to build.\nRoom. The yard has space for a unit."
   },
   {
     "objectID": "index.html#the-question",
     "href": "index.html#the-question",
     "title": "Housing Demand and ADU Potential Across Pennsylvania",
     "section": "The question",
-    "text": "The question\nIf the bill passes, where would ADUs actually get built? Four parts:\n\nWhere are people, homes, jobs and rents growing?\nDid that change after 2019?\nWhere would a new ADU pay for itself?\nHow many ADUs could be built by 2031, under today’s rules and under the bills?\n\nThe study covers all 3,445 census tracts (2020) and 2,572 towns in Pennsylvania, from 2010 to the latest year of each source."
+    "text": "The question\nIf a rule like the bill came into force, where would ADUs actually get built? Four parts:\n\nWhere are people, homes, jobs and rents growing?\nDid that change after 2019?\nWhere would a new ADU pay for itself?\nHow many ADUs could be built by 2031, under today’s rules and under the bills?\n\nThe study covers all 3,445 census tracts (2020) and 2,572 towns in Pennsylvania, from 2010 to the latest year of each source."
   },
   {
     "objectID": "index.html#the-pipeline",
@@ -172,7 +172,7 @@
     "href": "visualization.html#the-tool",
     "title": "3. Visualization",
     "section": "The tool",
-    "text": "The tool\nThe main output is an interactive map of every tract, town and county in Pennsylvania. Try it here, or open it full screen.\n\n\n\n\nLive. Pick a layer on the left. Hover any place for its value. Click a place for its results.\n\n\nWhat you can do on the map:\n\nSwitch the rules. Compare today’s town rules with HB 2186 and SB 1346, and map only what the bill adds.\nPlay the years. The Towns by Year layer steps from 2010 to 2025 with a Play button, for people or for new homes permitted.\nClick a place. See its growth, whether an ADU pays off, the rent it would need, the most it could cost to build, and the highest loan rate that still works.\nUse the table. Sort and search every county and town, click a row to zoom there, or download it as a CSV.\n\n\n\n\nTowns by Year: population change, with Play\n\n\n\n\n\nWhat HB 2186 adds, with the sortable table"
+    "text": "The tool\nThe main output is an interactive map of every tract, town and county in Pennsylvania. Try it here, or open it full screen.\n\n\n\n\nLive. Pick a layer on the left. Hover any place for its value. Click a place for its results.\n\n\nWhat you can do on the map:\n\nPick a layer. Pays Off comes first, then ADU Rules and Lots with Room. Then the growth layers: Jobs (a switch shows the job growth shift, after 2019 against before), People, Homes, Rent and Towns by Year. Last, ADUs by 2031. The trend groups and the tracts over time stay in the notebook.\nSwitch the rules. Compare today’s town rules with a statewide rule like HB 2186 or SB 1346, and map only what the bill adds.\nPlay the years. The Towns by Year layer steps from 2010 to 2025 with a Play button, for people or for new homes permitted.\nClick a place. See its growth, whether an ADU pays off, the rent it would need, the most it could cost to build, and the highest loan rate that still works.\nUse the table. Sort and search every county and town, click a row to zoom there, or download it as a CSV.\n\n\n\n\nTowns by Year: population change, with Play\n\n\n\n\n\nWhat HB 2186 adds, with the sortable table"
   },
   {
     "objectID": "visualization.html#notebook-charts",
@@ -186,7 +186,7 @@
     "href": "visualization.html#design-choices",
     "title": "3. Visualization",
     "section": "Design choices",
-    "text": "Design choices\n\nColor with a meaning. Amounts use steps of one hue, dark teal for the most. Growth uses red for loss and green for gain, split at zero. Trend groups get their own distinct colors. Places with no data are grey.\nPlain labels. “Pays off”, “Close” and “Does not pay” instead of model terms. Each legend says what the colors mean.\nRanges, not single numbers. Every ADU count shows a low and high. The bills are always labeled as bills, not law.\nPhones too. The map works on a phone, with the panels as a sheet that slides up."
+    "text": "Design choices\n\nColor with a meaning. Amounts use steps of one hue, dark teal for the most. Growth uses red for loss and green for gain, split at zero. Trend groups get their own distinct colors in the notebook. Places with no data are grey.\nPlain labels. “Pays off”, “Close” and “Does not pay” instead of model terms. Each legend says what the colors mean.\nRanges, not single numbers. Every ADU count shows a low and high. The bills are always labeled as bills, not law.\nPhones too. The map works on a phone, with the panels as a sheet that slides up."
   },
   {
     "objectID": "visualization.html#how-the-website-is-built",

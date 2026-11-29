@@ -156,3 +156,52 @@ export function statePadding(open = false) {
   if (r && r.height) p.top = Math.max(p.top, Math.round(r.bottom) + 12);
   return p;
 }
+
+// ------------------------------------------------------------------ Ask (desktop and laptop, bottom left)
+/** Ask's chat card: open or closed (remembered), hidden while an address list shows, and a question sent from the box. */
+const CHAT_KEY = 'm5500.askOpen';
+export const useChatOpen = create<{ open: boolean; hidden: boolean; question: { text: string; n: number } | null; setOpen: (o: boolean) => void; setHidden: (h: boolean) => void; ask: (text: string) => void }>((set, get) => ({
+  open: false,
+  hidden: false,
+  question: null,
+  setHidden: (hidden) => get().hidden !== hidden && set({ hidden }),
+  setOpen: (open) => {
+    try {
+      window.localStorage.setItem(CHAT_KEY, open ? '1' : '0');
+    } catch {
+      /* storage blocked: the state lasts for this visit only */
+    }
+    set({ open });
+  },
+  ask: (text) => set({ open: true, hidden: false, question: { text, n: (get().question?.n ?? 0) + 1 } }),
+}));
+
+/** Ask's width: its right edge drags it. Remembered. A double-click on the edge goes back to the default. */
+const CHAT_SIZE_KEY = 'm5500.askWidth';
+export const CHAT_W_DEFAULT = 400;
+export const CHAT_W_MIN = 320;
+export const CHAT_H_MIN = 280;
+const savedChatW = () => {
+  try {
+    const v = Number(window.localStorage.getItem(CHAT_SIZE_KEY));
+    return Number.isFinite(v) && v > 0 ? v : CHAT_W_DEFAULT;
+  } catch {
+    return CHAT_W_DEFAULT;
+  }
+};
+export const useChatSize = create<{ w: number; setW: (w: number, save?: boolean) => void }>((set) => ({
+  w: typeof window === 'undefined' ? CHAT_W_DEFAULT : savedChatW(),
+  setW: (w, save = true) => {
+    set({ w });
+    if (save)
+      try {
+        window.localStorage.setItem(CHAT_SIZE_KEY, String(Math.round(w)));
+      } catch {
+        /* storage blocked */
+      }
+  },
+}));
+
+/** Desktop and laptop: the box at the bottom right, on top of the map buttons, where the layer card goes
+ *  (ExploreControls portals it there). null on tablet and phone: the card stays under its row in the drawer. */
+export const useLegendSlot = create<{ el: HTMLElement | null; setEl: (el: HTMLElement | null) => void }>((set) => ({ el: null, setEl: (el) => set({ el }) }));

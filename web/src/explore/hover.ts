@@ -3,9 +3,11 @@
 // the pointer: its text changes only when the area or the value changes, and it fades in and out (no popping).
 import type { Map as MLMap } from 'maplibre-gl';
 import { tractPayoff, tractRoom } from '../lib/adu';
-import { findFeature, type CountyProps, type FC, type LngLat, type TownProps, type TractProps } from './geo';
+import { findFeature, type CountyProps, type FC, type LngLat, type TownProps, type TractProps, type ZipProps } from './geo';
 import { FORECAST_LABEL, FYEAR_MAX, WINDOW_LABEL, WINDOW_VAR_LABEL, fshare, yearValue } from './metrics';
-import { STATUS_NAME, shownStatus, usePlaces } from './places';
+import { STATUS_NAME, countyStatus, shownStatus, usePlaces } from './places';
+import { activeLayer, drawLevel } from './levels';
+import type { MapLevel } from './metrics';
 import { useTool } from './store';
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -30,30 +32,88 @@ export interface HoverText {
   value: string;
 }
 
+/** The value of a tract layer for one area (a tract, or a town or county rolled up from its tracts). */
+function metricValue(p: Record<string, unknown>, draw: MapLevel): string | null {
+  const s = useTool.getState();
+  const pct = (v: unknown, unit = '% a year') => (isNum(v) ? `${signed(v)}${unit}` : 'No data');
+  const moe = (flag: unknown) => (flag === 1 ? ' (inside margin of error)' : '');
+  switch (s.metric) {
+    case 'jobs_after':
+      return `Jobs ${pct(p.jobs_after, '%')} since 2019`;
+    case 'jobs_shift':
+      return `Job growth ${pct(p.jobs_shift, ' pts a year')} after 2019`;
+    case 'pop_after':
+      return `People ${pct(p.pop_after)}${moe(p.pop_after_moe)}`;
+    case 'units_after':
+      return `Homes ${pct(p.units_after)}${moe(p.units_after_moe)}`;
+    case 'rent_after':
+      return `Rent ${pct(p.rent_after)}${moe(p.rent_after_moe)}`;
+    case 'group':
+      return (p.trend_group as string | null) ?? 'Not enough data';
+    case 'window': {
+      const v = p[`${s.winVar}_${s.win}`];
+      return `${WINDOW_VAR_LABEL[s.winVar]}, ${WINDOW_LABEL[s.win]}: ${isNum(v) ? (s.winVar === 'rent' ? usd(v) : count(v)) : 'No data'}`;
+    }
+    case 'room': {
+      if (draw !== 'tract') return isNum(p.room_mid) ? `${count(p.room_mid)} lots with room${isNum(p.room_share) ? ` (${Math.round(p.room_share)}% of lots)` : ''}` : 'No data';
+      const r = tractRoom(p as TractProps);
+      return r ? `${count(r.mid)} lots with room (${count(r.low)} to ${count(r.high)})${r.measured ? ', measured' : ', modelled'}` : 'No data';
+    }
+    case 'pays': {
+      const pay = tractPayoff(p as TractProps, s.adu, s.costLevel, s.payRate);
+      if (!pay) return 'No data';
+      const word = pay.pays === 'yes' ? 'Pays off' : pay.pays === 'maybe' ? 'Close' : 'Does not pay off';
+      return `${word}: ${pay.gap >= 0 ? '+' : '-'}${usd(Math.abs(pay.gap))} a month${draw !== 'tract' ? ' (average rent)' : ''}`;
+    }
+    default:
+      return null;
+  }
+}
+
 /** The label for the spot under the mouse, or null off the state. */
 export function hoverText(pt: LngLat): HoverText | null {
   const s = useTool.getState();
-  const { tracts, towns, counties, level, metric, forecast } = s;
+  const { tracts, towns, counties, forecast } = s;
   if (!tracts || !towns) return null;
-  if (level === 'county') {
+  const layer = activeLayer(s);
+  const draw = drawLevel(layer, s.level);
+  if (draw === 'county') {
     const c = counties ? findFeature(counties as FC<CountyProps>, pt) : undefined;
     if (!c) return null;
     const p = c.properties;
-    const y = Math.floor(s.fyear + 1e-6);
-    const raw = p[`adus_mid_${forecast}`];
-    const mid = isNum(raw) ? raw * fshare(s.fyear) : raw;
-    const k = perK(mid, p.pop_2024);
-    if (s.billGain) return { title: `${p.NAME} County`, sub: 'What HB 2186 adds by 2031 (not law)', value: gainText(p, p.pop_2024) };
-    return { title: `${p.NAME} County`, sub: `ADUs by ${y}, ${FORECAST_LABEL[forecast]}`, value: isNum(mid) ? `${count(mid)} ADUs (${k?.toFixed(1)} per 1,000 people)` : 'No data' };
+    const title = `${p.NAME} County`;
+    if (layer === 'forecast') {
+      const y = Math.floor(s.fyear + 1e-6);
+      const raw = p[`adus_mid_${forecast}`];
+      const mid = isNum(raw) ? raw * fshare(s.fyear) : raw;
+      const k = perK(mid, p.pop_2024);
+      if (s.billGain) return { title, sub: 'What HB 2186 adds by 2031 (not law)', value: gainText(p, p.pop_2024) };
+      return { title, sub: `ADUs by ${y}, ${FORECAST_LABEL[forecast]}`, value: isNum(mid) ? `${count(mid)} ADUs (${k?.toFixed(1)} per 1,000 people)` : 'No data' };
+    }
+    if (layer === 'legal') {
+      const st = countyStatus(usePlaces.getState().places, s.rule).get(String(p.NAME));
+      return { title, sub: 'Most people live under', value: st ? STATUS_NAME[st] + (s.rule === 'hb2186' ? ' (state bill, not law)' : '') : 'Not checked yet' };
+    }
+    if (layer === 'yearly') {
+      const v = yearValue(p, s.yearVar, s.year);
+      if (v == null) return { title, value: 'No data' };
+      return { title, value: s.yearVar === 'pop' ? `People ${signed(v)}% from 2010 to ${s.year}` : `${v.toFixed(1)} new homes per 1,000 people in ${s.year}` };
+    }
+    return { title, sub: 'All its tracts', value: metricValue(p, draw) ?? 'No data' };
+  }
+  if (draw === 'zip') {
+    const z = s.zips ? findFeature(s.zips as FC<ZipProps>, pt) : undefined;
+    if (!z) return null;
+    return { title: `ZIP code ${z.properties.ZCTA5}`, sub: 'All its tracts', value: metricValue(z.properties, draw) ?? 'No data' };
   }
   const town = findFeature(towns as FC<TownProps>, pt);
-  if (level === 'town' || metric === 'yearly' || metric === 'legal') {
+  if (draw === 'town') {
     if (!town) return null;
     const p = town.properties;
     const title = (p.NAMELSAD as string) ?? 'Town';
     const sub = p.county ? `${p.county} County` : undefined;
-    if (level === 'town' && s.billGain) return { title, sub: 'What HB 2186 adds by 2031 (not law)', value: gainText(p, p.pop_2025) };
-    if (level === 'town') {
+    if (layer === 'forecast') {
+      if (s.billGain) return { title, sub: 'What HB 2186 adds by 2031 (not law)', value: gainText(p, p.pop_2025) };
       const raw = p[`adus_mid_${forecast}`];
       const lo = p[`adus_low_${forecast}`];
       const hi = p[`adus_high_${forecast}`];
@@ -65,51 +125,24 @@ export function hoverText(pt: LngLat): HoverText | null {
       const k = perK(raw, p.pop_2025);
       return { title, sub, value: isNum(raw) ? `${few(raw)} ADUs by 2031 (${isNum(lo) ? few(lo) : '?'} to ${isNum(hi) ? few(hi) : '?'}), ${k?.toFixed(1)} per 1,000` : 'No data' };
     }
-    if (metric === 'yearly') {
+    if (layer === 'yearly') {
       const v = yearValue(p, s.yearVar, s.year);
       if (v == null) return { title, sub, value: 'No data' };
       return { title, sub, value: s.yearVar === 'pop' ? `People ${signed(v)}% from 2010 to ${s.year}` : `${v.toFixed(1)} new homes per 1,000 people in ${s.year}` };
     }
-    const row = p.GEOID ? usePlaces.getState().places?.byGeoid.get(p.GEOID as string) : undefined;
-    return { title, sub, value: STATUS_NAME[shownStatus(row, s.rule)] + (s.rule === 'hb2186' ? ' (state bill, not law)' : '') };
+    if (layer === 'legal') {
+      const row = p.GEOID ? usePlaces.getState().places?.byGeoid.get(p.GEOID as string) : undefined;
+      return { title, sub, value: STATUS_NAME[shownStatus(row, s.rule)] + (s.rule === 'hb2186' ? ' (state bill, not law)' : '') };
+    }
+    return { title, sub, value: metricValue(p, draw) ?? 'No data' };
   }
   const tract = findFeature(tracts as FC<TractProps>, pt);
   if (!tract) return null;
   const t = tract.properties;
   const title = (t.NAMELSAD as string) ?? 'Tract';
   const sub = [town?.properties.NAMELSAD, t.county ? `${t.county} County` : null].filter(Boolean).join(', ') || undefined;
-  const pct = (v: unknown, unit = '% a year') => (isNum(v) ? `${signed(v)}${unit}` : 'No data');
-  const moe = (flag: unknown) => (flag === 1 ? ' (inside margin of error)' : '');
-  switch (metric) {
-    case 'jobs_after':
-      return { title, sub, value: `Jobs ${pct(t.jobs_after, '%')} since 2019` };
-    case 'jobs_shift':
-      return { title, sub, value: `Job growth ${pct(t.jobs_shift, ' pts a year')} after 2019` };
-    case 'pop_after':
-      return { title, sub, value: `People ${pct(t.pop_after)}${moe(t.pop_after_moe)}` };
-    case 'units_after':
-      return { title, sub, value: `Homes ${pct(t.units_after)}${moe(t.units_after_moe)}` };
-    case 'rent_after':
-      return { title, sub, value: `Rent ${pct(t.rent_after)}${moe(t.rent_after_moe)}` };
-    case 'group':
-      return { title, sub, value: t.trend_group ?? 'Not enough data' };
-    case 'window': {
-      const v = t[`${s.winVar}_${s.win}`];
-      return { title, sub, value: `${WINDOW_VAR_LABEL[s.winVar]}, ${WINDOW_LABEL[s.win]}: ${isNum(v) ? (s.winVar === 'rent' ? usd(v) : count(v)) : 'No data'}` };
-    }
-    case 'room': {
-      const r = tractRoom(t);
-      return { title, sub, value: r ? `${count(r.mid)} lots with room (${count(r.low)} to ${count(r.high)})${r.measured ? ', measured' : ', modelled'}` : 'No data' };
-    }
-    case 'pays': {
-      const p = tractPayoff(t, s.adu, s.costLevel, s.payRate);
-      if (!p) return { title, sub, value: 'No data' };
-      const word = p.pays === 'yes' ? 'Pays off' : p.pays === 'maybe' ? 'Close' : 'Does not pay off';
-      return { title, sub, value: `${word}: ${p.gap >= 0 ? '+' : '-'}${usd(Math.abs(p.gap))} a month` };
-    }
-    default:
-      return null;
-  }
+  const value = metricValue(t, 'tract');
+  return value ? { title, sub, value } : null;
 }
 
 /** The panels that float over the map: the controls, Details and the bottom sheet. */

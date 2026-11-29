@@ -4,16 +4,19 @@ import { useEffect, useRef } from 'react';
 import { Map as MLMap, setWorkerUrl, type ExpressionSpecification } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import { tractPayoff } from '../lib/adu';
-import { PA_BBOX } from './geo';
+import { tractPayoff, type CostLevel } from '../lib/adu';
+import type { Adu } from '../lib/numbers';
+import { PA_BBOX, type TractProps } from './geo';
+import { TOWN_ONLY, drawLevel } from './levels';
 import { METRICS, PAYS_CODE, areaColorExpr, areaGainExpr, colorExpr, fshare, yearColorExpr, type MetricId } from './metrics';
-import { loadAreas } from './areas';
+import { loadAreas, loadZips } from './areas';
 import { mapRef, useTool } from './store';
 import { mapPadding, pickSpot } from './actions';
 import { aerialSource, watchAerial } from './aerial';
 import { usePlacesLayer } from './placesLayer';
 import { PlacesLegend } from './PlaceResults';
 import { useBoundaryLayers } from './boundaryLayers';
+import { usePaMask } from './paMask';
 import { watchHover } from './hover';
 
 setWorkerUrl(workerUrl);
@@ -38,13 +41,28 @@ function tractOpacity(metric: MetricId): ExpressionSpecification {
   return ['interpolate', ['linear'], ['zoom'], 7, at(0.62), 12.5, at(0.4), 14, 0] as unknown as ExpressionSpecification;
 }
 
+/** Pays off for each rolled-up area of these sources (towns, counties, zips), as feature-state. */
+function setPays(map: MLMap, sources: ('towns' | 'counties' | 'zips')[], adu: Adu, costLevel: CostLevel, rate: number) {
+  const st = useTool.getState();
+  const fcs = { towns: st.towns, counties: st.counties, zips: st.zips };
+  for (const src of sources) {
+    if (!map.getSource(src)) continue;
+    for (const f of fcs[src]?.features ?? []) {
+      const p = f.properties as TractProps;
+      if (!p.GEOID) continue;
+      const pay = tractPayoff(p, adu, costLevel, rate);
+      map.setFeatureState({ source: src, id: p.GEOID }, { pays: pay ? PAYS_CODE[pay.pays] : null });
+    }
+  }
+}
+
 /** Tracts, towns and counties, once loaded: above the basemap, under its labels. */
 function addAreaLayers(map: MLMap) {
-  const { tracts, towns, counties, metric, forecast, level, year, yearVar, fyear } = useTool.getState();
+  const { tracts, towns, counties, metric, forecast, year, yearVar, fyear } = useTool.getState();
   if (!tracts || !towns || map.getSource('tracts')) return;
   const before = map.getStyle().layers.find((l) => l.type === 'symbol')?.id;
   map.addSource('tracts', { type: 'geojson', data: tracts as unknown as GeoJSON.FeatureCollection, promoteId: 'GEOID' });
-  map.addSource('towns', { type: 'geojson', data: towns as unknown as GeoJSON.FeatureCollection });
+  map.addSource('towns', { type: 'geojson', data: towns as unknown as GeoJSON.FeatureCollection, promoteId: 'GEOID' });
   map.addSource('pick', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   // Area fills fade out between z12.5 and z14.
   const fade = ['interpolate', ['linear'], ['zoom'], 7, 0.62, 12.5, 0.4, 14, 0] as unknown as ExpressionSpecification;
@@ -63,14 +81,18 @@ function addAreaLayers(map: MLMap) {
     }, 8),
   );
   map.addLayer({ id: 'tract-moe', type: 'fill', source: 'tracts', maxzoom: 14, layout: { visibility: 'none' }, filter: MOE_NONE, paint: { 'fill-pattern': 'bh-moe', 'fill-opacity': 0.8 } }, before);
+  // The tract layers by town and by county: the same colours, read from the rolled-up areas (aggregate.ts).
+  map.addLayer({ id: 'town-metric-fill', type: 'fill', source: 'towns', layout: { visibility: 'none' }, paint: { 'fill-color': colorExpr(metric, undefined, 'town'), 'fill-opacity': tractOpacity(metric) } }, before);
   // Towns and counties: ADUs by 2031 per 1,000 people, under the forecast scenario.
   // By Year: towns coloured by the year on the time slider.
-  map.addLayer({ id: 'town-year-fill', type: 'fill', source: 'towns', layout: { visibility: level === 'tract' && metric === 'yearly' ? 'visible' : 'none' }, paint: { 'fill-color': yearColorExpr(yearVar, year), 'fill-opacity': fade } }, before);
-  map.addLayer({ id: 'town-fill', type: 'fill', source: 'towns', layout: { visibility: level === 'town' ? 'visible' : 'none' }, paint: { 'fill-color': areaColorExpr(forecast, 'pop_2025', fshare(fyear)), 'fill-opacity': fade } }, before);
+  map.addLayer({ id: 'town-year-fill', type: 'fill', source: 'towns', layout: { visibility: 'none' }, paint: { 'fill-color': yearColorExpr(yearVar, year), 'fill-opacity': fade } }, before);
+  map.addLayer({ id: 'town-fill', type: 'fill', source: 'towns', layout: { visibility: 'none' }, paint: { 'fill-color': areaColorExpr(forecast, 'pop_2025', fshare(fyear)), 'fill-opacity': fade } }, before);
   if (counties) {
-    map.addSource('counties', { type: 'geojson', data: counties as unknown as GeoJSON.FeatureCollection });
-    map.addLayer({ id: 'county-fill', type: 'fill', source: 'counties', layout: { visibility: level === 'county' ? 'visible' : 'none' }, paint: { 'fill-color': areaColorExpr(forecast, 'pop_2024', fshare(fyear)), 'fill-opacity': fade } }, before);
-    map.addLayer({ id: 'county-line', type: 'line', source: 'counties', layout: { visibility: level === 'county' ? 'visible' : 'none' }, paint: { 'line-color': '#334155', 'line-width': 1, 'line-opacity': 0.6 } }, before);
+    map.addSource('counties', { type: 'geojson', data: counties as unknown as GeoJSON.FeatureCollection, promoteId: 'GEOID' });
+    map.addLayer({ id: 'county-fill', type: 'fill', source: 'counties', layout: { visibility: 'none' }, paint: { 'fill-color': areaColorExpr(forecast, 'pop_2024', fshare(fyear)), 'fill-opacity': fade } }, before);
+    map.addLayer({ id: 'county-metric-fill', type: 'fill', source: 'counties', layout: { visibility: 'none' }, paint: { 'fill-color': colorExpr(metric, undefined, 'county'), 'fill-opacity': tractOpacity(metric) } }, before);
+    map.addLayer({ id: 'county-year-fill', type: 'fill', source: 'counties', layout: { visibility: 'none' }, paint: { 'fill-color': yearColorExpr(yearVar, year), 'fill-opacity': fade } }, before);
+    map.addLayer({ id: 'county-line', type: 'line', source: 'counties', layout: { visibility: 'none' }, paint: { 'line-color': '#334155', 'line-width': 1, 'line-opacity': 0.6 } }, before);
   }
   map.addLayer({ id: 'town-line', type: 'line', source: 'towns', minzoom: 8, paint: { 'line-color': '#475569', 'line-width': 0.6, 'line-opacity': 0.45 } }, before);
   // The picked area's outline: above the labels and the 3D buildings.
@@ -86,7 +108,9 @@ export default function MapCanvas() {
   const costLevel = useTool((s) => s.costLevel);
   const payRate = useTool((s) => s.payRate);
   const winVar = useTool((s) => s.winVar);
-  const win = useTool((s) => s.win);
+  const winW = useTool((s) => s.win);
+  const forecastOn = useTool((s) => s.forecastOn);
+  const zips = useTool((s) => s.zips);
   const billGain = useTool((s) => s.billGain);
   const year = useTool((s) => s.year);
   const yearVar = useTool((s) => s.yearVar);
@@ -99,6 +123,8 @@ export default function MapCanvas() {
   usePlacesLayer();
   // County, municipality, tract and ZIP code outlines (boundaryLayers.ts).
   useBoundaryLayers();
+  // Pennsylvania only: everything outside the state covered (paMask.ts).
+  usePaMask();
 
   useEffect(() => {
     const container = el.current;
@@ -180,24 +206,51 @@ export default function MapCanvas() {
     if (status === 'ready' && areas === 'ready' && map) addAreaLayers(map);
   }, [areas, status]);
 
-  // Tract metric, map level, forecast scenario and the margin-of-error hatch.
+  // By ZIP code: load the ZIP areas the first time (areas.ts), then add their fill under the other area fills.
+  useEffect(() => {
+    if (level === 'zip') void loadZips();
+  }, [level]);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (status !== 'ready' || !zips || !map || map.getSource('zips')) return;
+    map.addSource('zips', { type: 'geojson', data: zips as unknown as GeoJSON.FeatureCollection, promoteId: 'GEOID' });
+    const st = useTool.getState();
+    map.addLayer({ id: 'zip-metric-fill', type: 'fill', source: 'zips', layout: { visibility: 'none' }, paint: { 'fill-color': colorExpr(st.metric, { v: st.winVar, w: st.win }, 'zip'), 'fill-opacity': tractOpacity(st.metric) } }, map.getLayer('tract-fill') ? 'tract-fill' : undefined);
+    setPays(map, ['zips'], st.adu, st.costLevel, st.payRate);
+  }, [status, zips]);
+
+  // The layer, the level it is drawn at (levels.ts) and the margin-of-error hatch (tracts only: it is not rolled up).
   useEffect(() => {
     const map = mapRef.current;
     if (status !== 'ready' || areas !== 'ready' || !map?.getLayer('tract-fill')) return;
-    map.setPaintProperty('tract-fill', 'fill-color', colorExpr(metric, { v: winVar, w: win }));
+    const layer = forecastOn ? 'forecast' : metric;
+    const draw = drawLevel(layer, level);
+    const tractLayer = !TOWN_ONLY.has(layer);
+    const win = { v: winVar, w: winW };
+    map.setPaintProperty('tract-fill', 'fill-color', colorExpr(metric, win));
     map.setPaintProperty('tract-fill', 'fill-opacity', tractOpacity(metric));
+    for (const lv of ['town', 'county', 'zip'] as const) {
+      const id = `${lv}-metric-fill`;
+      if (!map.getLayer(id)) continue;
+      map.setPaintProperty(id, 'fill-color', colorExpr(metric, win, lv));
+      map.setPaintProperty(id, 'fill-opacity', tractOpacity(metric));
+    }
     const show = (id: string, on: boolean) => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
-    show('tract-fill', level === 'tract' && metric !== 'legal' && metric !== 'yearly');
-    show('town-year-fill', level === 'tract' && metric === 'yearly');
-    show('town-fill', level === 'town');
-    show('county-fill', level === 'county');
-    show('county-line', level === 'county');
-    const moe = METRICS[metric].moe;
-    show('tract-moe', level === 'tract' && !!moe);
+    show('tract-fill', tractLayer && draw === 'tract');
+    show('town-metric-fill', tractLayer && draw === 'town');
+    show('county-metric-fill', tractLayer && draw === 'county');
+    show('zip-metric-fill', tractLayer && draw === 'zip');
+    show('town-year-fill', layer === 'yearly' && draw === 'town');
+    show('county-year-fill', layer === 'yearly' && draw === 'county');
+    show('town-fill', layer === 'forecast' && draw === 'town');
+    show('county-fill', layer === 'forecast' && draw === 'county');
+    show('county-line', draw === 'county');
+    const moe = tractLayer ? METRICS[metric].moe : undefined;
+    show('tract-moe', draw === 'tract' && !!moe);
     map.setFilter('tract-moe', moe ? (['==', ['get', moe], 1] as unknown as ExpressionSpecification) : MOE_NONE);
     // Room hatches most of the state (modelled outside the training range), so its hatch is fainter.
     map.setPaintProperty('tract-moe', 'fill-opacity', metric === 'room' ? 0.4 : 0.8);
-  }, [metric, winVar, win, level, status, areas]);
+  }, [metric, forecastOn, winVar, winW, level, status, areas, zips]);
 
   // ADUs by 2031 by town and county: the scenario, and the year while it plays (cheap, so it runs on every step).
   const fyear = useTool((s) => s.fyear);
@@ -212,7 +265,9 @@ export default function MapCanvas() {
   // By Year: the fill follows the time slider (cheap, so no debounce: Play steps once a second).
   useEffect(() => {
     const map = mapRef.current;
-    if (status === 'ready' && areas === 'ready' && map?.getLayer('town-year-fill')) map.setPaintProperty('town-year-fill', 'fill-color', yearColorExpr(yearVar, year));
+    if (status !== 'ready' || areas !== 'ready' || !map?.getLayer('town-year-fill')) return;
+    map.setPaintProperty('town-year-fill', 'fill-color', yearColorExpr(yearVar, year));
+    if (map.getLayer('county-year-fill')) map.setPaintProperty('county-year-fill', 'fill-color', yearColorExpr(yearVar, year));
   }, [year, yearVar, status, areas]);
 
   // Pays off for every tract follows the ADU and payoff settings (debounced for the sliders).
@@ -226,9 +281,11 @@ export default function MapCanvas() {
         const pay = tractPayoff(p, adu, costLevel, payRate);
         map.setFeatureState({ source: 'tracts', id: p.GEOID }, { pays: pay ? PAYS_CODE[pay.pays] : null });
       }
+      // By town, county and ZIP code: the same test on the area's rents (weighted by people, aggregate.ts).
+      setPays(map, ['towns', 'counties', 'zips'], adu, costLevel, payRate);
     }, 150);
     return () => window.clearTimeout(t);
-  }, [adu, status, areas, costLevel, payRate]);
+  }, [adu, status, areas, costLevel, payRate, zips]);
 
   useEffect(() => {
     const map = mapRef.current;

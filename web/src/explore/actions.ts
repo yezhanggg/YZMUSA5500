@@ -1,5 +1,6 @@
 // What a click on the map does: find the tract and town there, outline the area the layer is about, and fit it in
 // the open map. Also the 2D and 3D switch.
+import { drawOf } from './levels';
 import { Marker, type GeoJSONSource } from 'maplibre-gl';
 import { bboxOf, findFeature, type Feature, type LngLat, type TownProps, type TractProps } from './geo';
 import { loadAreas } from './areas';
@@ -65,7 +66,9 @@ export async function pickSpot(pt: LngLat, label = 'Selected tract', { fly = tru
   // The outline of the area the layer is about: the municipality (Where to Build, ADUs by 2031 by town), the county
   // (by county) or the tract.
   const outline = exploreOutline(pt, tract, town, legal);
-  const want = Math.max(map.getZoom(), legal ? 10 : 12);
+  // By town zoom in to about county level, by county to about the state, by tract closer.
+  const draw = drawOf(useTool.getState());
+  const want = Math.max(map.getZoom(), draw === 'county' ? 8 : legal || draw === 'town' ? 10 : draw === 'zip' ? 11 : 12);
   // When that zoom would crop the outline, fit the outline in the open map instead. The padding is the whole room the
   // panels take (absolutePadding), not added to the map's own padding, which already holds the open Details panel.
   const fitZoom = !outline || want <= map.getZoom() ? undefined : map.cameraForBounds(bboxOf(outline.geometry), { padding: mapPadding(true), absolutePadding: true })?.zoom;
@@ -94,10 +97,11 @@ export function redrawPick() {
 
 /** The outline of the area the map layer is about, at a clicked spot. */
 function exploreOutline(pt: LngLat, tract: Feature<TractProps> | undefined, town: Feature<TownProps> | undefined, legal: boolean): Feature<unknown> | undefined {
-  const { level, counties, metric } = useTool.getState();
-  if (level === 'tract' && metric === 'yearly' && town) return town;
-  if (level === 'county') return (counties ? findFeature(counties, pt) : undefined) ?? tract;
-  if ((legal || level === 'town') && town) return town;
+  const s = useTool.getState();
+  const draw = drawOf(s);
+  if (draw === 'county') return (s.counties ? findFeature(s.counties, pt) : undefined) ?? tract;
+  if (draw === 'zip') return (s.zips ? findFeature(s.zips, pt) : undefined) ?? tract;
+  if ((legal || draw === 'town') && town) return town;
   return tract;
 }
 

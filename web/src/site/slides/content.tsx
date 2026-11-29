@@ -11,8 +11,8 @@ import { asset } from '../config';
 import { CountyRace, PaySwarm } from './charts';
 import { BG, BLUE, Count, ENTER, Frame, GOLD, Key, MINT, Pills, ROSE } from './parts';
 
-/** Where the bills stand. Change this one line when the Senate acts (session ends Nov 30, 2026). */
-export const SENATE_STATUS = 'Senate: in committee';
+/** Where the bills stand: the Senate never voted on HB 2186, so it is not law (the 2025-26 session ended Nov 30, 2026). */
+export const SENATE_STATUS = 'Senate: no vote. Not law';
 
 const a = HEADLINE.adus_by_2031;
 
@@ -79,7 +79,7 @@ function BillSlide({ n, total }: SlideProps) {
   const yes = 139;
   const no = 62;
   return (
-    <Frame n={n} total={total} label="The bill · HB 2186" title="One backyard home on every home lot" sub="An ADU would be allowed on every home lot in the state." note="Source: Pennsylvania General Assembly">
+    <Frame n={n} total={total} label="The bill · HB 2186" title="One backyard home on every home lot" sub="It passed the House. The Senate never voted, so it is not law." note="Source: Pennsylvania General Assembly">
       <div className="flex h-full flex-col justify-center">
         <p className="text-[20px] font-semibold text-white/70 [.portrait_&]:text-[21px]">House vote</p>
         <div className="mt-3 flex items-baseline gap-4">
@@ -110,14 +110,14 @@ function BillSlide({ n, total }: SlideProps) {
 
 function CatchSlide({ portrait, n, total }: SlideProps) {
   return (
-    <Frame n={n} total={total} label="The catch" title="Legal ≠ built" note="Philadelphia has allowed ADUs since 2012">
+    <Frame n={n} total={total} label="The catch" title="Legal ≠ built" note="Philadelphia has allowed ADUs in limited forms since 2012">
       <div className={cx('grid h-full items-center', portrait ? 'content-center gap-8' : 'grid-cols-[auto_1fr] gap-16')}>
         <div className="border-l-4 pl-8" style={{ borderColor: BLUE }}>
           <span className={cx('block font-semibold leading-none tracking-[-0.04em] text-white tnum', portrait ? 'text-[200px]' : 'text-[240px]')}>10</span>
           <span className="mt-2 block text-[22px] font-medium text-white/60">legal ADUs since 2012</span>
         </div>
         <div>
-          <p className="text-[34px] leading-snug text-white/90 [.portrait_&]:text-[32px]">About how many legal ADUs Philadelphia has built since it allowed them in 2012.</p>
+          <p className="text-[34px] leading-snug text-white/90 [.portrait_&]:text-[32px]">About how many legal ADUs Philadelphia has built since it allowed them, in limited forms, in 2012.</p>
           <p className="mt-6 text-[24px] leading-snug text-white/60">Allowing a backyard home does not mean one gets built. Rent, cost and space decide.</p>
         </div>
       </div>
@@ -127,8 +127,9 @@ function CatchSlide({ portrait, n, total }: SlideProps) {
 
 // ------------------------------------------------------------------ 4. The test (three circles)
 
-/** Tract counts from web/public/data/tracts.geojson (3,445 tracts). */
-const VENN = { demand: 942, payoff: 356, room: 2248, dp: 148, dr: 622, pr: 219, all: 93 };
+/** Tract counts from web/public/data/tracts.geojson (3,445 tracts), recounted Nov 29, 2026. Demand counts any growth
+ *  above zero. Only 319 of the 942 have population growth beyond the margin of error (39 of the 93 that pass all three). */
+const VENN = { demand: 942, payoff: 356, room: 2253, dp: 148, dr: 624, pr: 220, all: 93 };
 
 const CIRCLES = [
   { k: 'Demand', sub: 'People and jobs grew', n: VENN.demand, cx: 222, cy: 214, lx: 160, ly: 170, color: MINT, how: 'People and jobs both grew after 2019. Census population and LEHD jobs, on 2020 tracts.' },
@@ -212,7 +213,7 @@ function TestSlide({ portrait, n, total }: SlideProps) {
     </div>
   );
   return (
-    <Frame n={n} total={total} label="The test" title="Built only where all three meet" note="Counts are census tracts. Overlaps count tracts that pass both tests.">
+    <Frame n={n} total={total} label="The test" title="Where all three tests pass" note="A screen, not a forecast. Counts are census tracts. Demand is any growth, and most changes are inside the margin of error.">
       {portrait ? (
         <div className="flex h-full flex-col">
           <div className="flex min-h-0 flex-1 items-center justify-center">{venn}</div>
@@ -233,8 +234,8 @@ function TestSlide({ portrait, n, total }: SlideProps) {
 const STEPS = [
   { k: 'Collect', v: '8 sources · Census API', more: 'ACS and the census through the Census API, plus jobs, permits, migration, loan rates, land cover and OpenStreetMap. All moved to 2020 tracts.' },
   { k: 'Group', v: 'K-means', more: 'Growth before and after 2019, grouped into 7 trend groups with K-means. k from 2 to 10 was tested.' },
-  { k: 'Measure', v: 'Rasters · OSMnx', more: 'Developed land from 30 m land cover rasters. Jobs within 30 minutes on the Philadelphia street network.' },
-  { k: 'Predict', v: 'Machine learning', more: 'Rent against build cost, then gradient boosting tested with whole counties held out. ADUs by 2031 with a range.' },
+  { k: 'Measure', v: 'Rasters · OSMnx', more: 'Developed land from 30 m land cover rasters. Jobs within 30 minutes on the street networks of three metros.' },
+  { k: 'Predict', v: 'Model + scenarios', more: 'Gradient boosting ranks where housing grows, tested with whole counties held out (about 14% less error than a guess, R² 0.20). ADUs by 2031 are scenario arithmetic.' },
 ];
 
 function MethodSlide({ portrait, n, total }: SlideProps) {
@@ -264,7 +265,7 @@ function MethodSlide({ portrait, n, total }: SlideProps) {
 const TILES: { title: string; to: number; decimals?: number; unit?: string; footer: string; color: string }[] = [
   { title: 'Census tracts studied', to: HEADLINE.tracts, footer: 'All of Pennsylvania', color: '#8fd1c0' },
   { title: 'Tracts where an ADU pays', to: 10, unit: '%', footer: 'At $250 per sq ft', color: GOLD },
-  { title: 'ADUs by 2031 under HB 2186', to: 13.5, decimals: 1, unit: 'k', footer: 'About 13 times today', color: MINT },
+  { title: 'ADUs by 2031, a rule like HB 2186', to: 13.5, decimals: 1, unit: 'k', footer: 'Scenario. Set mostly by the assumed permit rate', color: MINT },
   { title: 'House vote for HB 2186', to: 139, footer: '62 voted no', color: ROSE },
 ];
 
@@ -346,7 +347,7 @@ function ByYearSlide({ portrait, n, total }: SlideProps) {
   const [rule, setRule] = useState<RulePick>('hb2186');
   const r = a[rule];
   return (
-    <Frame n={n} total={total} label="ADUs by 2031" title="The bill: about 13× more ADUs" note="Mid estimate per county, 2027 to 2031.">
+    <Frame n={n} total={total} label="ADUs by 2031" title="A rule like the bill: about 9× more" note="Scenario arithmetic, 2027 to 2031. Half of Pennsylvanians live in towns whose code was not read, so much of the jump is an assumption.">
       <div className={cx('grid h-full gap-x-14 gap-y-8', portrait ? 'grid-rows-[auto_1fr]' : 'grid-cols-[0.8fr_1.2fr] items-center')}>
         <div>
           <Pills<RulePick> label="Rules" value={rule} onChange={setRule} options={RULE_PILLS.map((p) => ({ value: p.value, label: p.label }))} />
@@ -394,7 +395,7 @@ function TryItSlide({ portrait, n, total }: SlideProps) {
       Open the tool <ArrowRight className="h-6 w-6" />
     </a>
   );
-  const map = <img src={asset('slides/pa_payoff.png')} alt="Map of Pennsylvania's census tracts. A backyard home pays off mostly around Philadelphia and Pittsburgh." className="h-full w-full select-none object-contain" draggable={false} />;
+  const map = <img src={asset('slides/pa_payoff.png')} alt="Map of Pennsylvania's census tracts. A backyard home pays off mostly in Philadelphia and its suburbs." className="h-full w-full select-none object-contain" draggable={false} />;
   return (
     <Frame n={n} total={total} label="Try it" title="Find your town" note="Census tracts. A 600 sq ft unit at $250 per sq ft and a 6.53% loan.">
       {portrait ? (

@@ -1,5 +1,6 @@
 // The area files (public/data, made by build_data.py) and the small geometry helpers that find the tract and town
 // at a clicked spot in the browser (point in polygon).
+import { aggregate, type TractTowns } from './aggregate';
 import type { TractRoomFields } from '../lib/adu';
 import type { TownRule } from '../lib/rules';
 import { annual } from '../lib/format';
@@ -60,6 +61,13 @@ export interface CountyProps {
   [k: string]: unknown;
 }
 
+/** A ZIP code area (2020 ZCTA) with the tract numbers rolled up (aggregate.ts). GEOID is the ZCTA. */
+export interface ZipProps {
+  ZCTA5: string;
+  GEOID: string;
+  [k: string]: unknown;
+}
+
 export interface Feature<P> {
   type: 'Feature';
   properties: P;
@@ -74,6 +82,11 @@ export interface FC<P> {
 const polys = (g: Geom): Ring[][] => (g.type === 'Polygon' ? [g.coordinates] : g.coordinates);
 
 export const bboxOf = (g: Geom) => bbox(g);
+/** Bounding boxes for a feature collection loaded later (findFeature needs them). */
+export const withBoxes = <P,>(fc: FC<P>) => {
+  for (const f of fc.features) f._bbox = bbox(f.geometry);
+  return fc;
+};
 
 function bbox(g: Geom): [number, number, number, number] {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -120,7 +133,10 @@ export function prepare(tracts: FC<TractProps>, towns: FC<TownProps>) {
 export async function loadData() {
   const [tracts, towns] = (await Promise.all([`${DATA}tracts.geojson`, `${DATA}towns.geojson`].map((u) => fetch(u).then((r) => r.json())))) as [FC<TractProps>, FC<TownProps>];
   prepare(tracts, towns);
-  const counties = (await fetch(`${DATA}counties.geojson`).then((r) => (r.ok ? r.json() : null)).catch(() => null)) as FC<CountyProps> | null;
+  const optional = (u: string) => fetch(`${DATA}${u}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const [counties, tractTowns] = (await Promise.all([optional('counties.geojson'), optional('tract_towns.json')])) as [FC<CountyProps> | null, TractTowns | null];
   if (counties) for (const f of counties.features) f._bbox = bbox(f.geometry);
+  // The tract layers by town and by county (aggregate.ts).
+  aggregate(tracts, towns, counties, tractTowns);
   return { tracts, towns, counties };
 }

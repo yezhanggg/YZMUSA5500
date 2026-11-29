@@ -7,65 +7,81 @@ import { Pause, Play, RotateCcw } from 'lucide-react';
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
 import { SPRING_FOLD, SPRING_TAB, Segmented } from '../components/primitives';
 import { cx } from '../lib/cx';
-import { HEADLINE, NUMBERS, ROOM_SENTENCE } from '../lib/numbers';
+import { BED_LABEL, COST_PSF, HEADLINE, NUMBERS, OPEX, RATE, RATE_NOW, ROOM_SENTENCE, SOFT } from '../lib/numbers';
+import type { CostLevel } from '../lib/adu';
 import { fmt } from '../lib/format';
-import { AREA_NAMES, AREA_STEPS, FORECAST_LABEL, FYEAR_MAX, FYEAR_MIN, GAIN_STEPS, GROUP_COLORS, METRICS, NO_DATA, WINDOW_LABEL, WINDOW_VAR_LABEL, YEAR_MAX, YEAR_MIN, YEAR_NAMES, YEAR_STEPS, YEAR_VAR_LABEL, fshare, windowLegend, type Forecast, type MapLevel, type MetricId, type Window, type WindowVar, type YearVar } from './metrics';
+import { ROOM_SHARE_NAMES, ROOM_SHARE_STEPS, AREA_NAMES, AREA_STEPS, FORECAST_LABEL, FYEAR_MAX, FYEAR_MIN, GAIN_STEPS, GROUP_COLORS, METRICS, NO_DATA, WINDOW_LABEL, WINDOW_VAR_LABEL, YEAR_MAX, YEAR_MIN, YEAR_NAMES, YEAR_STEPS, YEAR_VAR_LABEL, fshare, windowLegend, type Forecast, type MapLevel, type MetricId, type Window, type WindowVar, type YearVar } from './metrics';
 import type { LayerId } from './layerInsight';
 import { PlacesKey } from './PlaceResults';
 import { useTool, type Rule } from './store';
+import { TOWN_ONLY, activeLayer, drawLevel } from './levels';
+import { useLegendSlot } from './layout';
+import { createPortal } from 'react-dom';
 import AddressSearch from './AddressSearch';
 import BoundariesCard from './ui/BoundariesCard';
 import FoldCard from './ui/FoldCard';
 
 /** The layer on the map now: a tract metric, or ADUs by 2031 by town or county. */
-export const activeLayer = (level: MapLevel, metric: MetricId): LayerId => (level === 'tract' ? metric : 'forecast');
-export const useActiveLayer = () => useTool((s) => activeLayer(s.level, s.metric));
+export { activeLayer };
+export const useActiveLayer = () => useTool((s) => activeLayer(s));
 
-/** The map layers in their groups. `hint` is the row's hover text. */
+/** The map layers, one group per part of the question. `hint` is the row's hover text. Only what answers the
+ *  question is here: Trend Groups and Tracts Over Time stay in the notebook (they describe, they do not change the
+ *  answer), and Job Growth Shift is a switch inside Jobs. */
 export const LAYER_GROUPS: { title: string; layers: { id: LayerId; name: string; hint: string }[] }[] = [
   {
-    title: 'ADU',
+    title: 'Can an ADU work here?',
     layers: [
-      { id: 'legal', name: 'Where to Build', hint: 'Where you can build an ADU today, town by town' },
-      { id: 'room', name: 'Lots with Room', hint: 'Lots with room for a 600 sq ft unit, per tract' },
+      { id: 'pays', name: 'Pays Off', hint: 'Where rent covers the monthly cost of a new unit, at the build cost and loan rate you pick' },
+      { id: 'legal', name: 'ADU Rules', hint: "Each town's ADU rule today. 43% of people live where it is not checked yet" },
+      { id: 'room', name: 'Lots with Room', hint: 'Lots with room for a 600 sq ft unit, under HB 2186 setbacks' },
     ],
   },
   {
-    title: 'Trends',
+    title: 'Growth, before and after 2019',
     layers: [
-      { id: 'jobs_after', name: 'Jobs', hint: 'Jobs gained or lost, 2019 to 2024' },
-      { id: 'jobs_shift', name: 'Job Growth Shift', hint: 'Job growth after 2019 against before' },
-      { id: 'pop_after', name: 'People', hint: 'Population growth per year, recent ACS' },
-      { id: 'units_after', name: 'Homes', hint: 'Growth in homes per year, recent ACS' },
-      { id: 'rent_after', name: 'Rent', hint: 'Rent growth per year, in 2024 dollars' },
-      { id: 'group', name: 'Trend Groups', hint: 'Tracts grouped by how they changed' },
+      { id: 'jobs_after', name: 'Jobs', hint: 'Jobs located here (LEHD LODES): the change from 2019 to 2024, or growth after 2019 against before' },
+      { id: 'pop_after', name: 'People', hint: 'Population growth a year, ACS 2015-19 to 2020-24' },
+      { id: 'units_after', name: 'Homes', hint: 'Growth in homes a year, ACS 2015-19 to 2020-24' },
+      { id: 'rent_after', name: 'Rent', hint: 'Rent growth a year after inflation, ACS 2015-19 to 2020-24' },
       { id: 'yearly', name: 'Towns by Year', hint: 'People and new homes in every town, year by year from 2010 to 2025. Press Play.' },
-      { id: 'window', name: 'Tracts Over Time', hint: 'People, homes or rent per tract in three ACS 5-year windows' },
     ],
   },
   {
-    title: 'Prediction',
-    layers: [{ id: 'forecast', name: 'ADUs by 2031', hint: 'Estimated new ADUs per 1,000 people, by town or county' }],
+    title: 'By 2031',
+    layers: [{ id: 'forecast', name: 'ADUs by 2031', hint: 'New ADUs per 1,000 people under each rule, by town or county. Scenario arithmetic' }],
   },
 ];
-export const LAYER_NAME = Object.fromEntries(LAYER_GROUPS.flatMap((g) => g.layers.map((l) => [l.id, l.name]))) as Record<LayerId, string>;
+/** Names of every layer the map can draw, the rows above and the ones only Ask or older links can reach. */
+export const LAYER_NAME = {
+  ...Object.fromEntries(LAYER_GROUPS.flatMap((g) => g.layers.map((l) => [l.id, l.name]))),
+  jobs_shift: 'Jobs',
+  group: 'Trend Groups',
+  window: 'Tracts Over Time',
+} as Record<LayerId, string>;
+/** The row a layer belongs to: Job Growth Shift is the Jobs row with its switch on "vs before". */
+export const rowOf = (id: LayerId): LayerId => (id === 'jobs_shift' ? 'jobs_after' : id);
 
-export default function ExploreControls() {
+/** `search`: the address box (tablet and phone). On wider screens it sits at the bottom left with Ask (AskDock). */
+export default function ExploreControls({ search = true }: { search?: boolean }) {
   return (
     <div className="space-y-4">
-      <AddressSearch />
+      {search && <AddressSearch />}
       <BoundariesCard />
       <DataLayers />
     </div>
   );
 }
 
-/** One card, every layer a row. The row on the map opens its legend and settings under it. */
+/** One card, every layer a row. The layer on the map shows its settings and legend in a card at the bottom right, on
+ *  top of the map buttons (desktop and laptop). On tablet and phone, where that corner holds the sheet, they open
+ *  under the row in the drawer. */
 function DataLayers() {
   const active = useActiveLayer();
-  const level = useTool((s) => s.level);
+  const slot = useLegendSlot((s) => s.el);
   const set = useTool((s) => s.set);
-  const pick = (id: LayerId) => (id === 'forecast' ? set({ level: level === 'tract' ? 'town' : level }) : set({ metric: id, level: 'tract' }));
+  // The level stays as the Boundaries card has it.
+  const pick = (id: LayerId) => (id === 'forecast' ? set({ forecastOn: true }) : set({ metric: id, forecastOn: false }));
   return (
     <FoldCard title="Data Layers" storageKey="m5500.dataLayersOpen" bodyClass="pb-2">
       <div role="radiogroup" aria-label="Map layer" className="space-y-2">
@@ -74,7 +90,7 @@ function DataLayers() {
             <div className="px-2 pb-0.5 pt-1 text-caption font-semibold text-slate-500">{g.title}</div>
             <div className="space-y-0.5">
               {g.layers.map((l) => {
-                const on = l.id === active;
+                const on = l.id === rowOf(active);
                 return (
                   <div key={l.id} className="relative rounded-2xl">
                     {on && <motion.div layoutId="layer-on" className="glass-inset absolute inset-0 rounded-2xl" transition={SPRING_TAB} aria-hidden />}
@@ -94,11 +110,12 @@ function DataLayers() {
                       <span className={cx('min-w-0 flex-1 truncate text-small font-semibold', on ? 'text-violet-900' : 'text-slate-800')}>{l.name}</span>
                     </button>
                     <AnimatePresence initial={false}>
-                      {on && (
+                      {on && !slot && (
                         <motion.div key="detail" className="relative overflow-hidden" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={SPRING_FOLD}>
                           <div className="space-y-2.5 px-2.5 pb-2.5 pt-0.5" data-layer-detail={l.id}>
-                            <LayerSettings id={l.id} />
-                            <LegendHere id={l.id} />
+                            <LevelNote id={active} />
+                            <LayerSettings id={active} />
+                            <LegendHere id={active} />
                           </div>
                         </motion.div>
                       )}
@@ -110,7 +127,51 @@ function DataLayers() {
           </div>
         ))}
       </div>
+      {slot && createPortal(<LayerCard id={active} />, slot)}
     </FoldCard>
+  );
+}
+
+const LEVEL_NOUN: Record<MapLevel, string> = { tract: 'tract', town: 'town', county: 'county', zip: 'ZIP code' };
+
+/** One short line when the layer is not drawn by tract: how its numbers were made. The level itself is picked in the
+ *  Boundaries card. */
+function LevelNote({ id }: { id: LayerId }) {
+  const level = useTool((s) => s.level);
+  const shown = drawLevel(id, level);
+  let note: string | null = null;
+  if (TOWN_ONLY.has(id) && shown === 'town' && level !== 'town') note = `There are no ${LEVEL_NOUN[level]} figures for this layer, so it is shown by town.`;
+  else if (shown === 'county' && id === 'legal') note = 'Each county shows the rule most of its people live under.';
+  else if (shown === 'county' && id === 'yearly') note = 'Town numbers added up by county.';
+  else if (shown !== 'tract' && !TOWN_ONLY.has(id)) {
+    note = `Tract numbers added up by ${LEVEL_NOUN[shown]}${shown === 'zip' ? ', shared by land area' : ''}.`;
+    if (id === 'pop_after' || id === 'units_after' || id === 'rent_after') note += ' Margins of error are not shown here. Most tract changes are inside them.';
+  }
+  return note ? <p className="text-caption leading-snug text-slate-500">{note}</p> : null;
+}
+
+/** The layer on the map, bottom right: its name, the settings that change it, and its legend. */
+function LayerCard({ id }: { id: LayerId }) {
+  return (
+    <motion.section
+      key={id}
+      aria-label={`${LAYER_NAME[id]} settings and legend`}
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={SPRING_FOLD}
+      className="glass-panel scroll-quiet max-h-[min(52vh,460px)] overflow-y-auto rounded-[22px] px-4 py-3.5 [&_[role=group]]:pl-0"
+      data-layer-detail={id}
+    >
+      <div className="mb-2.5 flex items-center gap-2">
+        <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-violet-600 shadow-[0_0_0_3px_rgb(79_145_139/0.2)]" />
+        <h3 className="min-w-0 flex-1 truncate text-small font-bold text-slate-900">{LAYER_NAME[id]}</h3>
+      </div>
+      <div className="space-y-2.5">
+        <LevelNote id={id} />
+        <LayerSettings id={id} />
+        <LegendHere id={id} />
+      </div>
+    </motion.section>
   );
 }
 
@@ -151,6 +212,7 @@ function LayerLegend({ id }: { id: LayerId }) {
   const winVar = useTool((s) => s.winVar);
   const win = useTool((s) => s.win);
   const billGain = useTool((s) => s.billGain);
+  const draw = useTool((s) => drawLevel(id, s.level));
   if (id === 'legal') return <PlacesKey />;
   if (id === 'forecast' && billGain)
     return (
@@ -173,10 +235,17 @@ function LayerLegend({ id }: { id: LayerId }) {
       />
     );
   const m = METRICS[id];
+  const growthNote: Partial<Record<LayerId, string>> = {
+    jobs_after: 'Jobs located here (LEHD LODES), total change 2019 to 2024.',
+    jobs_shift: 'Jobs located here (LEHD LODES): growth a year after 2019 minus growth a year 2010 to 2019, in points.',
+    pop_after: 'ACS 2015-19 to 2020-24, growth a year. The 2020-24 window starts from a new census count, which adds some growth.',
+    units_after: 'ACS 2015-19 to 2020-24, growth a year.',
+    rent_after: 'ACS 2015-19 to 2020-24, growth a year in 2024 dollars. This is how fast rent rose, not how high it is.',
+  };
   if (id === 'group') return <Key label="Trend Groups legend" hint={`${m.label}. Descriptive. Soft lines (silhouette ${NUMBERS.groupsSilhouette}).`} items={[...GROUP_COLORS.map(([name, color]) => ({ name, color })), { name: 'Not enough data', color: NO_DATA }]} />;
   if (id === 'yearly') return <YearLegend />;
   if (id === 'window') {
-    const l = windowLegend(winVar);
+    const l = windowLegend(winVar, draw);
     return (
       <Key
         label="Over Time legend"
@@ -186,6 +255,23 @@ function LayerLegend({ id }: { id: LayerId }) {
       />
     );
   }
+  if (id === 'pays')
+    return (
+      <Key
+        label="Pays Off legend"
+        items={[{ name: 'Pays off', color: METRICS.pays.steps[2][1] }, { name: 'Close (pays at the low cost, or within 10%)', color: METRICS.pays.steps[1][1] }, { name: 'Does not pay off', color: METRICS.pays.steps[0][1] }, { name: 'No rent data', color: NO_DATA }]}
+        note={<>Estimate. Tract rents have about a 14% margin of error, so tracts near the line could go either way.</>}
+      />
+    );
+  if (id === 'room' && draw !== 'tract')
+    return (
+      <Key
+        label="Lots with Room legend"
+        hint={`${ROOM_SENTENCE}`}
+        items={[...ROOM_SHARE_STEPS.map(([, c], i) => ({ name: ROOM_SHARE_NAMES[i], color: c })), { name: 'No data', color: NO_DATA }]}
+        note={<>Share of the {draw === 'county' ? "county's" : draw === 'zip' ? "ZIP code's" : "town's"} lots with room for a 600 sq ft unit. Statewide: {NUMBERS.roomState} lots with room.</>}
+      />
+    );
   if (id === 'room')
     return (
       <Key
@@ -199,7 +285,8 @@ function LayerLegend({ id }: { id: LayerId }) {
     <Key
       label={`${LAYER_NAME[id]} legend`}
       hint={m.label}
-      items={[...m.steps.map(([, c], i) => ({ name: m.names[i], color: c })), ...(m.moe ? [{ name: 'Inside the margin of error', color: '#64748b', hatch: true }] : []), { name: 'No data', color: NO_DATA }]}
+      note={growthNote[id]}
+      items={[...m.steps.map(([, c], i) => ({ name: m.names[i], color: c })), ...(m.moe && draw === 'tract' ? [{ name: 'Inside the margin of error', color: '#64748b', hatch: true }] : []), { name: 'No data', color: NO_DATA }]}
     />
   );
 }
@@ -227,22 +314,82 @@ function LayerSettings({ id }: { id: LayerId }) {
         <ForecastSettings />
       </Settings>
     );
+  if (id === 'pays')
+    return (
+      <Settings>
+        <PaysPick />
+      </Settings>
+    );
+  if (id === 'jobs_after' || id === 'jobs_shift')
+    return (
+      <Settings>
+        <JobsPick />
+      </Settings>
+    );
   if (id === 'window') return <WindowPick />;
   if (id === 'yearly') return <YearPick />;
   return null;
 }
 
-/** Today's rules or the state bill (Where to Build). */
+/** Jobs: the change from 2019 to 2024, or growth a year after 2019 minus before (the question's "did it change"). */
+function JobsPick() {
+  const metric = useTool((s) => s.metric);
+  const set = useTool((s) => s.set);
+  return (
+    <Segmented<MetricId>
+      full
+      label="Jobs"
+      value={metric === 'jobs_shift' ? 'jobs_shift' : 'jobs_after'}
+      onChange={(v) => set({ metric: v })}
+      className="bg-white/70"
+      options={[
+        { value: 'jobs_after', label: '2019 to 2024', hint: 'Total change in jobs located here, 2019 to 2024' },
+        { value: 'jobs_shift', label: 'After vs before', hint: 'Growth a year after 2019 minus growth a year 2010 to 2019, in points' },
+      ]}
+    />
+  );
+}
+
+/** Pays Off: the build cost per sq ft and the loan rate. The ADU itself is picked under "Pick an ADU" in Details. */
+const RATES: { value: string; rate: number; label: string; hint: string }[] = [
+  { value: 'avg', rate: RATE, label: `${(RATE * 100).toFixed(2)}%`, hint: '30-year fixed, 2026 average (Freddie Mac PMMS). The rate behind the headline numbers' },
+  { value: 'now', rate: RATE_NOW, label: `${(RATE_NOW * 100).toFixed(2)}%`, hint: '30-year fixed, latest week in the assumptions file (Freddie Mac PMMS)' },
+  { value: 'heq', rate: 0.0875, label: '8.75%', hint: 'Home equity loan, national average, Nov 2026 (Bankrate). Many owners would pay this' },
+];
+function PaysPick() {
+  const costLevel = useTool((s) => s.costLevel);
+  const payRate = useTool((s) => s.payRate);
+  const adu = useTool((s) => s.adu);
+  const set = useTool((s) => s.set);
+  const rate = RATES.find((r) => Math.abs(r.rate - payRate) < 1e-6)?.value ?? 'avg';
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-caption font-semibold text-slate-600">Build cost</span>
+        <Segmented<CostLevel> label="Build cost per sq ft" value={costLevel} onChange={(v) => set({ costLevel: v })} options={(['low', 'mid', 'high'] as CostLevel[]).map((l) => ({ value: l, label: `$${COST_PSF[l]}` }))} className="bg-white/70" />
+      </div>
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-caption font-semibold text-slate-600">Loan rate</span>
+        <Segmented<string> label="Loan rate" value={rate} onChange={(v) => set({ payRate: RATES.find((r) => r.value === v)!.rate })} options={RATES.map((r) => ({ value: r.value, label: r.label, hint: r.hint }))} className="bg-white/70" />
+      </div>
+      <p className="text-caption leading-snug text-slate-500">
+        {BED_LABEL[adu.bed]}, {adu.size.toLocaleString('en-US')} sq ft, plus {Math.round(SOFT * 100)}% soft costs, 30-year loan. Pays off when the tract rent, less {Math.round(OPEX * 100)}% for running costs, covers the payment.
+      </p>
+    </div>
+  );
+}
+
+/** Today's rules or the state bill (ADU Rules). */
 function RulesPick() {
   const rule = useTool((s) => s.rule);
   const set = useTool((s) => s.set);
   return (
     <div className="space-y-1.5">
-      <Segmented<Rule> full label="Rules" value={rule} onChange={(v) => set({ rule: v })} className="bg-white/70" options={[{ value: 'current', label: 'Today', hint: "Each town's rule today" }, { value: 'hb2186', label: 'HB 2186', hint: 'State bill HB 2186: one ADU allowed on every home lot. It passed the House. It is not law.' }]} />
+      <Segmented<Rule> full label="Rules" value={rule} onChange={(v) => set({ rule: v })} className="bg-white/70" options={[{ value: 'current', label: 'Today', hint: "Each town's rule today" }, { value: 'hb2186', label: 'HB 2186', hint: 'A statewide rule like HB 2186: one ADU allowed on every home lot. HB 2186 passed the House only. It is not law.' }]} />
       <AnimatePresence initial={false}>
         {rule === 'hb2186' && (
           <motion.p initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden text-caption leading-snug text-slate-500">
-            If the bill became law. It passed the House and is not law.
+            If a rule like HB 2186 became law. HB 2186 passed the House only. It is not law.
           </motion.p>
         )}
       </AnimatePresence>
@@ -352,7 +499,7 @@ const FORECASTS: Forecast[] = ['current', 'hb2186', 'sb1346'];
 const FORECAST_HINT: Record<Forecast, string> = {
   current: "Each town's rule today",
   hb2186: 'State bill HB 2186 (House). Not law.',
-  sb1346: 'State bill SB 1346 (Senate). Not law. Would not cover Philadelphia or Pittsburgh.',
+  sb1346: 'A rule like SB 1346 (Senate bill, never voted on). Not law. Would not cover Philadelphia or Pittsburgh.',
 };
 /** Seconds Play takes from 2026 to 2031, and how often the map is repainted while it runs. */
 const PLAY_SECONDS = 6;
@@ -373,7 +520,6 @@ function Glide({ value }: { value: number }) {
  *  counter keeps the statewide total, and two choices: the rules, and towns or counties. */
 function ForecastSettings() {
   const forecast = useTool((s) => s.forecast);
-  const level = useTool((s) => s.level);
   const fyear = useTool((s) => s.fyear);
   const set = useTool((s) => s.set);
   const still = useReducedMotion();
@@ -425,7 +571,7 @@ function ForecastSettings() {
           </span>
           <span className="text-caption font-semibold text-slate-500 tnum">by {shown}</span>
         </div>
-        <p className="mt-0.5 text-caption text-slate-500">ADUs built statewide{forecast !== 'current' ? ', if the bill passes' : ''}</p>
+        <p className="mt-0.5 text-caption text-slate-500">ADUs built statewide{forecast !== 'current' ? ', if a rule like this became law' : ''}</p>
         <div className="mt-2.5 flex items-center gap-2">
           <button type="button" onClick={playing ? stop : play} aria-label={playing ? 'Pause' : fyear >= FYEAR_MAX - 0.01 ? 'Replay 2026 to 2031' : 'Play 2026 to 2031'} title={playing ? 'Pause' : fyear >= FYEAR_MAX - 0.01 ? 'Replay' : 'Play'} data-forecast-play className="tap grid h-8 w-8 shrink-0 place-items-center rounded-full bg-violet-700 text-white shadow-sm hover:bg-violet-800">
             {playing ? <Pause className="h-3.5 w-3.5" /> : fyear >= FYEAR_MAX - 0.01 ? <RotateCcw className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
@@ -442,11 +588,6 @@ function ForecastSettings() {
         <p className="mt-1.5 text-caption text-slate-500 tnum" title="Mid case, with the low to high range by 2031. Arithmetic, not a fitted forecast.">
           Range by 2031: {fmt(total.low)} to {fmt(total.high)}
         </p>
-      </div>
-
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-caption font-semibold text-slate-600">Map by</span>
-        <Segmented<MapLevel> label="Map by" value={level} onChange={(v) => set({ level: v })} options={[{ value: 'town', label: 'Towns' }, { value: 'county', label: 'Counties' }]} className="bg-white/70" />
       </div>
     </>
   );

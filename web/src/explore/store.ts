@@ -2,7 +2,7 @@
 import { create } from 'zustand';
 import type { Map as MLMap } from 'maplibre-gl';
 import { BASE, RATE, SIZE_MAX, SIZE_MIN, SIZE_STEP, type Adu, type Bed, type Stories } from '../lib/numbers';
-import type { CountyProps, FC, LngLat, TownProps, TractProps } from './geo';
+import type { CountyProps, FC, LngLat, TownProps, TractProps, ZipProps } from './geo';
 import { YEAR_MAX, type Forecast, type MapLevel, type MetricId, type Window, type WindowVar, type YearVar } from './metrics';
 import type { CostLevel } from '../lib/adu';
 
@@ -21,7 +21,9 @@ export interface Spot {
 interface ExploreState {
   rule: Rule;
   metric: MetricId;
-  /** Map by tract, town or county. */
+  /** ADUs by 2031 is the layer on the map (in place of `metric`). */
+  forecastOn: boolean;
+  /** Map by tract, town or county: the finest boundary switched on in the Boundaries card (boundaries.ts). */
   level: MapLevel;
   /** The forecast scenario for ADUs by 2031. */
   forecast: Forecast;
@@ -39,6 +41,8 @@ interface ExploreState {
   fyear: number;
   yearVar: YearVar;
   counties: FC<CountyProps> | null;
+  /** ZIP code areas (2020 ZCTAs) with the tract numbers rolled up, once the map is shown by ZIP code (areas.ts). */
+  zips: FC<ZipProps> | null;
   status: 'loading' | 'ready' | 'error';
   /** Tracts, towns and counties (areas.ts). */
   areas: 'idle' | 'loading' | 'ready' | 'error';
@@ -87,8 +91,9 @@ export function aduHash(a: Adu) {
 
 export const useTool = create<ExploreState>((set) => ({
   rule: 'current',
-  metric: 'legal',
-  level: 'tract',
+  metric: 'pays',
+  forecastOn: false,
+  level: 'town',
   forecast: 'hb2186',
   costLevel: 'mid',
   payRate: RATE,
@@ -99,6 +104,7 @@ export const useTool = create<ExploreState>((set) => ({
   fyear: 2031,
   yearVar: 'pop',
   counties: null,
+  zips: null,
   status: 'loading',
   areas: 'idle',
   tracts: null,

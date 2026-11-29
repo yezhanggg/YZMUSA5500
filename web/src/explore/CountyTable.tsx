@@ -1,6 +1,7 @@
 // Explore, ADUs by 2031: the planner table. Every county or town with its ADUs by 2031 (mid, low to high), per 1,000
 // people, what the state bill would add, and, for counties, the tracts where a unit pays off. Sort by any column,
 // search by name, click a row to see it on the map, or save the table as a CSV file.
+import { setLevel } from './boundaries';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Download } from 'lucide-react';
 import { fmt } from '../lib/format';
@@ -99,7 +100,6 @@ export default function CountyTable({ bare }: { bare?: boolean }) {
   const towns = useTool((s) => s.towns);
   const forecast = useTool((s) => s.forecast);
   const level = useTool((s) => s.level);
-  const set = useTool((s) => s.set);
   const [kind, setKind] = useState<Kind>(level === 'town' ? 'town' : 'county');
   // The table follows the map's Towns or Counties switch.
   useEffect(() => setKind(level === 'town' ? 'town' : 'county'), [level]);
@@ -122,7 +122,7 @@ export default function CountyTable({ bare }: { bare?: boolean }) {
   const shown = rows.slice(0, kind === 'town' ? 200 : 67);
   const cols = kind === 'county' ? [...COLS, { key: 'pays' as SortKey, label: 'Tracts that pay', title: 'Tracts where a 600 sq ft 1-bedroom unit pays off at the mid cost', right: true }] : COLS;
   const go = (r: TableRow) => {
-    set({ level: kind });
+    setLevel(kind);
     void pickSpot(insidePoint(r.geom), r.name);
   };
   const by = (key: SortKey) => setSort((s) => ({ key, desc: s.key === key ? !s.desc : key !== 'name' }));
@@ -183,7 +183,7 @@ export default function CountyTable({ bare }: { bare?: boolean }) {
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-caption leading-snug text-slate-500" title="Both bills die on Nov 30, 2026 if not enacted.">
+      <p className="mt-2 text-caption leading-snug text-slate-500" title="Neither bill became law. They are scenarios: what a statewide by-right rule would do.">
         {rows.length > shown.length ? `Top ${shown.length} of ${fmt(rows.length)} shown. The CSV has all of them. ` : ''}Arithmetic, not a forecast. Bills are not law.
       </p>
     </Card>

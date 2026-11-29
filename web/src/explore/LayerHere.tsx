@@ -10,11 +10,12 @@ import { METRICS, YEAR_MAX, YEAR_MIN, yearValue } from './metrics';
 import { readLayer, type Facts, type GrowthId, type LayerId } from './layerInsight';
 import { LAYER_NAME, useActiveLayer } from './ExploreControls';
 import { usePlaceRow } from './PlaceResults';
-import { peopleShares, placeAnswer, shownStatus, usePlaces } from './places';
+import { STATUS_NAME, countyStatus, peopleShares, placeAnswer, shownStatus, usePlaces } from './places';
+import { drawLevel } from './levels';
 import { useTool, type Spot } from './store';
 import { redrawPick } from './actions';
 import { NotLaw } from './ui/Answer';
-import type { CountyProps, FC, TownProps, TractProps } from './geo';
+import { findFeature, type CountyProps, type FC, type TownProps, type TractProps } from './geo';
 
 const nums = (xs: unknown[]) => xs.filter(isNum);
 const perK = (adus: unknown, pop: unknown) => (isNum(adus) && isNum(pop) && pop > 0 ? adus / (pop / 1000) : null);
@@ -46,55 +47,84 @@ function useFacts(spot: Spot, layer: LayerId): { facts: Facts; where: string } {
   const t = spot.tract;
   const county = useMemo(() => (counties as FC<CountyProps> | null)?.features.find((f) => f.properties.GEOID === t.GEOID.slice(0, 5))?.properties ?? null, [counties, t.GEOID]);
   const prop = layer === 'window' ? `${winVar}_${win}` : layer;
+  // The level the layer is drawn at: a tract, or a town or county rolled up from its tracts (aggregate.ts).
+  const draw = drawLevel(layer, level);
+  const zips = useTool((s) => s.zips);
+  const areaFeatures = (draw === 'county' ? counties : draw === 'zip' ? zips : towns) as FC<Record<string, unknown>> | null;
   // The statewide values only change with the layer and the data, not with the picked area.
   const all = useMemo(() => {
     if (layer === 'forecast')
-      return level === 'county'
+      return draw === 'county'
         ? nums(((counties as FC<CountyProps> | null)?.features ?? []).map((f) => perK(f.properties[`adus_mid_${forecast}`], f.properties.pop_2024)))
         : nums(((towns as FC<TownProps> | null)?.features ?? []).map((f) => perK(f.properties[`adus_mid_${forecast}`], f.properties.pop_2025)));
-    if (layer === 'yearly') return nums(((towns as FC<TownProps> | null)?.features ?? []).map((f) => yearValue(f.properties, yearVar, year)));
+    if (layer === 'yearly') return nums((areaFeatures?.features ?? []).map((f) => yearValue(f.properties, yearVar, year)));
     if (layer === 'legal' || layer === 'pays' || layer === 'group') return [];
+    if (draw !== 'tract') return nums((areaFeatures?.features ?? []).map((f) => f.properties[layer === 'room' ? 'room_share' : prop]));
     return tractValues(tracts, layer, prop);
-  }, [layer, prop, level, forecast, tracts, towns, counties, year, yearVar]);
+  }, [layer, prop, draw, forecast, tracts, areaFeatures, year, yearVar]);
   const groupCounts = useMemo(() => {
     const m = new Map<string, number>();
-    for (const f of tracts?.features ?? []) if (f.properties.trend_group) m.set(f.properties.trend_group, (m.get(f.properties.trend_group) ?? 0) + 1);
-    return { m, total: tracts?.features.length ?? 0 };
-  }, [tracts]);
+    const list = (draw === 'tract' ? tracts : areaFeatures)?.features ?? [];
+    for (const f of list) {
+      const g = (f.properties as Record<string, unknown>).trend_group as string | null | undefined;
+      if (g) m.set(g, (m.get(g) ?? 0) + 1);
+    }
+    return { m, total: list.length };
+  }, [tracts, areaFeatures, draw]);
   const yesShare = useMemo(() => (layer === 'pays' && tracts ? payShare(tracts.features.map((f) => f.properties), adu, costLevel, payRate).yes : null), [layer, tracts, adu, costLevel, payRate]);
 
   const townName = (spot.town.NAMELSAD as string | undefined) ?? null;
   const countyName = t.county ? `${t.county} County` : county?.NAME ? `${county.NAME} County` : 'this county';
+  // The area the layer is about, and its numbers: the tract, or the town or county rolled up from its tracts.
+  const kind = draw;
+  const zip = draw === 'zip' && zips ? (findFeature(zips, spot.pt)?.properties ?? null) : null;
+  const area: Record<string, unknown> = draw === 'tract' ? t : draw === 'town' ? spot.town : draw === 'zip' ? (zip ?? {}) : ((county as Record<string, unknown> | null) ?? {});
+  const here = draw === 'tract' ? 'this tract' : draw === 'town' ? (townName ?? 'this town') : draw === 'zip' ? (zip ? `ZIP code ${zip.ZCTA5}` : 'this ZIP code') : countyName;
   switch (layer) {
     case 'legal': {
+      if (draw === 'county') {
+        const status = countyStatus(places, rule).get(String(county?.NAME ?? t.county)) ?? 'unknown';
+        return { where: countyName, facts: { layer, status, title: STATUS_NAME[status], peopleShare: peopleShares(places, rule)?.[status] ?? null, bill: rule === 'hb2186', county: true } };
+      }
       const status = shownStatus(placeRow, rule);
       return { where: townName ?? 'this town', facts: { layer, status, title: placeAnswer(placeRow, rule).title, peopleShare: peopleShares(places, rule)?.[status] ?? null, bill: rule === 'hb2186' } };
     }
     case 'forecast': {
-      const byCounty = level === 'county';
+      const byCounty = draw === 'county';
       const adus = byCounty ? county?.[`adus_mid_${forecast}`] : spot.town[`adus_mid_${forecast}`];
       const pop = byCounty ? county?.pop_2024 : spot.town.pop_2025;
       return { where: byCounty ? countyName : (townName ?? 'this town'), facts: { layer, kind: byCounty ? 'county' : 'town', perK: perK(adus, pop), adus: isNum(adus) ? adus : null, scenario: forecast, all } };
     }
-    case 'group':
-      return { where: 'this tract', facts: { layer, group: t.trend_group ?? null, count: t.trend_group ? (groupCounts.m.get(t.trend_group) ?? 0) : 0, total: groupCounts.total } };
+    case 'group': {
+      const g = (area.trend_group as string | null | undefined) ?? null;
+      return { where: here, facts: { layer, group: g, count: g ? (groupCounts.m.get(g) ?? 0) : 0, total: groupCounts.total, kind } };
+    }
     case 'pays': {
-      const p = tractPayoff(t, adu, costLevel, payRate);
-      return { where: 'this tract', facts: { layer, pays: p?.pays ?? null, gap: p?.gap ?? null, yesShare } };
+      const p = tractPayoff(area as TractProps, adu, costLevel, payRate);
+      return { where: here, facts: { layer, pays: p?.pays ?? null, gap: p?.gap ?? null, yesShare, kind } };
     }
     case 'room': {
+      if (draw !== 'tract') return { where: here, facts: { layer, mid: isNum(area.room_mid) ? area.room_mid : null, lots: isNum(area.lots_est) ? area.lots_est : null, measured: area.room_measured === 1, outside: false, all, kind } };
       const r = tractRoom(t);
       return { where: 'this tract', facts: { layer, mid: r?.mid ?? null, lots: r?.lots ?? null, measured: !!r?.measured, outside: !!r?.outside, all } };
     }
     case 'yearly':
-      return { where: townName ?? 'this town', facts: { layer, v: yearVar, year, value: yearValue(spot.town, yearVar, year), all } };
+      return { where: draw === 'county' ? countyName : (townName ?? 'this town'), facts: { layer, v: yearVar, year, value: yearValue(draw === 'county' ? area : spot.town, yearVar, year), all } };
     case 'window':
-      return { where: 'this tract', facts: { layer, v: winVar, w: win, value: isNum(t[prop]) ? (t[prop] as number) : null, all } };
+      return { where: here, facts: { layer, v: winVar, w: win, value: isNum(area[prop]) ? (area[prop] as number) : null, all, kind } };
     default: {
       const moe = METRICS[layer].moe;
-      return { where: 'this tract', facts: { layer: layer as GrowthId, value: isNum(t[layer]) ? (t[layer] as number) : null, moe: !!moe && t[moe] === 1, all } };
+      return { where: here, facts: { layer: layer as GrowthId, value: isNum(area[layer]) ? (area[layer] as number) : null, moe: !!moe && area[moe] === 1, all, kind } };
     }
   }
+}
+
+/** The takeaway in one short sentence: what it means for a unit (the part after ", so"), else as written. */
+function short(t: string): string {
+  const i = t.indexOf(', so ');
+  if (i < 0) return t;
+  const rest = t.slice(i + 5);
+  return rest.charAt(0).toUpperCase() + rest.slice(1);
 }
 
 const Chip = ({ color, hatch }: { color: string; hatch?: boolean }) => (
@@ -113,9 +143,7 @@ export default function LayerHere({ spot }: { spot: Spot }) {
     <section aria-label="This layer here" data-layer-here={layer} className="overflow-hidden rounded-3xl bg-white/75 ring-1 ring-white/80">
       <div className="px-4 pb-3 pt-3">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption">
-          <span className="font-semibold text-violet-700">This layer here</span>
-          <span aria-hidden className="text-slate-300">·</span>
-          <span className="min-w-0 truncate text-slate-500">
+          <span className="min-w-0 truncate font-semibold text-slate-500">
             {LAYER_NAME[layer]}, {where}
           </span>
           {r.estimate && <span className="rounded-full bg-violet-50 px-1.5 py-px text-[11px] font-semibold text-violet-700 ring-1 ring-violet-200">Estimate</span>}
@@ -129,21 +157,14 @@ export default function LayerHere({ spot }: { spot: Spot }) {
         </div>
         <p className="mt-0.5 text-small text-slate-600">{r.unit}</p>
         {layer === 'yearly' && <YearSpark spot={spot} />}
-        {r.insight.length > 0 && (
-          <ul className="mt-2.5 space-y-0.5 border-t border-stone-100 pt-2.5" aria-label="How it compares">
-            {r.insight.map((l) => (
-              <li key={l} className="text-small text-slate-700" data-insight>
-                {l}
-              </li>
-            ))}
-          </ul>
+        {r.insight[0] && (
+          <p className="mt-2 text-small text-slate-700" data-insight>
+            {r.insight[0]}
+          </p>
         )}
-      </div>
-      <div className="flex items-start gap-2.5 border-t border-violet-100 bg-violet-50/60 px-4 py-3" data-takeaway>
-        <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-violet-600" aria-hidden />
-        <p className="text-small text-slate-800">
-          <b className="font-semibold text-violet-900">Takeaway. </b>
-          {r.takeaway}
+        <p className="mt-2 flex items-start gap-2 text-small text-slate-800" data-takeaway>
+          <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-violet-600" aria-hidden />
+          <span>{short(r.takeaway)}</span>
         </p>
       </div>
     </section>

@@ -8,6 +8,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { resolve } from 'node:path';
 import docs from './plugins/docs.ts';
+import agent from './plugins/agent.ts';
 
 const HERE = import.meta.dirname;
 /** The repository root: the write-ups (docs/), figures and requirements the pages read. */
@@ -17,7 +18,7 @@ export default defineConfig({
   root: HERE,
   base: './',
   publicDir: 'public',
-  plugins: [react(), tailwindcss(), docs(COURSE)],
+  plugins: [react(), tailwindcss(), docs(COURSE), agent(HERE, COURSE)],
   server: { port: 5191, strictPort: true, fs: { allow: [COURSE] } },
   preview: { port: 5191, strictPort: true },
   build: { outDir: 'dist', emptyOutDir: true, target: 'es2022', chunkSizeWarningLimit: 1500 },

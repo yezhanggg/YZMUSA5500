@@ -2,7 +2,7 @@
 // payoff) for a 600 sq ft unit at the build cost picked beside it. Changing the cost recolors the tracts in a sweep
 // from west to east. Pointing at the map names the tract and its town and shows the rent next to the rent needed.
 // A click keeps a county in the side card. Shapes come from public/home/pa_map.json (web/build_home_map.py).
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
 import { ArrowRight, X } from 'lucide-react';
 import { payoff, type CostLevel, type Pays } from '../lib/adu';
@@ -75,7 +75,8 @@ function Num({ v }: { v: number }) {
   return <motion.span className="tnum">{text}</motion.span>;
 }
 
-export default function HomeMap({ className }: { className?: string }) {
+/** `intro`: the page's title and question, at the top of the side column (on phones, above the map). */
+export default function HomeMap({ className, intro }: { className?: string; intro?: ReactNode }) {
   const [data, setData] = useState<MapData | null>(null);
   const [failed, setFailed] = useState(false);
   const [level, setLevel] = useState<CostLevel>('mid');
@@ -351,7 +352,7 @@ export default function HomeMap({ className }: { className?: string }) {
     ) : null;
 
   return (
-    <div className={cx('grid grid-rows-[auto_minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,1fr)_280px] lg:grid-rows-[minmax(0,1fr)] lg:gap-6', className)}>
+    <div className={cx('grid grid-rows-[auto_minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[minmax(0,1fr)] lg:gap-10', className)}>
       {/* The map. Nothing sits on top of it but the tooltip. */}
       <div
         ref={wrap}
@@ -367,8 +368,11 @@ export default function HomeMap({ className }: { className?: string }) {
         {tip}
       </div>
 
-      {/* The side card: the cost, the key and what you point at. On phones it sits above the map, compact. */}
-      <aside className="order-first flex flex-col gap-3 lg:order-none lg:gap-5 lg:py-2">
+      {/* The side column: the question, then the cost, the key and what you point at. On phones it sits above the map,
+          compact. It scrolls inside on short screens. */}
+      <aside className="scroll-quiet order-first flex min-h-0 flex-col gap-3 lg:order-none lg:gap-5 lg:overflow-y-auto lg:py-1">
+        {intro}
+        {intro && <hr className="hidden border-slate-900/10 lg:block" />}
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 lg:block">
           <p className="hidden text-[12px] font-semibold uppercase tracking-[0.14em] text-slate-500 lg:mb-2 lg:block">Build cost per sq ft</p>
           {costPick}

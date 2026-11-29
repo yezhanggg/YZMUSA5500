@@ -6,8 +6,8 @@ export const NOT_CODED = 'Rule not coded yet. Most PA towns need a hearing or va
 
 export const HB2186 = {
   rule: 'By right: 1 ADU per residential lot. Towns can still set reasonable size, height and setback limits and ban rentals under 30 days. They cannot require owner occupancy or a family relationship.',
-  status: 'Passed the House 139-62 on June 1, 2026. Waiting in the Senate. The session ends Nov 30, 2026.',
-  sb1346: 'SB 1346 would not cover Philadelphia or Pittsburgh.',
+  status: 'Passed the House 139-62 on June 1, 2026. The Senate never voted on it. It is not law.',
+  sb1346: 'SB 1346 would not cover Philadelphia or Pittsburgh. It cleared a Senate committee and was laid on the table on Nov 17, 2026. It is not law.',
 };
 
 export const PITTSBURGH_NOTE = 'Allowed citywide since Oct 29, 2026. Size and setback details: check the adopted text.';

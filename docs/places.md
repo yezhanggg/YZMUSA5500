@@ -51,10 +51,12 @@ Nov 15 with 133 rule files: by right 14 places (5.1% of people), no zoning 527 (
 
 ![People by ADU status: today, HB 2186, SB 1346](figures/06_places_shares.png)
 
-- HB 2186 (passed the House 139-62, in the Senate committee) would make one ADU by right in every municipality with
+- HB 2186 passed the House 139 to 62 on June 1, 2026. The Senate never voted on it. It is not law. SB 1346 cleared a
+  Senate committee 10 to 1 on July 12, 2026 and was laid on the table on Nov 17, 2026. It is not law.
+- A statewide by-right rule like HB 2186 would make one ADU by right in every municipality with
   zoning, Philadelphia and Pittsburgh included. Every resident would then live where zoning allows an ADU by right
   (95%) or does not apply (5%).
-- SB 1346 amends the Municipalities Planning Code, which does not govern Philadelphia or Pittsburgh. 88% of residents
+- SB 1346 would amend the Municipalities Planning Code, which does not govern Philadelphia or Pittsburgh. 88% of residents
   would be covered. Philadelphia (12%) keeps its conversion-only rule. Pittsburgh is already by right.
 
 **Legal, pays off, and has room**

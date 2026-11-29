@@ -3,7 +3,7 @@
 // chunks.
 import { Suspense, lazy, useEffect } from 'react';
 import { useRoute, type Page } from './site/route';
-import { RAIL, SiteHeader } from './site/Nav';
+import ToolNav from './site/ToolNav';
 import Home from './site/Home';
 import DocPage from './site/DocPage';
 import Footer from './site/Footer';
@@ -60,9 +60,10 @@ export default function App() {
   // Home is one screen with no scroll and no footer.
   if (page === 'home')
     return (
-      <div className={`flex h-dvh flex-col overflow-hidden ${RAIL}`}>
+      // The menu pill floats at the top centre, as on the Tool page. The page starts under it.
+      <div className="flex h-dvh flex-col overflow-hidden pt-[72px]">
         <Aurora />
-        <SiteHeader />
+        <ToolNav active="home" fold={false} />
         <main className="min-h-0 flex-1">
           <Home />
         </main>
@@ -70,9 +71,10 @@ export default function App() {
     );
 
   return (
-    <div className={`flex min-h-dvh flex-col ${RAIL}`}>
+    // The menu pill floats at the top centre, as on Home and the Tool page. The page starts under it.
+    <div className="flex min-h-dvh flex-col pt-[72px]">
       <Aurora />
-      <SiteHeader />
+      <ToolNav active={page} fold={false} />
       <main className="flex-1">
         {page === 'report' && <DocPage page={page} />}
         {page === 'notebooks' && (

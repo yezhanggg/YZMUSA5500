@@ -1,6 +1,8 @@
 // The Details panel. For a picked area: the layer on the map for this area (value, how it compares, a takeaway, in
 // LayerHere), then the answer for the tract and town, four rows, and closed folds (AreaResults). On tablet and phone
 // the same pieces fill the bottom sheet. On desktop and laptop the left edge drags to resize (ResizeHandle).
+import { drawOf } from './levels';
+import { findFeature } from './geo';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { MotionConfig, motion } from 'motion/react';
 import { PanelRightClose } from 'lucide-react';
@@ -9,8 +11,8 @@ import { SPRING_PANEL } from '../components/primitives';
 import { cx } from '../lib/cx';
 import CountyTable from './CountyTable';
 import { ReportSkeleton, reportTitle } from './Report';
-import { AreaAnswer, AreaFolds, AreaRows } from './AreaResults';
-import { HeadSub, PlaceAnswer, PlaceRows } from './PlaceResults';
+import { AreaFolds, AreaRows } from './AreaResults';
+import { HeadSub, PlaceRows } from './PlaceResults';
 import { placesShown } from './places';
 import ResizeHandle from './ResizeHandle';
 import LayerHere from './LayerHere';
@@ -25,6 +27,11 @@ export function headOf(spot: Spot | null, legal: boolean, level: MapLevel = 'tra
   const town = spot.town.NAMELSAD as string | undefined;
   const county = spot.tract.county ? `${spot.tract.county} County` : undefined;
   if ((legal || level === 'town') && town) return { label: town, sub: county };
+  if (level === 'zip') {
+    const z = useTool.getState().zips;
+    const zip = z ? findFeature(z, spot.pt)?.properties.ZCTA5 : undefined;
+    if (zip) return { label: `ZIP code ${zip}`, sub: [town, county].filter(Boolean).join(' · ') };
+  }
   if (level === 'county' && county) return { label: county, sub: reportTitle(spot).sub.split(' · ').slice(0, 2).join(' · ') };
   return reportTitle(spot);
 }
@@ -32,18 +39,17 @@ export function headOf(spot: Spot | null, legal: boolean, level: MapLevel = 'tra
 /** This layer here, the answer, four rows, then closed folds. Shared by the right panel and the sheet. */
 export function ReportStack() {
   const spot = useTool((s) => s.spot);
-  const level = useTool((s) => s.level);
+  const level = useTool((s) => drawOf(s));
   const busy = useTool((s) => s.busy);
   const msg = useTool((s) => s.msg);
   const legal = useTool((s) => placesShown(s));
   if (busy && !spot) return <ReportSkeleton />;
   const counties = level !== 'tract';
-  // Where to Build: the municipality's answer first, four short rows, then the payoff and room rows folded.
+  // Where to Build: the town's answer (LayerHere), its short rows, then the payoff and room rows folded.
   if (legal && spot)
     return (
       <div key={spot ? `${spot.n}-${legal}-${level}` : `none-${level}`} className="bh-stagger space-y-3">
         <LayerHere spot={spot} />
-        <PlaceAnswer spot={spot} />
         <PlaceRows spot={spot} />
         <ShortNotice />
         <Folds>
@@ -57,10 +63,9 @@ export function ReportStack() {
   return (
     <div key={spot ? `${spot.n}-${legal}-${level}` : `none-${level}`} className="bh-stagger space-y-3">
       {msg && !spot && <p className="rounded-xl bg-rose-50 px-3 py-2.5 text-small text-rose-800 ring-1 ring-rose-200">{msg}</p>}
-      {!spot && !counties && <p className="px-1 text-small text-slate-600">Click a tract, town or county on the map to see this layer there, how it compares with Pennsylvania, and a short takeaway.</p>}
+      {!spot && !counties && <p className="px-1 text-small text-slate-600">Click the map to see this layer there.</p>}
       {counties && !spot && <CountyTable />}
       {spot && <LayerHere spot={spot} />}
-      {spot && <AreaAnswer spot={spot} />}
       {spot && <AreaRows spot={spot} />}
       {spot && <ShortNotice />}
       <AreaFolds spot={spot} counties={counties && !!spot} />
@@ -73,9 +78,8 @@ export default function RightPanel({ style, drawer, onClose, below }: { style: R
   const spot = useTool((s) => s.spot);
   const busy = useTool((s) => s.busy);
   const legal = useTool((s) => placesShown(s));
-  const level = useTool((s) => s.level);
-  const townHead = useTool((s) => s.level === 'tract' && s.metric === 'yearly');
-  const head = headOf(spot, legal || townHead, level);
+  const level = useTool((s) => drawOf(s));
+  const head = headOf(spot, legal, level);
   // The same elements while the width changes, so a drag only re-lays out the panel and re-renders nothing inside.
   const header = useMemo(
     () => (

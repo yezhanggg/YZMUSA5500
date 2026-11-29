@@ -1,5 +1,6 @@
 // Explore, Where to Build: the legend under its layer row (with the share of Pennsylvanians per answer), a small key on
 // the map on tablet and phone, and, in Details, the plain answer for the municipality with at most four short rows. Words come from tool/places.ts.
+import { NAV_H, NAV_TOP } from '../site/ToolNav';
 import { ExternalLink, Minus } from 'lucide-react';
 import { motion } from 'motion/react';
 import { cx } from '../lib/cx';
@@ -20,7 +21,7 @@ export function PlacesKey() {
   const date = dateText(places?.date);
   if (state === 'missing') return <p className="text-caption text-slate-500">The statewide table did not load. Every place shows as not checked.</p>;
   return (
-    <div role="group" aria-label="Where to build legend" className="space-y-2">
+    <div role="group" aria-label="ADU rules legend" className="space-y-2">
       {shares && (
         <div className="flex h-2.5 overflow-hidden rounded-full bg-stone-200/70" aria-hidden>
           {LEGEND_ORDER.map((s) => (
@@ -45,14 +46,14 @@ export function PlacesKey() {
 }
 
 /** Tablet and phone: the controls are a drawer, so a compact key stays on the map (names only, two columns). Desktop
- *  and laptop show the key inline in Data Layers (PlacesKey) and nothing on the map. */
+ *  and laptop show the key in the layer card at the bottom right (PlacesKey). It starts under the menu pill. */
 export function PlacesLegend() {
   const show = useTool((s) => placesShown(s));
   const mode = useTool((s) => s.rule);
   const small = narrow(useMode());
   if (!show || !small) return null;
   return (
-    <div role="group" aria-label="Where to build map key" data-map-legend className="pointer-events-none absolute z-[5] max-w-[236px] glass rounded-2xl px-3 py-1.5" style={{ left: 'var(--attr-left, 12px)', top: 64 }}>
+    <div role="group" aria-label="ADU rules map key" data-map-legend className="pointer-events-none absolute z-[5] max-w-[236px] glass rounded-2xl px-3 py-1.5" style={{ left: 'var(--attr-left, 12px)', top: NAV_TOP + NAV_H + 8 }}>
       <ul className="grid grid-cols-2 gap-x-2 gap-y-0.5">
         {LEGEND_ORDER.map((s) => (
           <li key={s} className="flex items-center gap-1 text-[11px] leading-tight text-slate-700">

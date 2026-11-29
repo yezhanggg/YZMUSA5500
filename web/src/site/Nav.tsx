@@ -1,5 +1,5 @@
 // The site menu on every page but the map and the slides: the four pages in one rounded bar, standing on the left on
-// wide screens and at the top right on smaller ones. The map page has only a Home button (explore/HomeButton).
+// wide screens and at the top right on smaller ones. The Tool page has its own floating pill at the top (site/ToolNav.tsx).
 import { motion } from 'motion/react';
 import { cx } from '../lib/cx';
 import { SPRING_TAB } from '../components/primitives';

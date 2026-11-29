@@ -13,7 +13,7 @@ The four notebooks run in order. The logic of each step is a tested Python modul
 - **Real rent growth fell** from 0.76% a year to 0.41%.
 - Housing held near 0.4% a year.
 - Population seems to speed up (0.05% to 0.35%), but part of that comes from the new population base of the 2020-24 ACS.
-- About 70% to 85% of single-tract changes are inside their margin of error. Statewide totals and group medians are firm. One tract alone is not.
+- About 69% to 85% of single-tract changes are inside their margin of error. Statewide totals and group medians are firm. One tract alone is not.
 
 <iframe class="viz" src="viz/growth_scatter.html" height="560" loading="lazy" title="Growth before and after 2019"></iframe>
 <p class="viz-note">Interactive. Pick a measure from the menu. Drag a box on the scatter to filter the histogram. Each dot is a tract.</p>
@@ -28,7 +28,7 @@ The four notebooks run in order. The logic of each step is a tested Python modul
 - k from 2 to 10 is scored by silhouette, Davies-Bouldin, the gap statistic and stability across seeds and subsamples (adjusted Rand index).
 - K-means is compared with a Gaussian mixture and Ward clustering.
 
-Silhouette stays between 0.11 and 0.14 for every k, so the groups overlap a lot. K-means with **k = 7** is the stable choice (ARI 0.95 across seeds). The groups describe a smooth spread of growth paths. They are a description, not a finding. One group matters for ADUs: 478 tracts where real rent fell before 2019 and then rose 4.8% a year.
+Silhouette stays between 0.11 and 0.14 for every k, so the groups overlap a lot. K-means with **k = 7** is the stable choice (ARI 0.95 across seeds). The three methods agree poorly with each other (ARI 0.16 to 0.24). The groups describe a smooth spread of growth paths. They are a description, not a finding. One group matters for ADUs: 478 tracts where real rent fell before 2019 and then rose 4.8% a year.
 
 <iframe class="viz" src="viz/k_scores.html" height="400" loading="lazy" title="Scores for each k"></iframe>
 <p class="viz-note">Interactive. Pick a score from the menu to compare k from 2 to 10.</p>
@@ -78,7 +78,7 @@ Pennsylvania added about 1,070 km² of developed land from 2010 to 2025. 72% of 
 - At $250 per sq ft the unit needs **$1,562 a month** in rent.
 
 <iframe class="viz" src="viz/payoff_sensitivity.html" height="420" loading="lazy" title="Payoff sensitivity"></iframe>
-<p class="viz-note">Interactive. Pick a loan rate from the menu. Build cost moves the answer the most.</p>
+<p class="viz-note">Interactive. Pick a loan rate from the menu. A 10% change in cost or in rent moves the result by the same amount. Cost is the least certain input, so it moves the answer most in the tests here.</p>
 
 ## 6. Machine learning {#machine-learning}
 
@@ -90,7 +90,7 @@ Pennsylvania added about 1,070 km² of developed land from 2010 to 2025. 72% of 
 - **Backtest.** Trained on the past and scored five years ahead.
 - **Intervals.** 90% conformal intervals for each tract.
 
-Gradient boosting wins with counties held out: R² 0.20 and the lowest error (MAE 0.092 log points), against about 0 for the baseline. It was picked over the random forest named in the proposal (MAE 0.100).
+Gradient boosting wins with counties held out. Its error is about 14% lower (MAE) than a constant guess (0.092 against 0.107 log points). Its R² is 0.20, against about 0 for the constant guess. It was picked over the random forest named in the proposal (MAE 0.100).
 
 ```python
 search = GridSearchCV(
@@ -113,6 +113,8 @@ Five years ahead, the backtest explains only about 2% of the spread. Housing gro
 
 *Notebook 04.* The ADU count is scenario arithmetic, not a fitted model, because Pennsylvania has no ADU permit records to train on:
 
-> people × a permit rate from cities that allow ADUs × payoff × lots with room × demand × the town's rule
+> people × a permit rate × payoff × lots with room × demand × the town's rule
 
-Each factor has a low, mid and high value. The town's rule changes between today and the bill. The result is a range for every town and county. See [Results](results.qmd).
+The permit rate is an owner assumption from the project proposal (credited to Pew, page not recorded).
+
+Each factor has a low, mid and high value. The town's rule changes between today and the bill. The result is a range for every town and county. The total is scenario arithmetic, mostly set by these settings. The analysis mainly decides where the ADUs go. See [Results](results.qmd).

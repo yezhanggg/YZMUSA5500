@@ -28,17 +28,17 @@ title: "MUSA 5500 Proposal"
 | In the proposal | Where it is |
 |---|---|
 | Data downloads | `get_data.py`, notebook 01 |
-| Steps 1 and 2, growth before and after 2019 | Notebook 01. Map: the Trends layers |
-| Step 3, trend groups | Notebook 02. Map: Trend Groups |
+| Steps 1 and 2, growth before and after 2019 | Notebook 01. Map: Jobs (with the job growth shift switch), People, Homes, Rent |
+| Step 3, trend groups | Notebook 02 (not a map layer) |
 | Step 4, land and job access | Notebook 03 |
-| Steps 5 and 6, payoff and ADUs by 2031 | Notebook 04. Map: Does It Pay Off, ADUs by 2031 |
-| Time slider and rules switch | Map: Over Time, Where to Build |
-| Report | Linked from Home, with a PDF |
+| Steps 5 and 6, payoff and ADUs by 2031 | Notebook 04. Map: Pays Off, ADUs by 2031 |
+| Time slider and rules switch | Map: Towns by Year, ADU Rules |
+| Report | The Quarto write-up, linked as Report in the site menu |
 
 ## What changed
 
 - **Model:** gradient boosting beat the random forest on held-out counties, so it is used. The random forest stays in the comparison.
 - **Payoff test:** uses each tract's 1-bedroom rent.
-- **Time slider:** yearly tract data does not exist, so there are two sliders. Towns by Year steps through every year from 2010 to 2025 (people and new homes permitted) with a Play button. Tracts Over Time steps through the three ACS 5-year windows.
+- **Time slider:** yearly tract data does not exist, so the map's slider is Towns by Year. It steps through every year from 2010 to 2025 (people and new homes permitted) with a Play button. The three ACS 5-year windows by tract stay in notebook 01.
 - **Bills:** SB 1346 was added next to HB 2186.
 - **Website:** hosted on Vercel instead of GitHub Pages.

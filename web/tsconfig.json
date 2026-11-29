@@ -15,5 +15,5 @@
     "noEmit": true,
     "types": ["vite/client", "node", "geojson"]
   },
-  "include": ["src", "plugins", "vite.config.ts"]
+  "include": ["src", "api", "plugins", "vite.config.ts"]
 }

@@ -1,4 +1,4 @@
-// The left panel: Home, then the Explore controls (search, Boundaries, Data Layers). Same shell as the right panel.
+// The left panel: the Explore controls (search on tablet and phone, Boundaries, Data Layers). Same shell as the right panel.
 // Wide screens: in the left column. Tablet and phone: a drawer from the left (`drawer`), closed with the button or Esc.
 import { motion } from 'motion/react';
 import { PanelLeftClose, X } from 'lucide-react';
@@ -7,7 +7,6 @@ import { PANEL, PANEL_BODY, IconButton } from '../components/Panel';
 import { cx } from '../lib/cx';
 import { useTool } from './store';
 import ExploreControls from './ExploreControls';
-import HomeButton from './HomeButton';
 
 export default function LeftPanel({ style, drawer, onClose, column }: { style?: React.CSSProperties; drawer?: boolean; onClose?: () => void; column?: boolean }) {
   const status = useTool((s) => s.status);
@@ -24,16 +23,15 @@ export default function LeftPanel({ style, drawer, onClose, column }: { style?: 
       style={style}
       aria-label="Map controls"
     >
-      {/* The header: Home on the left, hide (or close) on the right. In the drawer (tablet, phone) Home already floats
-          just above it, so the header names the drawer instead. */}
+      {/* The header: its name on the left, hide (or close) on the right. The way home is the menu pill at the top. */}
       <div className="flex shrink-0 items-center justify-between gap-2 px-3 pb-2 pt-3">
-        {drawer ? <h2 className="px-1 font-display text-body font-bold text-slate-900">Map controls</h2> : <HomeButton />}
+        <h2 className="px-1 font-display text-body font-bold text-slate-900">Map controls</h2>
         {onClose && (drawer ? <IconButton label="Close controls" onClick={onClose}><X className="h-4 w-4" /></IconButton> : <IconButton label="Hide the controls" onClick={onClose}><PanelLeftClose className="h-4 w-4" /></IconButton>)}
       </div>
       {status === 'error' || areas === 'error' ? <p className="px-4 pb-2 text-small text-rose-700">The map data did not load. Refresh the page to try again.</p> : null}
       {/* A little room at the top so the first card's border is not clipped by the scroll area. */}
       <div className={cx(PANEL_BODY, 'pt-1')}>
-        <ExploreControls />
+        <ExploreControls search={!!drawer} />
       </div>
     </motion.aside>
   );

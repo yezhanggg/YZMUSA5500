@@ -5,19 +5,19 @@
   "rate": 0.0653,
   "adus_by_2031": {
     "current": {
-      "low": 314,
-      "mid": 1012,
-      "high": 2451
+      "low": 557,
+      "mid": 1461,
+      "high": 2994
     },
     "hb2186": {
-      "low": 6540,
-      "mid": 13455,
-      "high": 20367
+      "low": 6546,
+      "mid": 13467,
+      "high": 20385
     },
     "sb1346": {
-      "low": 6431,
-      "mid": 13238,
-      "high": 20056
+      "low": 6436,
+      "mid": 13248,
+      "high": 20071
     }
   },
   "groups_k": 7,
@@ -40,9 +40,9 @@
     "modelled_tracts": 2932,
     "modelled_outside_training_range": 1780,
     "lots_est": 4482651,
-    "low": 1491667,
-    "mid": 2880242,
-    "high": 3550530
+    "low": 1504476,
+    "mid": 2890096,
+    "high": 3556745
   },
   "lots": {
     "philadelphia": {

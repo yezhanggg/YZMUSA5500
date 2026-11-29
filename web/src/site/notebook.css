@@ -16,16 +16,11 @@
 
 /* Headings. The parts are the top level. */
 .nb-doc section[id] {
-  scroll-margin-top: 136px;
-}
-@media (min-width: 1024px) {
-  .nb-doc section[id] {
-    scroll-margin-top: 88px;
-  }
+  scroll-margin-top: 140px;
 }
 @media (min-width: 1280px) {
   .nb-doc section[id] {
-    scroll-margin-top: 28px;
+    scroll-margin-top: 88px;
   }
 }
 .nb-doc h1,

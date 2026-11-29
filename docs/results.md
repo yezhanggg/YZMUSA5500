@@ -6,7 +6,9 @@ Every number below comes from the modules in `pipeline/tract/` as run by the exe
 
 ## Introduction
 
-- HB 2186 would allow an ADU (backyard home) on every home lot in Pennsylvania. SB 1346 would do the same outside Philadelphia and Pittsburgh. Both die on Nov 30, 2026 if not enacted
+- HB 2186 would have allowed an ADU (backyard home) on every home lot in Pennsylvania. SB 1346 would have done the same outside Philadelphia and Pittsburgh
+- HB 2186 passed the House 139 to 62 on June 1, 2026. The Senate never voted on it. It is not law. SB 1346 cleared a Senate committee 10 to 1 on July 12, 2026 and was laid on the table on Nov 17, 2026. It is not law
+- So the scenarios are a statewide by-right rule like HB 2186, and one like SB 1346
 - Legal does not mean built. Philadelphia has allowed ADUs in parts of the city since 2012 and only about 10 were built legally
 - This half of the project asks four things
   - Where are people and jobs growing?
@@ -23,7 +25,7 @@ Every number below comes from the modules in `pipeline/tract/` as run by the exe
 - **ACS windows.** "Before" and "after" now say which 5-year windows they compare. Tract changes smaller than their margin of error are flagged
 - **IRS migration** was downloaded but unused. It is now tested as a model feature (no gain, so not kept) and shown as a context map
 - **Lots with room.** The forecast used the retired raster pilot: one fit rate per area type times ACS single-family homes. It now uses the lot tool's vector results in Philadelphia and Pittsburgh (measured, every 1 to 4 unit lot) and a model trained on them everywhere else, with a range (section 9)
-- **Town rules.** The 12-town list is replaced by the town rule files: 38 municipalities with a rule file at the time of the run (Nov 11. 133 on Nov 15, not yet rerun), each mapped to a legal class. Every other town is "unknown" (section 9)
+- **Town rules.** The 12-town list is replaced by the town rule files, each mapped to a legal class. The first run (Nov 11) had 38 municipalities with a file. The Nov 29 rerun has 225 county subdivisions with a file. Every other town is "unknown" (section 9)
 
 ## Methods (short)
 
@@ -231,9 +233,26 @@ Sensitivity. Share of tracts where the unit pays (yes), in %:
 | All units | 6.53% | 55.9 | 20.3 | 9.2 |
 | All units | 7.18% | 48.1 | 15.8 | 6.8 |
 
-- Build cost moves the answer the most. Going from $250 to $175 per sq ft takes the headline from 10.3% to 36.4%
-- The rate matters less. At the latest weekly rate (7.18%) the headline falls to 7.3%
+- A 10% change in cost or in rent moves the result by the same amount (cost 10% higher: 225 yes tracts. Rent 10% lower: 215). Cost is the least certain input, so it moves the answer most in the tests here. Going from $250 to $175 per sq ft takes the headline from 10.3% to 36.4%
+- At the run's latest weekly rate (7.18%) the headline falls to 7.3%
 - Cheaper building (prefab, smaller units, lower fees) may matter as much as the zoning change
+
+How sure is the yes count? Tract median rent has a 90% margin of error (`acs_moe_tract.csv`, ACS 2020-24). The median margin is 14.2% of the rent. `rent_b1` is the tract median times a county ratio, so it carries the same relative margin. 25 yes tracts have no tract margin (rent top-coded at $3,501, or the county rent) and keep their central rent.
+
+<!-- source: notebooks/04_payoff_forecast.ipynb (payoff-moe cell) -->
+| Case | Yes tracts | Of which with no tract margin |
+|---|---|---|
+| Sure: rent cut by its margin | 171 | 25 |
+| Central (headline) | 356 | 25 |
+| Possible: rent raised by its margin | 689 | 25 |
+
+- Only 171 of the 356 yes tracts (146 of the 331 with a tract margin) still pass with rent cut by its margin. Up to 689 pass with rent raised by it
+
+Other things that move the yes count:
+
+- Rent is ACS 2020-24 in 2024 dollars. Costs are 2026 prices. Rents have risen since, so this understates rent
+- Gross rent includes utilities the tenant pays. The owner gets less, so this overstates rent
+- The 30-year purchase rate is lower than the home equity rates most owners would pay. Freddie Mac was 7.21% in the week of Nov 25, 2026. Home equity loans were about 8.75% (Bankrate, Nov 2026). At 7.21%, 250 tracts pass. At 8.75%, 118 pass
 
 ![Payoff map](figures/04_payoff_map.png)
 
@@ -258,9 +277,10 @@ Sensitivity. Share of tracts where the unit pays (yes), in %:
 | 40 km blocks held out | random forest | 0.212 | 0.097 | 0.202 |
 | 40 km blocks held out | gradient boosting | 0.194 | 0.091 | 0.233 |
 
+- With counties held out, gradient boosting has about 14% lower error (MAE) than a constant guess, the training median (0.092 against 0.107). Its R2 is 0.20
 - All three models beat the baseline by about 0.2 R2 in places they have not seen. That is real but modest skill. Four fifths of the tract-to-tract spread is left unexplained
 - Gradient boosting has the lowest held-out error (MAE 0.092) and is used. The random forest has a slightly higher pooled R2. The ranking of tracts is close either way
-- Random CV flatters the random forest (0.225 vs 0.216 with counties held out). Grid blocks give the same picture as counties
+- Random CV flatters only the random forest (0.225 vs 0.216 with counties held out). For gradient boosting the random R2 is lower (0.164 vs 0.202). Grid blocks give the same picture as counties
 - Tuning with GridSearchCV (counties held out, in a Pipeline) barely moves either model. Gradient boosting: MAE 0.0916 tuned against 0.0920 fixed (best: learning rate 0.03, min leaf 10). Random forest: 0.100 either way. Gradient boosting still wins, so the fixed settings stay
 
 Temporal backtest. Trained on the change from 2010-14 to 2015-19, scored on the change from 2015-19 to 2020-24 (ACS homes, 3,385 tracts with at least 100 homes):
@@ -312,8 +332,11 @@ IRS migration:
 
 ### 6. ADUs by 2031
 
-- Lots with room: `room_tract.csv`, all 3,445 tracts. Measured lot by lot in Philadelphia and Pittsburgh (76,970 lots with room), modelled elsewhere (section 9). The old pilot estimate (2,586,637 lots) is kept beside it
-- Today's rules: legal classes from the town rule files (section 9). 38 municipalities had a rule file in this run (Nov 11). The other towns count as "unknown" and keep the old "limited" factor
+- Lots with room: `room_tract.csv`, all 3,445 tracts. Measured lot by lot in Philadelphia and Pittsburgh (77,993 lots with room), modelled elsewhere (section 9). The old pilot estimate (2,586,637 lots) is kept beside it
+- Today's rules: legal classes from the town rule files (section 9). 225 county subdivisions had a rule file in this run. The other towns count as "unknown" and keep the old "limited" factor. The forecast was rerun on Nov 29, 2026 with every rule file then in `shared/rules` (225 county subdivisions, files last edited Nov 18). The website map's ADU Rules layer uses the Nov 16 statewide list
+- Pittsburgh's "today" ADUs count internal and attached units as by right. A detached unit there needs an Administrator's Exception (section 8), so today's Pittsburgh number is generous for backyard cottages
+- Permit rate: 26 / 53.5 / 81 per 100,000 people a year. This is an owner assumption from the project proposal (credited to Pew, page not recorded)
+- Each tract is capped at its lots with room. The cap rarely binds: it cuts 3 tracts, by about 2 ADUs in the HB 2186 mid
 - Forecast covers 2,571 of 2,572 towns. Wheatland borough (Mercer) has no blocks in the LODES crosswalk and no population estimate after 2019
 
 Statewide ADUs, 2027 to 2031:
@@ -321,9 +344,28 @@ Statewide ADUs, 2027 to 2031:
 <!-- source: ~/musa-drive/processed/5500/forecast_summary.json, forecast_totals.csv -->
 | Scenario | Low | Mid | High | Mid per year | Mid per 100k people per year |
 |---|---|---|---|---|---|
-| Today's rules | 314 | 1,012 | 2,451 | 202 | 1.6 |
-| HB 2186 | 6,540 | 13,455 | 20,367 | 2,691 | 20.7 |
-| SB 1346 | 6,431 | 13,238 | 20,056 | 2,648 | 20.3 |
+| Today's rules | 557 | 1,461 | 2,994 | 292 | 2.2 |
+| Like HB 2186 | 6,546 | 13,467 | 20,385 | 2,693 | 20.7 |
+| Like SB 1346 | 6,436 | 13,248 | 20,071 | 2,650 | 20.4 |
+
+**The total is scenario arithmetic, mostly set by the settings below. The analysis mainly decides where the ADUs go.** One setting at a time from the central case (mid permit rate, no-weight 0.2, limited factor 0.05, demand on). Mid ADUs by 2031:
+
+<!-- source: notebooks/04_payoff_forecast.ipynb (adu-sensitivity cell), from forecast.run() tract inputs -->
+| Setting | HB 2186 mid | Today mid | Today / HB 2186 |
+|---|---|---|---|
+| Central | 13,467 | 1,461 | 10.8% |
+| Permit rate low (26) | 6,546 | 711 | 10.9% |
+| Permit rate high (81) | 20,385 | 2,210 | 10.8% |
+| No-weight 0 | 9,241 | 1,064 | 11.5% |
+| No-weight 0.1 | 11,355 | 1,263 | 11.1% |
+| Limited factor 0.02 | 13,467 | 1,157 | 8.6% |
+| Limited factor 0.10 | 13,467 | 1,967 | 14.6% |
+| Demand factor off | 12,561 | 1,352 | 10.8% |
+
+- No-weight is the payoff weight for tracts that fail the test. Tracts that fail give 31% of the HB 2186 mid
+- The limited factor applies today to towns with no rule file (49% of people) and to discretionary, family-only and conversion-only towns (27% more). It sets most of the gap between today and the bill
+- Across all 54 combinations of these settings the HB 2186 mid runs from 3,845 to 20,385 and today from 359 to 2,976
+- The cap at lots with room binds in 3 tracts and removes 2 ADUs
 
 Old vs new inputs (mid, by 2031):
 
@@ -331,50 +373,50 @@ Old vs new inputs (mid, by 2031):
 | Inputs | Today | HB 2186 | SB 1346 |
 |---|---|---|---|
 | Old: pilot room, 12-town list | 896 | 13,144 | 12,839 |
-| New room, 12-town list | 868 | 13,455 | 13,238 |
-| Pilot room, rule-file classes | 1,046 | 13,144 | 12,839 |
-| New: new room, rule-file classes | 1,012 | 13,455 | 13,238 |
+| New room, 12-town list | 870 | 13,467 | 13,248 |
+| Pilot room, rule-file classes | 1,471 | 13,144 | 12,839 |
+| New: new room, rule-file classes | 1,461 | 13,467 | 13,248 |
 
-- **New room** adds about 310 under HB 2186 and 400 under SB 1346, and takes about 30 from today. The lots index is relative to the state ratio, so better room data moves ADUs between places more than it changes the total. The two cities fall (Philadelphia 321 to 228 under HB 2186, Pittsburgh 166 to 124), because their measured room is far below the old pilot rate. Suburban and rural tracts gain a little weight
-- **Rule-file classes** add about 150 today and change nothing under the bills, where every town is by right. Seven by-right towns gain (Lower Paxton 81, Cranberry 55, Erie 31, Scranton 26, Altoona 17, State College 14, Harrisburg 10 mid). The 18 towns with no ADU text or a ban drop to near zero. West Vincent and College township were "allowed" in the old list but have no rule file yet, so they are now "unknown"
+- **New room** adds about 320 under HB 2186 and 410 under SB 1346, and takes about 26 from today. The lots index is relative to the state ratio, so better room data moves ADUs between places more than it changes the total. The two cities fall, because their measured room is far below the old pilot rate. Suburban and rural tracts gain a little weight
+- **Rule-file classes** add about 590 today and change nothing under the bills, where every town is by right. By-right towns gain the most (Lower Paxton 81, McCandless 65, Marshall 56, Cranberry 55, Whitemarsh 55 mid). The 94 towns with no ADU text or a ban drop to near zero
 - The low to high range comes from the permit rate (26 to 81 per 100,000) and the rule factors. It shows the assumptions, not statistical error. The room range (section 9) is not carried into these totals. They use the mid room estimate
 - **This is scenario arithmetic, not a fitted forecast. ADU permit data is thin.** The Census permit survey does not count ADUs on their own, and Pennsylvania has no ADU permit series. So the scenario cannot be fit or tested against real ADU counts. The model in section 5 only ranks where housing grows. Treat the totals as "what the stated assumptions imply"
-- The cities the permit rate comes from would give PA 3,385 to 10,545 a year (26 and 81 per 100,000 times 13,018,639 people, `forecast_summary.json`). The HB 2186 mid case (2,691 a year) is below that range, because most tracts fail the payoff test and many have few lots with room
+- The permit rate alone would give PA 3,385 to 10,545 a year (26 and 81 per 100,000 times 13,018,639 people, `forecast_summary.json`). The HB 2186 mid case (2,693 a year) is below that range, because most tracts fail the payoff test and take a weight of 0.5 or 0.2. The lots index averages about 1, so it moves ADUs between places more than it changes the total
 - HB 2186 mid is about 8.9% of the new homes PA permits each year now (24,810 to 47,894 a year in 2021-2025)
-- Under today's rules the mid case is about 13 times smaller. 11,297 of the 13,455 HB 2186 mid comes from the towns with no rule file. Reading more town codes would change "today" the most
-- SB 1346 is close to HB 2186 because it reaches every town but the two big cities. Philadelphia stays at 11 mid under SB 1346 vs 228 under HB 2186
+- Under today's rules the mid case is about 9 times smaller. 6,816 of the 13,467 HB 2186 mid comes from the towns with no rule file. Reading more town codes would change "today" the most
+- SB 1346 is close to HB 2186 because it reaches every town but the two big cities. Philadelphia stays at 11 mid under SB 1346 vs 230 under HB 2186
 
 Mid ADUs by 2031, by the town's legal class today:
 
 <!-- source: ~/musa-drive/processed/5500/forecast_by_rule_today.csv -->
 | Legal class | Rule file? | Today | HB 2186 | SB 1346 |
 |---|---|---|---|---|
-| by right | yes | 404 | 404 | 404 |
-| conversion only | yes | 12 | 237 | 20 |
-| discretionary | yes | 3 | 69 | 69 |
-| family only | yes | 23 | 465 | 465 |
-| none | yes | 5 | 983 | 983 |
-| unknown | no | 565 | 11,297 | 11,297 |
+| by right | yes | 942 | 942 | 942 |
+| conversion only | yes | 21 | 411 | 192 |
+| discretionary | yes | 16 | 316 | 316 |
+| family only | yes | 129 | 2,583 | 2,583 |
+| none | yes | 12 | 2,398 | 2,398 |
+| unknown | no | 341 | 6,816 | 6,816 |
 
 Top towns under HB 2186 (mid):
 
 <!-- source: data/processed/forecast_town.csv -->
 | Town | Class today | Rule file | People | Low | Mid | High | Today, mid |
 |---|---|---|---|---|---|---|---|
-| Philadelphia city | conversion only | verified | 1,579,706 | 110.6 | 227.7 | 344.7 | 11.4 |
-| Northampton township | none | verified | 39,920 | 64.5 | 132.8 | 201.1 | 0.7 |
-| Pittsburgh city | by right | verified | 304,759 | 60.2 | 123.5 | 185.9 | 123.5 |
-| Lower Merion township | family only | verified | 64,174 | 55.0 | 113.2 | 171.3 | 5.7 |
-| Haverford township | none | verified | 50,874 | 49.0 | 100.8 | 152.6 | 0.5 |
-| Radnor township | none | drafted | 33,718 | 47.6 | 98.0 | 148.3 | 0.5 |
-| Upper Providence township | unknown | none | 24,666 | 44.5 | 91.5 | 138.5 | 4.6 |
-| Middletown township (Bucks) | none | verified | 45,793 | 43.9 | 90.3 | 136.7 | 0.5 |
-| Lower Makefield township | none | verified | 33,485 | 43.7 | 89.9 | 136.1 | 0.4 |
-| Tredyffrin township | unknown | none | 31,922 | 42.1 | 86.6 | 131.1 | 4.3 |
+| Philadelphia city | conversion only | verified | 1,579,706 | 111.9 | 230.3 | 348.7 | 11.5 |
+| Northampton township | none | verified | 39,920 | 64.7 | 133.1 | 201.6 | 0.7 |
+| Pittsburgh city | by right | verified | 304,759 | 60.9 | 125.0 | 188.2 | 125.0 |
+| Lower Merion township | family only | verified | 64,174 | 55.3 | 113.8 | 172.4 | 5.7 |
+| Haverford township | none | verified | 50,874 | 49.3 | 101.4 | 153.5 | 0.5 |
+| Radnor township | none | drafted | 33,718 | 47.8 | 98.4 | 149.0 | 0.5 |
+| Upper Providence township | family only | drafted | 24,666 | 44.6 | 91.7 | 138.9 | 4.6 |
+| Middletown township (Bucks) | none | verified | 45,793 | 44.0 | 90.6 | 137.1 | 0.5 |
+| Lower Makefield township | none | verified | 33,485 | 43.8 | 90.2 | 136.5 | 0.5 |
+| Tredyffrin township | none | verified | 31,922 | 42.2 | 86.9 | 131.6 | 0.4 |
 
 - Philadelphia check. Today's class gives 2 to 35 ADUs by 2031 (11 mid), about 2 a year. The real record is about 10 in 12+ years
-- Pittsburgh is 124 of the 1,012 "today" mid case. The bills change nothing there or in the other by-right towns
-- Five of the top ten towns under HB 2186 have no ADU text in their code today. The bill would open them
+- Pittsburgh is 125 of the 1,461 "today" mid case. The bills change nothing there or in the other by-right towns
+- Six of the top ten towns under HB 2186 have no ADU text in their code today. The bill would open them
 
 ![ADUs by 2031 under HB 2186](figures/04_forecast_map.png)
 
@@ -413,6 +455,8 @@ The tract results say where demand and payoff are. They do not say why so few AD
 | A detached unit fits the yard (any legal path) | 65.8% (60,559 lots) | 65.8% | 70.0% (64,432 lots) |
 
 - Ordinance 31-2026, signed Oct 29, 2026, allows internal and attached units by right on every lot. A detached unit in a side or rear yard needs an Administrator's Exception. Local reform equals today in Pittsburgh
+- The forecast's "today" scenario counts Pittsburgh as by right, because internal and attached units are by right. A detached unit still needs an Administrator's Exception, so today's Pittsburgh ADUs lean on internal and attached units
+- Room for a 600 sq ft unit (the room model's measure): 41.5% of lots under today's setbacks, 46.4% under state-reform setbacks (lot results rerun on Nov 29). The 65.8% in the table is a detached unit of any size by any legal path
 - So the law opens every lot. What stops a detached unit is the yard. The top reason a detached unit does not fit, or cannot grow, today:
 
 | Top limit today | Share of lots |
@@ -427,9 +471,9 @@ The tract results say where demand and payoff are. They do not say why so few AD
 
 <!-- source: shared/rules/towns_index.json (status, population, pop_rank) and adu.status.value in each shared/rules/pa_*.json, computed -->
 
-The table and the tract forecast read the rule files as of Nov 11: the 36 largest municipalities after the two cities (population ranks 3 to 38, 2020 Census). 21 files were verified. 15 were drafted, each with a stated open point. A statewide baseline file covers what applies in every town.
+The table below reads the rule files as of Nov 11: the 36 largest municipalities after the two cities (population ranks 3 to 38, 2020 Census). 21 files were verified. 15 were drafted, each with a stated open point. A statewide baseline file covers what applies in every town.
 
-Since then the rule files grew. On Nov 15, 131 towns beyond the two cities have one. With the two cities, 88 are verified by an independent second reading and 45 stay first readings. 49 of the 131 have no ADU text, 45 allow family only and 23 allow a unit by right. The tract forecast was not rerun on them, so the numbers below and in section 6 are from the 38-file run.
+Since then the rule files grew. On Nov 15, 131 towns beyond the two cities have one. With the two cities, 88 are verified by an independent second reading and 45 stay first readings. 49 of the 131 have no ADU text, 45 allow family only and 23 allow a unit by right. The table below is from the Nov 11 files. The tract forecast in section 6 was rerun on Nov 29, 2026 with every rule file then in `shared/rules` (225 county subdivisions).
 
 | ADU status in the town code | Towns | Verified | Drafted | People (2020) |
 |---|---|---|---|---|
@@ -442,7 +486,7 @@ Since then the rule files grew. On Nov 15, 131 towns beyond the two cities have 
 | **Total** | **36** | **21** | **15** | **1,833,747** |
 
 - 17 of the 36 have no ADU text at all, and Reading bans ADUs. So 18 of 36 offer no ADU path in their own code. Another 8 allow a unit only for family
-- A town with no ADU text gives no direct path. The usual routes are a variance or a code change (the statewide baseline file cites the Municipalities Planning Code sections). There is no statewide ADU zoning rule today. HB 2186 and SB 1346 would add one. Both bills are pending and not law. The session ends Nov 30, 2026
+- A town with no ADU text gives no direct path. The usual routes are a variance or a code change (the statewide baseline file cites the Municipalities Planning Code sections). There is no statewide ADU zoning rule today. HB 2186 and SB 1346 would have added one. HB 2186 passed the House 139 to 62 on June 1, 2026. The Senate never voted on it. SB 1346 cleared a Senate committee 10 to 1 on July 12, 2026 and was laid on the table on Nov 17, 2026. Neither is law
 - The tract forecast (section 6) now reads these files. Towns with no ADU text or a ban count as "none" (near zero today), by-right towns count fully
 
 Not legal advice. Not a zoning determination. Parcel lines are not a survey. Check with the town before you plan a unit.
@@ -458,21 +502,21 @@ Not legal advice. Not a zoning determination. Parcel lines are not a survey. Che
 | Any legal path today | 5,469 (1.2%) | 92,081 (100%) |
 | Any legal path, local reform | 245,114 (53.3%) | 92,081 (100%) |
 | By right today | 5,469 (1.2%) | 92,081 (100%) |
-| Detached unit fits today: 400 / 600 / 800 / 1,000 sq ft | 0 / 0 / 0 / 0 | 50,012 / 37,923 / 28,892 / 22,448 |
-| Detached unit fits, state reform: 400 / 600 / 800 / 1,000 sq ft | 59,460 / 34,741 / 22,553 / 202 | 54,245 / 42,229 / 32,363 / 25,065 |
-| Share with room for 600 sq ft (state-reform setbacks) | 7.6% | 45.9% |
-| Garage-size accessory building | 6,874 (1.5%) | 20,958 (22.8%) |
-| Garage conversion fits today | 108 | 20,448 |
+| Detached unit fits today: 400 / 600 / 800 / 1,000 sq ft | 0 / 0 / 0 / 0 | 50,131 / 38,193 / 29,169 / 22,744 |
+| Detached unit fits, state reform: 400 / 600 / 800 / 1,000 sq ft | 60,156 / 35,318 / 22,952 / 206 | 54,496 / 42,675 / 32,820 / 25,473 |
+| Share with room for 600 sq ft (state-reform setbacks) | 7.7% | 46.4% |
+| Garage-size accessory building | 7,979 (1.7%) | 20,958 (22.8%) |
+| Garage conversion fits today | 143 | 20,448 |
 
-- Philadelphia has 0 detached fits today because the law bars new detached units, not because no yard has room. Under state reform 7.6% of lots have room for 600 sq ft. Only 202 for 1,000 sq ft, because few rowhouse yards are that big
+- Philadelphia has 0 detached fits today because the law bars new detached units, not because no yard has room. Under state reform 7.7% of lots have room for 600 sq ft. Only 206 for 1,000 sq ft, because few rowhouse yards are that big
 - Tract and county files: `lots_tract_v2.csv`, `lots_county_v2.csv`
 
 **Old pilot vs new lot results (Philadelphia).**
 
 <!-- source: ~/musa-drive/processed/5500/lots_compare_pilot.json -->
-- Lot by lot: 25,367 of the 26,269 pilot lots match a new lot (same parcel, area within 20%). 96% are single-family detached. The raster said a 600 sq ft box fits on 48.6% of them, the vector test on 40.0%. They agree on 79.2%. 14.7% are "yes" in the old test and "no" in the new one, 6.1% the other way
-- By tract (385 tracts): the old counts and the new counts of lots with room correlate 0.72, but the new count is lower by 28 lots per tract on average. The old estimate sums to 45,469 lots with room. The new one finds 34,741 among all 1 to 4 unit lots, 14,453 of them single-family
-- The shares do not correlate at all (0.04 across 303 tracts with single-family lots). The old share is the same 0.72 almost everywhere (standard deviation 0.005), the new share runs from 0 to 1 (standard deviation 0.32, mean 0.35)
+- Lot by lot: 25,367 of the 26,269 pilot lots match a new lot (same parcel, area within 20%). 96% are single-family detached. The raster said a 600 sq ft box fits on 48.6% of them, the vector test on 39.5%. They agree on 79.2%. 14.9% are "yes" in the old test and "no" in the new one, 5.9% the other way
+- By tract (385 tracts): the old counts and the new counts of lots with room correlate 0.72, but the new count is lower by 26 lots per tract on average. The old estimate sums to 45,469 lots with room. The new one finds 35,318 among all 1 to 4 unit lots, 14,435 of them single-family
+- The shares do not correlate at all (0.03 across 303 tracts with single-family lots). The old share is the same 0.72 almost everywhere (standard deviation 0.005), the new share runs from 0 to 1 (standard deviation 0.32, mean 0.37)
 - Why they differ:
   - The old estimate used one fit rate per area type, so it could not tell one Philadelphia tract from another. Its counts track the new ones only because both grow with the number of homes
   - It counted ACS single-family detached homes (63,206 in these tracts). The parcel data calls only 26,949 lots single-family detached. The new count covers every 1 to 4 unit lot
@@ -488,17 +532,17 @@ Share of lots with room for 600 sq ft, predicted for a city the model never saw:
 
 | Held-out city | Model | R2 | MAE | Pooled share, true | Pooled share, predicted |
 |---|---|---|---|---|---|
-| Philadelphia | lot-weighted mean | -6.23 | 0.376 | 0.076 | 0.459 |
-| Philadelphia | old pilot rate | -18.24 | 0.627 | 0.076 | 0.719 |
-| Philadelphia | ridge | 0.486 | 0.068 | 0.076 | 0.049 |
-| Philadelphia | gradient boosting | 0.004 | 0.122 | 0.076 | 0.150 |
-| Pittsburgh | lot-weighted mean | -2.59 | 0.353 | 0.459 | 0.076 |
-| Pittsburgh | old pilot rate | -1.83 | 0.310 | 0.459 | 0.719 |
-| Pittsburgh | ridge | 0.458 | 0.126 | 0.459 | 0.499 |
-| Pittsburgh | gradient boosting | 0.382 | 0.138 | 0.459 | 0.406 |
+| Philadelphia | lot-weighted mean | -6.43 | 0.378 | 0.077 | 0.464 |
+| Philadelphia | old pilot rate | -18.42 | 0.625 | 0.077 | 0.719 |
+| Philadelphia | ridge | 0.480 | 0.068 | 0.077 | 0.049 |
+| Philadelphia | gradient boosting | 0.017 | 0.119 | 0.077 | 0.152 |
+| Pittsburgh | lot-weighted mean | -2.63 | 0.356 | 0.464 | 0.077 |
+| Pittsburgh | old pilot rate | -1.76 | 0.305 | 0.464 | 0.719 |
+| Pittsburgh | ridge | 0.472 | 0.127 | 0.464 | 0.496 |
+| Pittsburgh | gradient boosting | 0.386 | 0.139 | 0.464 | 0.408 |
 
-- Ridge is used. Trained on Pittsburgh alone it gets Philadelphia's overall share about right (4.9% vs 7.6%), and the other way round (49.9% vs 45.9%). Gradient boosting does worse across cities
-- Within the cities, 2 km block cross-validation gives ridge R2 0.757 (MAE 0.076) and gradient boosting 0.749 (0.070). The cross-city numbers are the honest ones for the rest of the state
+- Ridge is used. Trained on Pittsburgh alone it gets Philadelphia's overall share about right (4.9% vs 7.7%), and the other way round (49.6% vs 46.4%). Gradient boosting does worse across cities
+- Within the cities, 2 km block cross-validation gives ridge R2 0.762 (MAE 0.076) and gradient boosting 0.751 (0.070). The cross-city numbers are the honest ones for the rest of the state
 - The old pilot rate (0.72) is far off in both cities
 - What drives it: the share of detached single-family homes raises room, the share of attached homes and housing density lower it
 - 90% band: plus or minus 0.218 from the cross-city errors, doubled to 0.436 where a tract is outside the two cities' range
@@ -508,13 +552,13 @@ Statewide estimate of 1 to 4 unit lots with room for a 600 sq ft unit:
 <!-- source: ~/musa-drive/processed/5500/room_summary.json -->
 | | Low | Mid | High |
 |---|---|---|---|
-| All PA (4,482,651 small-building lots) | 1,491,667 | 2,880,242 | 3,550,530 |
-| Of which measured (513 city tracts) | 76,970 | 76,970 | 76,970 |
+| All PA (4,482,651 small-building lots) | 1,504,476 | 2,890,096 | 3,556,745 |
+| Of which measured (513 city tracts) | 77,993 | 77,993 | 77,993 |
 | Old pilot estimate, for comparison | | 2,586,637 | |
 
 | Old area type (modelled tracts) | Tracts | Outside training range | Share with room, low | Mid | High |
 |---|---|---|---|---|---|
-| Urban | 1,804 | 789 | 0.28 | 0.59 | 0.83 |
+| Urban | 1,804 | 789 | 0.28 | 0.60 | 0.83 |
 | Suburban | 491 | 457 | 0.50 | 0.93 | 0.99 |
 | Rural | 637 | 534 | 0.46 | 0.87 | 0.96 |
 
@@ -529,31 +573,34 @@ Statewide estimate of 1 to 4 unit lots with room for a 600 sq ft unit:
 <!-- source: data/processed/town_legal_class.csv, ~/musa-drive/processed/5500/legal_class_coverage.csv. People = ACS 2020-24, split to towns -->
 | Legal class | County subdivisions | Of which drafted | People | Share of PA | People in drafted towns |
 |---|---|---|---|---|---|
-| Unknown (no rule file) | 2,533 | | 9,274,759 | 71.2% | |
-| Conversion only (Philadelphia, York) | 2 | 0 | 1,624,644 | 12.5% | 0 |
-| By right | 9 | 4 | 823,799 | 6.3% | 223,655 |
-| None (no ADU text, or a ban) | 18 | 6 | 781,464 | 6.0% | 214,612 |
-| Family only | 9 | 6 | 459,800 | 3.5% | 265,347 |
-| Discretionary (Bristol township) | 1 | 0 | 54,173 | 0.4% | 0 |
+| Unknown (no rule file) | 2,347 | | 6,438,167 | 49.5% | |
+| None (no ADU text, or a ban) | 94 | 20 | 1,945,741 | 14.9% | 404,070 |
+| Conversion only (Philadelphia and others) | 5 | 1 | 1,699,348 | 13.1% | 20,621 |
+| Family only | 75 | 38 | 1,502,104 | 11.5% | 773,675 |
+| By right | 33 | 13 | 1,156,451 | 8.9% | 341,708 |
+| Discretionary | 18 | 6 | 276,829 | 2.1% | 77,462 |
 
-- The rule files cover 3,743,880 people, 28.8% of PA. Bethlehem spans two counties, so its 38 municipalities are 39 county subdivisions here
-- Drafted files hold 703,614 people. Their class may still change
+- Nov 29 rerun. The rule files cover 6,580,473 people, 50.5% of PA, in 225 county subdivisions
+- Drafted files hold 1,617,535 people. Their class may still change
 
 ## Conclusion
 
 - Demand: job growth slowed after 2019 across most of PA. Real rent growth slowed too. Most single-tract changes are inside the ACS margin of error, so tract stories need care
 - Groups: tracts do not fall into natural clusters. Seven stable K-means groups summarize the spread. One (478 tracts) saw real rents rise fast in the latest five years
-- Payoff: a new 600 sq ft 1-bedroom unit pays for itself at $250 / sq ft and 6.53% in about 10% of tracts, mostly around Philadelphia. Build cost matters more than the rent guess or the rate
+- Payoff: a new 600 sq ft 1-bedroom unit pays for itself at $250 / sq ft and 6.53% in about 10% of tracts (356), mostly around Philadelphia. With rent moved by its margin of error the count runs from 171 to 689. A 10% change in cost or in rent moves the result by the same amount. Cost is the least certain input, so it moves the answer most in the tests here
 - Why not today: in Philadelphia the law is the binding limit. In Pittsburgh every lot has a legal path and the yard is the limit. 17 of the 36 largest other towns have no ADU text
-- Room: measured lot by lot, 7.6% of Philadelphia lots and 45.9% of Pittsburgh lots have room for a 600 sq ft unit under state-reform setbacks. Elsewhere the model gives about 2.9 million lots with room (1.5 to 3.6 million), and most of that is extrapolation beyond the two cities
-- Forecast: housing growth is only modestly predictable (held-out R2 about 0.2 over ten years, about 0.02 over five). Under HB 2186 the stated assumptions give about 13,500 ADUs by 2031 (6,500 to 20,400). Under today's rules, about 1,000, and that number rests on the 71% of people in towns whose code has not been read
+- Room: measured lot by lot, 7.7% of Philadelphia lots and 46.4% of Pittsburgh lots have room for a 600 sq ft unit under state-reform setbacks. Elsewhere the model gives about 2.9 million lots with room (1.5 to 3.6 million), and most of that is extrapolation beyond the two cities
+- Forecast: housing growth is only modestly predictable. With counties held out the model has about 14% lower error (MAE) than a constant guess (R2 about 0.2 over ten years, about 0.02 over five). Under a statewide by-right rule like HB 2186 the stated assumptions give about 13,500 ADUs by 2031 (6,500 to 20,400). Under today's rules, about 1,500 (557 to 2,994), and that number rests on a default for the 49% of people in towns whose code has not been read. The totals are mostly set by owner assumptions (3,845 to 20,385 for the HB 2186 mid across the settings tested). The analysis mainly decides where the ADUs go
 
 ## Limits
 
 - ACS tract data is noisy, and the 2020-24 ACS uses a new population base. The population speed-up is partly an artifact
 - The 2010 to 2020 crosswalk uses land area, not where people live
 - The payoff test is a screen. It uses one cost per sq ft and one share for running costs. The lot-level money model in the tool itemizes cost, rent, taxes and financing
+- Tract rent has a margin of error (median 14%). The yes count runs from 171 to 689 within it
+- Rent is ACS 2020-24 in 2024 dollars, while costs are 2026 prices. Gross rent includes utilities the tenant pays
+- The 30-year purchase rate is lower than the home equity rates most owners would pay (Freddie Mac 7.21% in the week of Nov 25, 2026. Home equity loans about 8.75%, Bankrate, Nov 2026)
 - ACS gross rent is top-coded at $3,501, so the richest tracts tie
-- The forecast factors (payoff weights, rule factors, demand range, permit rate) are judgment calls. They are in `shared/assumptions.json` under `tract.forecast`. The permit rate source page still needs to be recorded
-- The forecast's legal classes come from 38 municipalities with rule files, 15 of them drafted. 71% of people live in towns that count as "unknown". Reading more town codes would change the "today" numbers the most
+- The forecast factors (payoff weights, rule factors, demand range, permit rate) are judgment calls. They are in `shared/assumptions.json` under `tract.forecast`. The permit rate is an owner assumption from the project proposal (credited to Pew, page not recorded). These settings set most of the size of the totals
+- The forecast's legal classes come from 225 county subdivisions with rule files (Nov 29 rerun), 78 of them drafted. The website map's ADU Rules layer uses the Nov 16 statewide list. Pittsburgh counts as by right today, though a detached unit there needs an Administrator's Exception. 49% of people live in towns that count as "unknown". Reading more town codes would change the "today" numbers the most
 - Lots with room are measured only in Philadelphia and Pittsburgh. Everywhere else they come from a model trained on those two cities, and 61% of the other tracts are outside their range. The forecast uses the mid room estimate. The room range is not carried into the ADU totals

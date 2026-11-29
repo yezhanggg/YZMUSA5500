@@ -5,7 +5,7 @@ import type { ExpressionSpecification } from 'maplibre-gl';
 import { HEADLINE } from '../lib/numbers';
 
 export type MetricId = 'legal' | 'jobs_after' | 'jobs_shift' | 'pop_after' | 'units_after' | 'rent_after' | 'group' | 'window' | 'yearly' | 'room' | 'pays';
-export type MapLevel = 'tract' | 'town' | 'county';
+export type MapLevel = 'tract' | 'town' | 'county' | 'zip';
 export type Forecast = 'current' | 'hb2186' | 'sb1346';
 export type WindowVar = 'pop' | 'homes' | 'rent';
 export type Window = '14' | '19' | '24';
@@ -38,7 +38,7 @@ const LEVEL_COLORS = ['#d5e7e5', '#7fb2ad', '#2f746f', '#143c3c'];
 
 export const METRICS: Record<MetricId, Metric> = {
   // Where you can build an ADU today, per municipality (tool/places.ts, drawn by tool/placesLayer.ts, not on tracts).
-  legal: { short: 'Where to Build', label: 'Where you can build an ADU today, by municipality', steps: [], names: [] },
+  legal: { short: 'ADU Rules', label: "Each town's ADU rule today", steps: [], names: [] },
   jobs_after: {
     short: 'Jobs',
     label: 'Job change, 2019 to 2024',
@@ -68,7 +68,7 @@ export const METRICS: Record<MetricId, Metric> = {
   pays: {
     short: 'Pays',
     label: 'Does your ADU pay off?',
-    steps: [[0, '#fda4af'], [1, '#fcd34d'], [2, '#10b981']],
+    steps: [[0, '#e4ddd8'], [1, '#f2c14e'], [2, '#10b981']],
     names: ['No', 'Close', 'Yes'],
   },
 };
@@ -81,8 +81,20 @@ export const GROUP_COLORS: [string, string][] = GROUP_NAMES.filter((g) => g !== 
 /** Breaks for the levels in one window: people and homes per tract, rent in 2024 dollars. */
 export const WINDOW_STEPS: Record<WindowVar, number[]> = { pop: [2500, 4000, 5500], homes: [1000, 1700, 2400], rent: [800, 1050, 1300] };
 
-export function windowLegend(v: WindowVar): { names: string[]; colors: string[] } {
-  const b = WINDOW_STEPS[v];
+/** The same by town and by county: people and homes are summed, so the breaks are larger. Rent is a weighted mean. */
+export const AREA_WINDOW_STEPS: Record<'town' | 'county' | 'zip', Record<WindowVar, number[]>> = {
+  zip: { pop: [3000, 8000, 20000], homes: [1200, 3200, 8000], rent: [800, 1050, 1300] },
+  town: { pop: [2000, 5000, 15000], homes: [800, 2000, 6000], rent: [800, 1050, 1300] },
+  county: { pop: [50000, 150000, 400000], homes: [20000, 60000, 160000], rent: [800, 1050, 1300] },
+};
+const windowSteps = (v: WindowVar, level: MapLevel) => (level === 'tract' ? WINDOW_STEPS[v] : AREA_WINDOW_STEPS[level][v]);
+
+/** Lots with room by town or county: the share of the lots, so places of any size compare. */
+export const ROOM_SHARE_STEPS: [number, string][] = [[-Infinity, '#aed0cc'], [50, '#4f918b'], [65, '#1f5e5a'], [80, '#112f31']];
+export const ROOM_SHARE_NAMES = ['Under 50% of lots', '50 to 65%', '65 to 80%', 'Over 80%'];
+
+export function windowLegend(v: WindowVar, level: MapLevel = 'tract'): { names: string[]; colors: string[] } {
+  const b = windowSteps(v, level);
   const f = (n: number) => (v === 'rent' ? `$${n.toLocaleString('en-US')}` : n.toLocaleString('en-US'));
   return { names: [`Under ${f(b[0])}`, `${f(b[0])} to ${f(b[1])}`, `${f(b[1])} to ${f(b[2])}`, `Over ${f(b[2])}`], colors: LEVEL_COLORS };
 }
@@ -96,7 +108,9 @@ const stepped = (value: unknown, steps: [number, string][], prop: string) => {
   return ['case', ['==', ['get', prop], null], NO_DATA, expr];
 };
 
-export function colorExpr(metric: MetricId, win: { v: WindowVar; w: Window } = { v: 'rent', w: '24' }): ExpressionSpecification {
+/** The fill for a tract layer. `level`: by town or county the same properties are read from the rolled-up areas
+ *  (aggregate.ts). Room then reads the share of lots, and the window levels use larger breaks. */
+export function colorExpr(metric: MetricId, win: { v: WindowVar; w: Window } = { v: 'rent', w: '24' }, level: MapLevel = 'tract'): ExpressionSpecification {
   // Where to Build and Towns by Year colour municipalities, not tracts. The tract fill is hidden under them.
   if (metric === 'legal' || metric === 'yearly') return colorExpr('jobs_after');
   if (metric === 'group') {
@@ -104,12 +118,13 @@ export function colorExpr(metric: MetricId, win: { v: WindowVar; w: Window } = {
   }
   if (metric === 'window') {
     const prop = `${win.v}_${win.w}`;
-    const b = WINDOW_STEPS[win.v];
+    const b = windowSteps(win.v, level);
     return stepped(['to-number', ['get', prop], 0], [[-Infinity, LEVEL_COLORS[0]], [b[0], LEVEL_COLORS[1]], [b[1], LEVEL_COLORS[2]], [b[2], LEVEL_COLORS[3]]], prop) as unknown as ExpressionSpecification;
   }
   const m = METRICS[metric];
   // Room: the 600 sq ft estimate per tract (room_mid). Tracts outside the training range keep their colour and are
   // hatched by the tract-moe layer. Modelled tracts are drawn lighter (MapCanvas tractOpacity).
+  if (metric === 'room' && level !== 'tract') return stepped(['to-number', ['get', 'room_share'], -9999], ROOM_SHARE_STEPS, 'room_share') as unknown as ExpressionSpecification;
   if (metric === 'room') return stepped(['to-number', ['get', 'room_mid'], -9999], m.steps, 'room_mid') as unknown as ExpressionSpecification;
   // live metric: feature-state, -1 when there is no answer for this ADU
   if (metric === 'pays') {

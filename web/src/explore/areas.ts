@@ -1,5 +1,7 @@
 // Tracts, towns and counties (public/data/*.geojson, about 10 MB) load once, when the map opens.
-import { loadData } from './geo';
+import { loadData, withBoxes, type FC, type ZipProps } from './geo';
+import { aggregateZips, type TractZips } from './aggregate';
+import { DATA } from '../lib/data';
 import { useTool } from './store';
 
 let pending: Promise<boolean> | null = null;
@@ -21,4 +23,27 @@ export function loadAreas(): Promise<boolean> {
       });
   }
   return pending;
+}
+
+let zipsPending: Promise<boolean> | null = null;
+
+/** ZIP code areas, loaded the first time the map is shown by ZIP code: the ZCTA shapes, the tract to ZIP crosswalk
+ *  (tract_zips.json), and the tract numbers rolled up into them (aggregate.ts). Resolves true when they are in the store. */
+export function loadZips(): Promise<boolean> {
+  if (useTool.getState().zips) return Promise.resolve(true);
+  zipsPending ??= Promise.all([loadAreas(), fetch(`${DATA}zcta.geojson`).then((r) => r.json()), fetch(`${DATA}tract_zips.json`).then((r) => r.json())])
+    .then(([ok, zcta, cross]) => {
+      const tracts = useTool.getState().tracts;
+      if (!ok || !tracts) throw new Error('no tracts');
+      const zips = withBoxes(zcta as FC<ZipProps>);
+      for (const f of zips.features) f.properties.GEOID = f.properties.ZCTA5;
+      aggregateZips(tracts, zips as unknown as FC<Record<string, unknown>>, cross as TractZips);
+      useTool.getState().set({ zips });
+      return true;
+    })
+    .catch(() => {
+      zipsPending = null;
+      return false;
+    });
+  return zipsPending;
 }

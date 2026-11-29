@@ -24,7 +24,8 @@ The main output is an interactive map of every tract, town and county in Pennsyl
 
 What you can do on the map:
 
-- **Switch the rules.** Compare today's town rules with HB 2186 and SB 1346, and map only what the bill adds.
+- **Pick a layer.** Pays Off comes first, then ADU Rules and Lots with Room. Then the growth layers: Jobs (a switch shows the job growth shift, after 2019 against before), People, Homes, Rent and Towns by Year. Last, ADUs by 2031. The trend groups and the tracts over time stay in the notebook.
+- **Switch the rules.** Compare today's town rules with a statewide rule like HB 2186 or SB 1346, and map only what the bill adds.
 - **Play the years.** The Towns by Year layer steps from 2010 to 2025 with a Play button, for people or for new homes permitted.
 - **Click a place.** See its growth, whether an ADU pays off, the rent it would need, the most it could cost to build, and the highest loan rate that still works.
 - **Use the table.** Sort and search every county and town, click a row to zoom there, or download it as a CSV.
@@ -44,7 +45,7 @@ Each notebook has interactive charts made with Altair, with menus, brushing and 
 
 ## Design choices
 
-- **Color with a meaning.** Amounts use steps of one hue, dark teal for the most. Growth uses red for loss and green for gain, split at zero. Trend groups get their own distinct colors. Places with no data are grey.
+- **Color with a meaning.** Amounts use steps of one hue, dark teal for the most. Growth uses red for loss and green for gain, split at zero. Trend groups get their own distinct colors in the notebook. Places with no data are grey.
 - **Plain labels.** "Pays off", "Close" and "Does not pay" instead of model terms. Each legend says what the colors mean.
 - **Ranges, not single numbers.** Every ADU count shows a low and high. The bills are always labeled as bills, not law.
 - **Phones too.** The map works on a phone, with the panels as a sheet that slides up.

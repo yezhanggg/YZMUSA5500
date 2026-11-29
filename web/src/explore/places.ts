@@ -8,6 +8,8 @@ import { create } from 'zustand';
 import type { Answer } from './ui/types';
 import { dateText } from './ui/words';
 import { DATA } from '../lib/data';
+import { activeLayer, drawOf } from './levels';
+import type { MapLevel, MetricId } from './metrics';
 
 export type PlaceStatus = 'by_right' | 'limited' | 'not_addressed' | 'prohibited' | 'no_zoning' | 'unknown';
 export type PlaceTier = 'verified' | 'drafted' | 'reported' | 'text_search' | 'baseline';
@@ -99,8 +101,24 @@ export function parsePlaces(raw: unknown, meta?: unknown): Places {
   return { byGeoid, rows, date: built ?? newest };
 }
 
-/** Is the "Where to Build" colouring on: the tract level with the Where to Build map colour. */
-export const placesShown = (s: { level: string; metric: string }) => s.level === 'tract' && s.metric === 'legal';
+/** Is the "Where to Build" town colouring on: the Where to Build layer, drawn by town (not by county). */
+export const placesShown = (s: { level: MapLevel; metric: MetricId; forecastOn: boolean }) => activeLayer(s) === 'legal' && drawOf(s) === 'town';
+
+/** For each county, the status most of its people live under (Where to Build by county), today or under the bill. */
+export function countyStatus(p: Places | null, mode: PlaceMode): Map<string, ShownStatus> {
+  const out = new Map<string, ShownStatus>();
+  if (!p) return out;
+  const tally = new Map<string, Map<ShownStatus, number>>();
+  for (const r of p.rows) {
+    if (!r.county) continue;
+    const c = tally.get(r.county) ?? new Map<ShownStatus, number>();
+    tally.set(r.county, c);
+    const st = shownStatus(r, mode);
+    c.set(st, (c.get(st) ?? 0) + (r.pop ?? 0));
+  }
+  for (const [county, c] of tally) out.set(county.replace(/ County$/, ''), [...c.entries()].sort((a, b) => b[1] - a[1])[0][0]);
+  return out;
+}
 
 // ------------------------------------------------------------------ loading
 interface PlacesState {

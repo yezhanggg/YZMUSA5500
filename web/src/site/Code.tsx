@@ -3,7 +3,7 @@
 // web/render_notebooks.py renders it with Quarto into public/notebooks/: the body (adu_analysis.json), the figures and
 // one small page per folium map or Altair chart. Those pages load only when they scroll near.
 // #/notebooks/<section id> opens the page at that section. The old #/notebooks/adu_analysis opens it at the top.
-import { memo, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowUp, Check, ChevronDown, Copy, Download, ListTree } from 'lucide-react';
 import { cx } from '../lib/cx';
@@ -43,7 +43,7 @@ const RUN: { cmd: string; note?: string }[] = [
 
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** How far below the top of the window a heading counts as the one being read (under the sticky bars). */
-const spyLine = () => (window.innerWidth >= 1280 ? 56 : window.innerWidth >= 1024 ? 112 : 160);
+const spyLine = () => (window.innerWidth >= 1280 ? 100 : 156);
 
 /** Scrolls to a section (or 'top'). A short way glides. A long way jumps, like Quarto's pages: a glide across the maps
  *  and charts would load each one on the way. */
@@ -296,14 +296,8 @@ export default function Code({ sub }: { sub: string | null }) {
   );
 }
 
-/** The title block, as Quarto sets one: the title, then small labelled facts, then the links. */
+/** The title block: the title, then the links. */
 function TitleBlock({ page }: { page: NotebookPage | null }) {
-  const facts: [string, ReactNode][] = [
-    ['Notebook', <span className="font-mono text-[13px]">{FILE}</span>],
-    ['Cells', page ? `${page.cells.code} code, ${page.cells.markdown} text` : '…'],
-    ['Python', page?.python ? page.python.split('.').slice(0, 2).join('.') : '…'],
-    ['Outputs', 'As saved. Nothing runs here.'],
-  ];
   return (
     <header className="border-b border-slate-900/[0.08] pb-7">
       <p className="text-caption font-semibold uppercase tracking-[0.14em] text-violet-700">Code</p>
@@ -312,14 +306,6 @@ function TitleBlock({ page }: { page: NotebookPage | null }) {
       ) : (
         <div className="mt-3 h-10 w-3/4 animate-pulse rounded-lg bg-slate-100" aria-hidden />
       )}
-      <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 sm:flex sm:flex-wrap sm:gap-x-10">
-        {facts.map(([k, v], i) => (
-          <div key={k} className={cx('min-w-0', i === 0 && 'col-span-2')}>
-            <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">{k}</dt>
-            <dd className="mt-1 text-small text-slate-800">{v}</dd>
-          </div>
-        ))}
-      </dl>
       <div className="mt-6 flex flex-wrap gap-2">
         <a href={repoFile(FILE)} target="_blank" rel="noreferrer" className="tap inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-small font-semibold text-white shadow-[0_10px_24px_-12px_rgb(15_23_42/0.8)] hover:bg-slate-800">
           <Github className="h-4 w-4" /> View on GitHub
@@ -347,7 +333,7 @@ function TocPanel({ toc, under, active, onPick }: TocProps) {
   const chain = new Set(active ? [active, ...(under.get(active) ?? [])] : []);
   const shown = toc.filter((t) => t.level < 3 || chain.has(t.id) || chain.has((under.get(t.id) ?? []).at(-1) ?? ''));
   return (
-    <nav aria-label="On this page" className="glass scroll-quiet sticky top-6 max-h-[calc(100dvh-3rem)] overflow-y-auto rounded-[24px] px-4 pb-3 pt-4">
+    <nav aria-label="On this page" className="glass scroll-quiet sticky top-[84px] max-h-[calc(100dvh-108px)] overflow-y-auto rounded-[24px] px-4 pb-3 pt-4">
       <p className="mb-2.5 pl-1 text-caption font-semibold uppercase tracking-[0.14em] text-slate-500">On this page</p>
       <ul className="border-l border-slate-900/10">
         <AnimatePresence initial={false}>
@@ -413,7 +399,7 @@ function TocBar({ toc, under, active, onPick }: TocProps) {
   }, [open]);
 
   return (
-    <div ref={box} className="sticky top-[72px] z-30 mt-5 lg:top-4 xl:hidden">
+    <div ref={box} className="sticky top-[76px] z-30 mt-5 xl:hidden">
       <button
         type="button"
         aria-expanded={open}

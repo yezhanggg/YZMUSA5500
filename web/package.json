@@ -12,6 +12,7 @@
     "report:pdf": "node report_pdf.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "clsx": "^2.1.1",
     "lucide-react": "^1.71.0",
     "maplibre-gl": "^6.17.0",

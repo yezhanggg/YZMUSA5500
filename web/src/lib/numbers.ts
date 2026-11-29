@@ -43,6 +43,8 @@ export const COST_PSF = { low: items['tract.payoff.hard_psf'].low as number, mid
 export const SOFT = val('tract.payoff.soft_share');
 /** 30-year mortgage rate (2026 Freddie Mac PMMS average) and loan length. */
 export const RATE = val('financing.pmms30_2026_avg');
+/** The latest weekly 30-year rate in shared/assumptions.json (financing.pmms30, week of 2026-11-05, Freddie Mac PMMS). */
+export const RATE_NOW = 0.0718;
 export const YEARS = val('tract.payoff.loan_years');
 /** Share of rent lost to vacancy, repairs, tax and insurance. */
 export const OPEX = val('tract.payoff.opex_share');

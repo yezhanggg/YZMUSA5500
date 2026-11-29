@@ -7,7 +7,7 @@ import { PA_BBOX, type LngLat } from './geo';
 import { pickSpot } from './actions';
 import { useTool } from './store';
 
-interface Hit {
+export interface Hit {
   label: string;
   pt: LngLat;
 }
@@ -20,7 +20,7 @@ interface PhotonFeature {
 const labelOf = (p: PhotonFeature['properties']) =>
   [[p.housenumber, p.street].filter(Boolean).join(' ') || p.name, p.city ?? p.county, p.postcode].filter(Boolean).join(', ');
 
-async function find(text: string, signal: AbortSignal): Promise<Hit[]> {
+export async function find(text: string, signal: AbortSignal): Promise<Hit[]> {
   const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(text)}&bbox=${PA_BBOX.join(',')}&limit=5&lang=en`;
   const r = await fetch(url, { signal });
   if (!r.ok) throw new Error(String(r.status));

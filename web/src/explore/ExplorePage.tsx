@@ -1,9 +1,10 @@
 // The Explore map: a full-screen map with panels on one grid (layout.ts).
 //   desktop and laptop: the controls on the left, Details on the right, same top, bottom, gutters and shell
 //   tablet and phone: the controls in a drawer from the left, Details in one bottom sheet
-// Home is top left: in the left panel's header, or floating on the map when that panel is hidden or a drawer.
+// The site menu floats at the top centre (site/ToolNav.tsx), as in the lot tool. The layer card (legend and settings)
+// sits at the bottom right, on top of the map buttons.
 // The map moves only when the user moves it (or searches): panels opening, closing or resizing leave it still.
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { PanelLeftOpen, PanelRightOpen, SlidersHorizontal } from 'lucide-react';
 import MapCanvas from './MapCanvas';
@@ -13,8 +14,9 @@ import BottomSheet from './BottomSheet';
 import MapControls from './MapControls';
 import { aduFromHash, mapRef, useTool } from './store';
 import { clearSpot, padStill, reduced } from './actions';
-import { GUTTER, PANEL_TOP, mapPadding, SHEET_MAX, SHEET_PEEK, TOP, narrow, rightDrawer, sheetOpenHeight, statePadding, useMode, useRightWidth, useSides, widths } from './layout';
-import HomeButton from './HomeButton';
+import { GUTTER, PANEL_TOP, useChatOpen, useLegendSlot, mapPadding, SHEET_MAX, SHEET_PEEK, TOP, narrow, rightDrawer, sheetOpenHeight, statePadding, useMode, useRightWidth, useSides, widths } from './layout';
+import ToolNav, { clearOfNav } from '../site/ToolNav';
+import AskDock, { DOCK_BAR_H } from './AskDock';
 import { SPRING_PANEL } from '../components/primitives';
 import { PA_BBOX } from './geo';
 
@@ -107,8 +109,31 @@ export default function ExplorePage() {
     map.fitBounds(PA_BBOX, { padding: statePadding(isNarrow ? sheetOpen : rightOpen), absolutePadding: true, duration: 0 });
   }, [status, isNarrow, sheetOpen, rightOpen]);
 
-  const leftStyle: CSSProperties = isNarrow ? { left: GUTTER, top: TOP, bottom: GUTTER, width: `min(${lw || 360}px, calc(100% - ${GUTTER * 2}px))` } : { left: GUTTER, top: PANEL_TOP, bottom: GUTTER, width: widths(mode).lw };
-  const rightStyle: CSSProperties = { right: GUTTER, top: PANEL_TOP, bottom: GUTTER, width: panelW };
+  // Desktop and laptop: Ask's box sits at the bottom left (AskDock). The Controls panel ends above it, and with Ask open
+  // it keeps at most what leaves Ask a good share of the window (it scrolls inside past that).
+  const chatShown = useChatOpen((s) => s.open && !s.hidden) && !isNarrow;
+  const chatRoom = Math.max(320, Math.round(vh * 0.42));
+  const leftStyle: CSSProperties = isNarrow ? { left: GUTTER, top: TOP, bottom: GUTTER, width: `min(${lw || 360}px, calc(100% - ${GUTTER * 2}px))` } : { left: GUTTER, top: PANEL_TOP, bottom: GUTTER + DOCK_BAR_H + (chatShown ? chatRoom + GUTTER : GUTTER), width: widths(mode).lw };
+  const dockMaxW = vw - GUTTER * 2 - (rightOpen ? panelW + GUTTER : 0) - 160;
+  // The right column starts under the menu pill when it would reach under it.
+  const rightTop = clearOfNav(vw - GUTTER - panelW, vw - GUTTER, vw, PANEL_TOP);
+  const rightStyle: CSSProperties = { right: GUTTER, top: rightTop, bottom: GUTTER, width: panelW };
+  // Desktop and laptop: the layer card stacks on top of the map buttons and takes their row's width (useLegendSlot).
+  // The slot moves between the right column and the map as Details opens and closes. The old one unmounts after the
+  // panel's slide, so it may only clear the target when the target is that old, detached element.
+  const setLegendSlot = useLegendSlot((s) => s.setEl);
+  const legendRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      const cur = useLegendSlot.getState().el;
+      if (el) setLegendSlot(el);
+      else if (cur && !cur.isConnected) setLegendSlot(null);
+    },
+    [setLegendSlot],
+  );
+  useEffect(() => {
+    if (isNarrow) setLegendSlot(null);
+  }, [isNarrow, setLegendSlot]);
+  const legendSlot = isNarrow ? null : <div ref={legendRef} className="w-0 min-w-full space-y-2 empty:hidden" data-legend-slot />;
   // The control row drops the Aerial label when the open map is narrow (laptop with the results drawer open).
   const openMap = vw - lw - rw - GUTTER * 4;
   // Map controls: bottom right of the open map area.
@@ -123,7 +148,6 @@ export default function ExplorePage() {
           <button type="button" onClick={() => setDrawer(true)} aria-label="Map controls" aria-expanded={drawer} className="glass tap absolute z-40 grid h-11 w-11 place-items-center rounded-full text-slate-700 hover:text-slate-900" style={{ left: GUTTER, top: GUTTER }}>
             <SlidersHorizontal className="h-5 w-5" />
           </button>
-          <HomeButton floating style={{ left: GUTTER * 2 + 44, top: GUTTER }} />
           <AnimatePresence>
             {drawer && (
               <>
@@ -145,7 +169,6 @@ export default function ExplorePage() {
               </motion.div>
             ) : (
               <motion.div key="show-left" initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} className="absolute z-40 flex gap-2" style={{ left: GUTTER, top: GUTTER }}>
-                <HomeButton className="glass" />
                 <button type="button" onClick={() => useSides.getState().setSide('left', true)} aria-label="Show the controls" title="Show the controls" className={SHOW_BTN.replace('absolute z-40 ', 'relative ')}>
                   <PanelLeftOpen className="h-5 w-5" /> Controls
                 </button>
@@ -156,7 +179,7 @@ export default function ExplorePage() {
               button at the right edge brings it back. */}
           <AnimatePresence initial={false}>
             {rightOpen ? (
-              <RightPanel key="results" style={rightStyle} drawer={isDrawer} onClose={() => setRight(false)} below={<MapControls row />} />
+              <RightPanel key="results" style={rightStyle} drawer={isDrawer} onClose={() => setRight(false)} below={<ControlsStack legend={legendSlot}><MapControls row /></ControlsStack>} />
             ) : (
               <motion.button key="open-results" type="button" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 12 }} onClick={() => setRight(true)} aria-label="Show the details" title="Show the details" className={SHOW_BTN} style={{ right: GUTTER, top: GUTTER }}>
                 <PanelRightOpen className="h-5 w-5" /> Details
@@ -173,9 +196,23 @@ export default function ExplorePage() {
           <MapControls style={controls} size={controlsSize} row={false} />
         ) : (
           <div className="pointer-events-none absolute z-20 [&>*]:pointer-events-auto" style={controls}>
-            <MapControls size={controlsSize} row tight={openMap < 420} />
+            <ControlsStack legend={legendSlot}>
+              <MapControls size={controlsSize} row tight={openMap < 420} />
+            </ControlsStack>
           </div>
         ))}
+      {!isNarrow && <AskDock maxW={dockMaxW} vh={vh} />}
+      <ToolNav mini={isNarrow} />
+    </div>
+  );
+}
+
+/** The layer card on top of the map buttons row, as wide as the row (the row sets the width). */
+function ControlsStack({ legend, children }: { legend: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex w-max flex-col items-stretch gap-2">
+      {legend}
+      {children}
     </div>
   );
 }

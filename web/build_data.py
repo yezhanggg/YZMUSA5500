@@ -15,6 +15,8 @@ Writes (web/)
     public/data/tracts.geojson     one shape per tract with the numbers the map and Details read
     public/data/towns.geojson      one shape per town with town totals and ADUs by 2031
     public/data/counties.geojson   one shape per county with the county roll-up
+    public/data/pa_outline.geojson the state outline (the map's Pennsylvania only switch)
+    public/data/tract_zips.json    the ZIP code areas each tract falls in, by share of land (the map by ZIP code)
     src/lib/headline.json          the statewide headline numbers
     src/lib/assumptions.json       the payoff values the map's payoff test uses
 Built elsewhere, copied with --copy-app-data DIR. The copies in public/data are kept in git, so this is only
@@ -342,6 +344,44 @@ def build_areas(processed, legal_status, out_dir):
         gdf.to_file(path, driver="GeoJSON", COORDINATE_PRECISION=5)
         compact_geojson(path)
         print(f"  wrote {name}.geojson ({path.stat().st_size / 1e6:.1f} MB, {len(gdf)} shapes)")
+    if rollup is not None:
+        write_outline(counties, out_dir)
+    write_tract_zips(tracts, out_dir)
+
+
+def write_tract_zips(tracts, out_dir, zcta_path=None):
+    """public/data/tract_zips.json: for each tract, the ZIP code areas (2020 ZCTAs) it falls in and the share of the
+    tract's land in each, {tract: [[zcta, share], ...]}. The map uses it to add tract numbers up by ZIP code. Shares
+    are by area (no block counts here), so they assume people are spread evenly inside a tract. Slivers under 1% are
+    dropped and the rest scaled back to 1."""
+    zcta_path = zcta_path or out_dir / "zcta.geojson"
+    if not zcta_path.exists():
+        print("  no zcta.geojson, skipped tract_zips.json")
+        return
+    crs = 5070  # equal-area, so the shares are true shares of land
+    t = tracts[["GEOID", "geometry"]].to_crs(crs)
+    z = gpd.read_file(zcta_path)[["ZCTA5", "geometry"]].to_crs(crs)
+    t["t_area"] = t.area
+    pieces = gpd.overlay(t, z, how="intersection", keep_geom_type=True)
+    pieces["share"] = pieces.area / pieces["t_area"]
+    pieces = pieces[pieces.share >= 0.01]
+    pieces["share"] = pieces.share / pieces.groupby("GEOID").share.transform("sum")
+    out = {g: [[r.ZCTA5, round(float(r.share), 3)] for r in grp.sort_values("share", ascending=False).itertuples()] for g, grp in pieces.groupby("GEOID")}
+    path = out_dir / "tract_zips.json"
+    path.write_text(json.dumps(out, separators=(",", ":")))
+    print(f"  wrote tract_zips.json ({len(out)} tracts, {path.stat().st_size / 1e3:.0f} KB)")
+
+
+def write_outline(counties, out_dir):
+    """public/data/pa_outline.geojson: the state outline, for the map's "Pennsylvania only" switch (it greys out
+    everything around it). The counties merged into one shape, closed small gaps, simplified."""
+    state = counties.to_crs(3857).geometry.buffer(50).union_all().buffer(-50).simplify(150)
+    gdf = gpd.GeoDataFrame(geometry=[state], crs=3857).to_crs(4326)
+    path = out_dir / "pa_outline.geojson"
+    if path.exists():
+        path.unlink()
+    gdf.to_file(path, driver="GeoJSON", COORDINATE_PRECISION=5)
+    print(f"  wrote pa_outline.geojson ({path.stat().st_size / 1e3:.0f} KB)")
 
 
 def copy_app_data(src, out_dir):

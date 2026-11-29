@@ -3,24 +3,26 @@
 // homeowner. Pure: the panel (LayerHere.tsx) gathers the numbers from the loaded data, this file only words them.
 // Every number comes from the data passed in. No rule is decided here: Where to Build words come from the place's own
 // status, and a bill is always marked as not law.
-import { AREA_STEPS, FORECAST_LABEL, GROUP_COLORS, METRICS, MOE_GREY, NO_DATA, WINDOW_LABEL, WINDOW_VAR_LABEL, windowLegend, WINDOW_STEPS, YEAR_STEPS, type Forecast, type MetricId, type Window, type WindowVar, type YearVar } from './metrics';
+import { AREA_STEPS, AREA_WINDOW_STEPS, ROOM_SHARE_STEPS, FORECAST_LABEL, GROUP_COLORS, METRICS, MOE_GREY, NO_DATA, WINDOW_LABEL, WINDOW_VAR_LABEL, windowLegend, WINDOW_STEPS, YEAR_STEPS, type Forecast, type MetricId, type Window, type WindowVar, type YearVar } from './metrics';
 import { STATUS_COLOR, STATUS_NAME, shareText, type ShownStatus } from './places';
 
 /** The map layers of Explore: every tract metric, and ADUs by 2031 (towns or counties). */
 export type LayerId = MetricId | 'forecast';
-export type AreaKind = 'tract' | 'town' | 'county';
+export type AreaKind = 'tract' | 'town' | 'county' | 'zip';
+/** The area in words: "tract", "town", "county", "ZIP code". */
+export const noun = (k: AreaKind | undefined) => (k === 'zip' ? 'ZIP code' : (k ?? 'tract'));
 
 export type GrowthId = 'jobs_after' | 'jobs_shift' | 'pop_after' | 'units_after' | 'rent_after';
 
 export type Facts =
-  | { layer: 'legal'; status: ShownStatus; title: string; peopleShare: number | null; bill: boolean }
-  | { layer: 'group'; group: string | null; count: number; total: number }
-  | { layer: 'pays'; pays: 'yes' | 'maybe' | 'no' | null; gap: number | null; yesShare: number | null }
-  | { layer: 'room'; mid: number | null; lots: number | null; measured: boolean; outside: boolean; all: number[] }
-  | { layer: 'window'; v: WindowVar; w: Window; value: number | null; all: number[] }
+  | { layer: 'legal'; status: ShownStatus; title: string; peopleShare: number | null; bill: boolean; county?: boolean }
+  | { layer: 'group'; group: string | null; count: number; total: number; kind?: AreaKind }
+  | { layer: 'pays'; pays: 'yes' | 'maybe' | 'no' | null; gap: number | null; yesShare: number | null; kind?: AreaKind }
+  | { layer: 'room'; mid: number | null; lots: number | null; measured: boolean; outside: boolean; all: number[]; kind?: AreaKind }
+  | { layer: 'window'; v: WindowVar; w: Window; value: number | null; all: number[]; kind?: AreaKind }
   | { layer: 'yearly'; v: YearVar; year: number; value: number | null; all: number[] }
   | { layer: 'forecast'; kind: 'town' | 'county'; perK: number | null; adus: number | null; scenario: Forecast; all: number[] }
-  | { layer: GrowthId; value: number | null; moe: boolean; all: number[] };
+  | { layer: GrowthId; value: number | null; moe: boolean; all: number[]; kind?: AreaKind };
 
 export interface Reading {
   /** The big value: "+2.1% a year", "Allowed with limits". */
@@ -64,7 +66,7 @@ export function rankOf(values: number[], v: number): { below: number; above: num
   return { below, above, n };
 }
 
-const PLURAL: Record<AreaKind, string> = { tract: 'tracts', town: 'towns', county: 'counties' };
+const PLURAL: Record<AreaKind, string> = { tract: 'tracts', town: 'towns', county: 'counties', zip: 'ZIP codes' };
 
 /** "Higher than 72% of Pennsylvania tracts." or "Lower than 64% of Pennsylvania towns." null with too few values. */
 export function rankLine(values: number[], v: number, kind: AreaKind): string | null {
@@ -112,8 +114,8 @@ const GROWTH: Record<GrowthId, { unit: string; text: (v: number) => string }> = 
 function growthTakeaway(layer: GrowthId, b: 'high' | 'mid' | 'low', v: number): string {
   switch (layer) {
     case 'rent_after':
-      if (b === 'high') return 'Rent here is rising faster than in most of the state, so a backyard unit would likely rent well.';
-      if (b === 'mid') return "Rent here is rising at about the state's pace, so a unit would likely rent near today's local rents.";
+      if (b === 'high') return 'Rent here rose faster than in most of the state. Whether a unit pays depends on the rent level. See Pays Off.';
+      if (b === 'mid') return "Rent here rose at about the state's pace. Whether a unit pays depends on the rent level. See Pays Off.";
       return v < 0
         ? 'Rent here has fallen after inflation, so check local rents before counting on a unit to pay for itself.'
         : 'Rent here is rising slower than in most of the state, so check local rents before counting on a unit to pay for itself.';
@@ -136,7 +138,7 @@ function growthTakeaway(layer: GrowthId, b: 'high' | 'mid' | 'low', v: number): 
 }
 
 const LEGAL_TAKEAWAY: Record<ShownStatus, string> = {
-  by_right: 'The zoning code here allows a backyard unit with a permit and no hearing, so the main steps are the zoning and building permits.',
+  by_right: 'The zoning code allows an ADU here with permits and no hearing. Check which kinds: some towns allow only a unit in or on the house.',
   limited: 'A backyard unit is possible here with limits or a hearing, so read the town rule before you plan.',
   not_addressed: 'The zoning code here does not mention ADUs, so ask the zoning office before you plan one. It may need a variance.',
   prohibited: 'The zoning code here bars an ADU today, so building one would need a variance or a change in the rules.',
@@ -151,7 +153,7 @@ const NO_FIGURE = (kind: AreaKind, unit: string, estimate = false): Reading => (
   value: 'No data',
   unit,
   color: NO_DATA,
-  insight: [`There is no figure for this ${kind === 'county' ? 'county' : kind === 'town' ? 'town' : 'tract'} on this layer.`],
+  insight: [`There is no figure for this ${noun(kind)} on this layer.`],
   takeaway: 'Look at the other layers, or test a lot here for an answer on one lot.',
   estimate,
   notLaw: false,
@@ -164,7 +166,7 @@ export function readLayer(f: Facts): Reading {
       const people = f.peopleShare != null ? `${shareText(f.peopleShare)} of Pennsylvanians live where the answer is ${STATUS_NAME[f.status].toLowerCase()}.` : null;
       return {
         value: f.title,
-        unit: f.bill ? 'Under the state bill HB 2186' : "Where to build, under today's rules",
+        unit: f.county ? `The rule most people in this county live under${f.bill ? ', under HB 2186' : ''}. Each town sets its own.` : f.bill ? 'Under a statewide rule like HB 2186 (not law)' : "The town's ADU rule today",
         color: STATUS_COLOR[f.status],
         insight: people ? [people] : [],
         takeaway: f.bill
@@ -177,30 +179,24 @@ export function readLayer(f: Facts): Reading {
       };
     }
     case 'group': {
-      if (!f.group) return NO_FIGURE('tract', 'Trend group');
+      if (!f.group) return NO_FIGURE(f.kind ?? 'tract', 'Trend group');
       const color = GROUP_COLORS.find(([g]) => g === f.group)?.[1] ?? NO_DATA;
       const share = f.total ? Math.round((100 * f.count) / f.total) : null;
       const kind = f.group.split(':')[0].trim().toLowerCase();
-      const takeaway =
-        kind === 'growing'
-          ? 'This tract is growing, so demand for a backyard unit is likely to hold up.'
-          : kind === 'shrinking'
-            ? 'This tract is shrinking, so a backyard unit may take longer to rent.'
-            : kind === 'steady'
-              ? 'This tract is steady, so expect demand for a unit close to what it is today.'
-              : 'There is not enough data to group this tract, so check the Rent and Jobs layers.';
+      // The groups overlap a lot (silhouette 0.14), so the takeaway describes, it does not predict.
+      const takeaway = kind === 'not enough data' || !['growing', 'shrinking', 'steady'].includes(kind) ? `There is not enough data to group this ${noun(f.kind)}. Look at Rent and Jobs.` : 'Places in this group changed in similar ways. The groups overlap a lot, so use this as a rough guide.';
       return {
         value: f.group,
         unit: 'Trend group, tracts grouped by how they changed',
         color,
-        insight: share != null ? [`${count(f.count)} of ${count(f.total)} Pennsylvania tracts (${share}%) are in this group.`] : [],
+        insight: share != null ? [`${count(f.count)} of ${count(f.total)} Pennsylvania ${PLURAL[f.kind ?? 'tract']} (${share}%) are in this group.`] : [],
         takeaway,
         estimate: false,
         notLaw: false,
       };
     }
     case 'pays': {
-      if (!f.pays || f.gap === null) return NO_FIGURE('tract', 'Does a backyard unit pay off, at your settings', true);
+      if (!f.pays || f.gap === null) return NO_FIGURE(f.kind ?? 'tract', 'Does a backyard unit pay off, at your settings', true);
       const lines = [`Rent less upkeep is ${usd(Math.abs(f.gap))} a month ${f.gap >= 0 ? 'above' : 'below'} the build cost.`];
       if (f.yesShare != null) lines.push(`Pays off in ${Math.round(f.yesShare * 100)}% of Pennsylvania tracts at these settings.`);
       return {
@@ -219,15 +215,16 @@ export function readLayer(f: Facts): Reading {
       };
     }
     case 'room': {
-      if (f.mid === null || !f.lots) return NO_FIGURE('tract', 'Lots with room for a 600 sq ft unit', true);
+      if (f.mid === null || !f.lots) return NO_FIGURE(f.kind ?? 'tract', 'Lots with room for a 600 sq ft unit', true);
       const share = f.mid / f.lots;
-      const rank = rankLine(f.all, f.mid, 'tract');
+      const area = (f.kind ?? 'tract') !== 'tract';
+      const rank = rankLine(f.all, area ? share * 100 : f.mid, f.kind ?? 'tract');
       return {
-        value: `${f.measured ? '' : 'About '}${count(f.mid)} lots`,
-        unit: 'Lots with room for a 600 sq ft unit',
-        color: stepColor(METRICS.room.steps, f.mid),
+        value: area ? `${Math.round(share * 100)}% of lots` : `${f.measured ? '' : 'About '}${count(f.mid)} lots`,
+        unit: 'Lots with room for a 600 sq ft unit, under HB 2186 setbacks',
+        color: area ? stepColor(ROOM_SHARE_STEPS, share * 100) : stepColor(METRICS.room.steps, f.mid),
         hatch: f.outside,
-        insight: [`${Math.round(share * 100)}% of the ${count(f.lots)} home lots here.`, ...(rank ? [rank] : [])],
+        insight: area ? [`About ${count(f.mid)} of ${count(f.lots)} home lots.`, ...(rank ? [rank] : [])] : [`${Math.round(share * 100)}% of the ${count(f.lots)} home lots here.`, ...(rank ? [rank] : [])],
         takeaway:
           share >= 0.5
             ? 'Most lots here likely have room for a 600 sq ft cottage, so yours may well fit. Check your own lot.'
@@ -240,12 +237,14 @@ export function readLayer(f: Facts): Reading {
     }
     case 'window': {
       const what = `${WINDOW_VAR_LABEL[f.v]}, ACS ${WINDOW_LABEL[f.w]}${f.v === 'rent' ? ', 2024 dollars' : ''}`;
-      if (f.value === null) return NO_FIGURE('tract', what);
-      const l = windowLegend(f.v);
-      const steps = [[-Infinity, l.colors[0]], ...WINDOW_STEPS[f.v].map((b, i) => [b, l.colors[i + 1]])] as [number, string][];
+      if (f.value === null) return NO_FIGURE(f.kind ?? 'tract', what);
+      const lv = f.kind ?? 'tract';
+      const l = windowLegend(f.v, lv);
+      const breaks = lv === 'tract' ? WINDOW_STEPS[f.v] : AREA_WINDOW_STEPS[lv][f.v];
+      const steps = [[-Infinity, l.colors[0]], ...breaks.map((b, i) => [b, l.colors[i + 1]])] as [number, string][];
       const med = median(f.all);
       const b = band(f.all, f.value) ?? 'mid';
-      const rank = rankLine(f.all, f.value, 'tract');
+      const rank = rankLine(f.all, f.value, f.kind ?? 'tract');
       const show = (v: number) => (f.v === 'rent' ? `${usd(v)} a month` : f.v === 'pop' ? `${count(v)} people` : `${count(v)} homes`);
       const takeaway =
         f.v === 'rent'
@@ -254,16 +253,12 @@ export function readLayer(f: Facts): Reading {
             : b === 'low'
               ? 'Rent here is lower than in most of the state, so a unit may take longer to pay off.'
               : "Rent here is near the middle for the state, so a unit's payoff depends mostly on its build cost."
-          : b === 'high'
-            ? `This tract has more ${f.v === 'pop' ? 'people' : 'homes'} than most, so there are more possible renters nearby.`
-            : b === 'low'
-              ? `This tract has fewer ${f.v === 'pop' ? 'people' : 'homes'} than most, so a unit may draw fewer renters nearby.`
-              : `This tract is about average in ${f.v === 'pop' ? 'people' : 'homes'}, so look at the Rent layer for what a unit could earn.`;
+          : `This shows how big the ${noun(f.kind)} is, not demand. Look at Rent or Pays Off for what a unit could earn.`;
       return {
         value: show(f.value),
         unit: what,
         color: stepColor(steps, f.value),
-        insight: [...(rank ? [rank] : []), ...(med != null ? [`The median Pennsylvania tract: ${show(med)}.`] : [])],
+        insight: [...(rank ? [rank] : []), ...(med != null ? [`The median Pennsylvania ${noun(f.kind)}: ${show(med)}.`] : [])],
         takeaway,
         estimate: false,
         notLaw: false,
@@ -312,7 +307,7 @@ export function readLayer(f: Facts): Reading {
         insight: [...(f.adus != null ? [`About ${f.adus.toLocaleString('en-US', { maximumFractionDigits: f.adus < 10 ? 1 : 0 })} new ADUs here by 2031.`] : []), ...(rank ? [rank] : [])],
         takeaway:
           (b === 'high'
-            ? `More backyard units are expected here than in most of the state under ${bill ? 'the bill' : "today's rules"}, so a unit here would not be unusual.`
+            ? `More than in most places under ${bill ? 'a rule like the bill' : "today's rules"}, but still about ${f.perK.toFixed(1)} per 1,000 people.`
             : b === 'low'
               ? `Few backyard units are expected here under ${bill ? 'the bill' : "today's rules"}, so ask the town early about the steps.`
               : `Some backyard units are expected here under ${bill ? 'the bill' : "today's rules"}, about as many as in a typical ${f.kind}.`) + tail,
@@ -322,17 +317,17 @@ export function readLayer(f: Facts): Reading {
     }
     default: {
       const g = GROWTH[f.layer];
-      if (f.value === null) return NO_FIGURE('tract', g.unit);
+      if (f.value === null) return NO_FIGURE(f.kind ?? 'tract', g.unit);
       const m = METRICS[f.layer];
       const med = median(f.all);
-      const rank = rankLine(f.all, f.value, 'tract');
+      const rank = rankLine(f.all, f.value, f.kind ?? 'tract');
       const b = band(f.all, f.value) ?? 'mid';
       return {
         value: g.text(f.value),
         unit: g.unit,
         color: f.moe ? MOE_GREY : stepColor(m.steps, f.value),
         hatch: f.moe,
-        insight: [...(rank ? [rank] : []), ...(med != null ? [`The median Pennsylvania tract: ${g.text(med)}.`] : [])],
+        insight: [...(rank ? [rank] : []), ...(med != null ? [`The median Pennsylvania ${noun(f.kind)}: ${g.text(med)}.`] : [])],
         takeaway: f.moe ? 'This change is inside the margin of error, so treat it as no clear change when you plan a unit.' : growthTakeaway(f.layer, b, f.value),
         estimate: false,
         notLaw: false,
