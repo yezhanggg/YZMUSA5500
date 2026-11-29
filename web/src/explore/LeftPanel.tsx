@@ -24,9 +24,10 @@ export default function LeftPanel({ style, drawer, onClose, column }: { style?: 
       style={style}
       aria-label="Map controls"
     >
-      {/* The header: Home on the left, hide (or close) on the right. */}
+      {/* The header: Home on the left, hide (or close) on the right. In the drawer (tablet, phone) Home already floats
+          just above it, so the header names the drawer instead. */}
       <div className="flex shrink-0 items-center justify-between gap-2 px-3 pb-2 pt-3">
-        <HomeButton />
+        {drawer ? <h2 className="px-1 font-display text-body font-bold text-slate-900">Map controls</h2> : <HomeButton />}
         {onClose && (drawer ? <IconButton label="Close controls" onClick={onClose}><X className="h-4 w-4" /></IconButton> : <IconButton label="Hide the controls" onClick={onClose}><PanelLeftClose className="h-4 w-4" /></IconButton>)}
       </div>
       {status === 'error' || areas === 'error' ? <p className="px-4 pb-2 text-small text-rose-700">The map data did not load. Refresh the page to try again.</p> : null}

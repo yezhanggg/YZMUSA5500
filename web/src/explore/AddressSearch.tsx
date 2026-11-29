@@ -25,9 +25,12 @@ async function find(text: string, signal: AbortSignal): Promise<Hit[]> {
   const r = await fetch(url, { signal });
   if (!r.ok) throw new Error(String(r.status));
   const j = (await r.json()) as { features: PhotonFeature[] };
+  // Photon can return the same address more than once (a building and its entrances): keep the first of each label.
+  const seen = new Set<string>();
   return j.features
     .filter((f) => !f.properties.state || f.properties.state === 'Pennsylvania')
-    .map((f) => ({ label: labelOf(f.properties), pt: f.geometry.coordinates }));
+    .map((f) => ({ label: labelOf(f.properties), pt: f.geometry.coordinates }))
+    .filter((h) => !seen.has(h.label) && !!seen.add(h.label));
 }
 
 export default function AddressSearch() {

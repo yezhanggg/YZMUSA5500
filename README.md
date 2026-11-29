@@ -5,7 +5,7 @@ Ye Zhang. MUSA 5500 Geospatial Data Science in Python, Fall 2026.
 **Website (GitHub Pages):** https://yezhanggg.github.io/YZMUSA5500/
 **Mirror (Vercel):** https://musa5500.vercel.app/
 
-The site has four pages. **Home** asks the question and has two buttons: **Slides** (the House Bill and the method, 9 slides on a turning ring) and **Tool** (the interactive map). Below them, a trip across Pennsylvania plays when you scroll to it: a dot map of the tract payoff test, with a path drawn town by town from Erie to Philadelphia and what HB 2186 would add at each stop (data from `web/build_route.py`). **Code** shows the notebooks and the Python modules in an editor view, with a link to each notebook's outputs (files from `web/build_code.py`).
+The site has four pages. **Home** asks the question and has two buttons: **Slides** (the House Bill and the method, 9 slides on a turning ring) and **Tool** (the interactive map). Between them is an interactive map of every tract by the payoff test: pick a build cost and the tracts recolor, point at one for its rent, click a county for its numbers (data from `web/build_home_map.py`). **Code** shows the analysis notebook the way the course lab pages show one: prose, each code cell with its outputs right below it (tables, figures, Altair charts, folium maps) and an "On this page" list of its parts. Quarto renders it (`web/render_notebooks.py`). The maps and charts load only when they scroll into view.
 
 ## What this project is
 
@@ -47,7 +47,7 @@ Methods: tract crosswalks and margin-of-error checks, clustering (K-means, Gauss
 
 ```
 get_data.py     downloads every source
-notebooks/      01 trends, 02 groups, 03 land and access, 04 payoff and forecast
+notebooks/      adu_analysis.ipynb (the whole analysis), built from the four parts 01 to 04
 pipeline/       tested Python modules behind each notebook step
 shared/         assumptions.json (every cost and rate) and the town rule files
 tests/          pytest
@@ -63,14 +63,16 @@ export ADU_DATA_DIR=/path/to/data      # default ~/musa-drive
 ln -s "$ADU_DATA_DIR/data" data
 python shared/get_boundaries.py
 python get_data.py                     # needs CENSUS_API_KEY in .env
-# then run notebooks/01 to 04 in order
+# then run notebooks/adu_analysis.ipynb top to bottom
 python -m pytest tests -q
 ```
 
 Website:
 
 ```bash
-python web/build_data.py && python web/build_route.py && python web/build_code.py
+python web/build_data.py && python web/build_results.py && python web/build_home_map.py && python web/build_slide_map.py
+python web/build_notebook.py             # after changing a part notebook
+python web/render_notebooks.py           # after the notebook changes (needs Quarto 1.8)
 cd web && npm install && npm run dev   # Node 22+
 ```
 

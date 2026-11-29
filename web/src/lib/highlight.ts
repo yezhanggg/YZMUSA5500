@@ -66,5 +66,3 @@ function markCells(lines: Piece[][]): Piece[][] {
   return lines;
 }
 
-/** Plain text files: one plain piece per line. */
-export const plainLines = (src: string): Piece[][] => src.split('\n').map((t) => (t ? [{ k: 'plain' as Kind, t }] : []));

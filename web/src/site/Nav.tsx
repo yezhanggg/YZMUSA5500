@@ -1,8 +1,6 @@
-// The site menu: one slim bar across the top of every page but the map and the slides. The mark and name on the left,
-// four links on the right (a Menu button on narrow screens). The map page has only a Home button (explore/HomeButton).
-import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
-import { Menu, X } from 'lucide-react';
+// The site menu on every page but the map and the slides: the four pages in one rounded bar, standing on the left on
+// wide screens and at the top right on smaller ones. The map page has only a Home button (explore/HomeButton).
+import { motion } from 'motion/react';
 import { cx } from '../lib/cx';
 import { SPRING_TAB } from '../components/primitives';
 import { href, useRoute, type Page } from './route';
@@ -25,64 +23,32 @@ export function Mark({ className }: { className?: string }) {
   );
 }
 
-/** Closes on Escape and on a press outside `ref`. */
-function useDismiss(open: boolean, close: () => void) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && close();
-    const out = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && close();
-    window.addEventListener('keydown', esc);
-    window.addEventListener('pointerdown', out);
-    return () => {
-      window.removeEventListener('keydown', esc);
-      window.removeEventListener('pointerdown', out);
-    };
-  }, [open, close]);
-  return ref;
-}
+/** Room the left bar takes on wide screens. Pages pad their left side by this much. */
+export const RAIL = 'lg:pl-[136px]';
 
-/** The bar across the top. */
+/** The menu: the four pages in one rounded bar, nothing else. On wide screens it stands on the left, top to bottom.
+ *  On smaller screens it sits at the top right. */
 export function SiteHeader() {
   const { page } = useRoute();
-  const [open, setOpen] = useState(false);
-  const ref = useDismiss(open, () => setOpen(false));
-  useEffect(() => setOpen(false), [page]);
   return (
-    <header className="sticky top-0 z-40 px-3 pt-3 sm:px-5">
-      <motion.div initial={{ y: -16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={SPRING_TAB} className="glass mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 rounded-full pl-2.5 pr-1.5">
-        <a href={href('home')} className="flex items-center gap-2.5 rounded-full pr-2 focus-visible:outline-2 focus-visible:outline-violet-500">
-          <Mark className="h-8 w-8 shrink-0" />
-          <span className="font-display text-[17px] font-semibold tracking-tight text-slate-900">ADUs in Pennsylvania</span>
-        </a>
-        <nav aria-label="Pages" className="hidden items-center gap-1 sm:flex">
-          {NAV.map((n) => {
-            const on = n.page === page;
-            return (
-              <a key={n.page} href={href(n.page)} aria-current={on ? 'page' : undefined} className={cx('relative rounded-full px-4 py-2 text-small font-semibold transition-colors', on ? 'text-slate-900' : 'text-slate-500 hover:text-slate-900')}>
-                {on && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full bg-white shadow-[0_1px_2px_rgb(15_23_42/0.06),0_6px_16px_-8px_rgb(20_60_60/0.35)] ring-1 ring-black/[0.04]" transition={SPRING_TAB} />}
-                <span className="relative">{n.label}</span>
-              </a>
-            );
-          })}
-        </nav>
-        <div ref={ref} className="relative sm:hidden">
-          <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="menu" aria-label="Pages" className="tap grid h-11 w-11 place-items-center rounded-full bg-white/70 text-slate-700 ring-1 ring-white/80">
-            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
-          <AnimatePresence>
-            {open && (
-              <motion.div role="menu" aria-label="Pages" initial={{ opacity: 0, y: -6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, scale: 0.98, transition: { duration: 0.12 } }} transition={SPRING_TAB} style={{ transformOrigin: 'top right' }} className="glass absolute right-0 top-full z-50 mt-2 w-48 rounded-2xl p-1.5">
-                {NAV.map((n) => (
-                  <a key={n.page} role="menuitem" href={href(n.page)} onClick={() => setOpen(false)} aria-current={n.page === page ? 'page' : undefined} className={cx('tap block rounded-xl px-3 py-2.5 text-small font-semibold', n.page === page ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-700 hover:bg-white/60')}>
-                    {n.label}
-                  </a>
-                ))}
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-      </motion.div>
+    <header className="sticky top-0 z-40 flex justify-end px-3 pt-3 sm:px-5 lg:fixed lg:left-4 lg:top-4 lg:block lg:p-0">
+      <motion.nav
+        aria-label="Pages"
+        initial={{ opacity: 0, y: -12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={SPRING_TAB}
+        className="glass flex items-center gap-0.5 rounded-full p-1.5 lg:w-[104px] lg:flex-col lg:items-stretch lg:gap-1 lg:rounded-[26px] lg:p-2"
+      >
+        {NAV.map((n) => {
+          const on = n.page === page;
+          return (
+            <a key={n.page} href={href(n.page)} aria-current={on ? 'page' : undefined} className={cx('relative rounded-full px-3.5 py-2 text-small font-semibold transition-colors sm:px-4 lg:py-2.5 lg:text-center', on ? 'text-slate-900' : 'text-slate-500 hover:text-slate-900')}>
+              {on && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full bg-white shadow-[0_1px_2px_rgb(15_23_42/0.06),0_6px_16px_-8px_rgb(20_60_60/0.35)] ring-1 ring-black/[0.04]" transition={SPRING_TAB} />}
+              <span className="relative">{n.label}</span>
+            </a>
+          );
+        })}
+      </motion.nav>
     </header>
   );
 }

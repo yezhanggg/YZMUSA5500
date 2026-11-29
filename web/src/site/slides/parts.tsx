@@ -1,82 +1,75 @@
-// Small pieces the slides share, styled for the dark mesh cards. Sizes are in design pixels: every slide is laid out on
-// a fixed canvas (1200 x 720, or 720 x 1100 on phones) that the ring scales to fit the card.
+// Small pieces the slides share. Every slide is laid out on a fixed canvas (1200 x 720, or 600 x 1040 on phones) that
+// the ring scales to fit the card. One flat dark background, one font (DM Sans), flat colors.
 import { useEffect, type ReactNode } from 'react';
 import { animate, motion, useMotionValue, useTransform } from 'motion/react';
-import { MousePointerClick } from 'lucide-react';
 import { cx } from '../../lib/cx';
 
-export const TEAL = '#143c3c';
-export const GOLD = '#c9b458';
-export const GOLD_LIGHT = '#e8dca6';
-export const MINT = '#6be3c2';
-export const SPRING = { type: 'spring', stiffness: 220, damping: 24 } as const;
+/** The slide background. */
+export const BG = '#0f2b2a';
+/** Flat chart colors on the dark background. */
+export const MINT = '#5fd3b3';
+export const GOLD = '#e3c25b';
+export const BLUE = '#8fb8f0';
+export const ROSE = '#f2a58e';
+export const SPRING = { type: 'spring', stiffness: 220, damping: 26 } as const;
+/** A soft entrance: a short fade and a small rise. */
+export const ENTER = { duration: 0.35, ease: [0.22, 1, 0.36, 1] } as const;
 
-/** The small label at the top of a slide. */
-export function Kicker({ children, className }: { children: ReactNode; className?: string }) {
-  return <p className={cx('inline-flex w-fit items-center rounded-full bg-white/10 px-4 py-1.5 text-[17px] font-semibold uppercase tracking-[0.2em] text-white/80 ring-1 ring-white/20 backdrop-blur-sm [.portrait_&]:text-[20px]', className)}>{children}</p>;
-}
-
-/** The slide's heading: big, serif, white. */
-export function Big({ children, className }: { children: ReactNode; className?: string }) {
-  return <h2 className={cx('font-display font-semibold leading-[1.02] tracking-tight text-white', className ?? 'mt-6 text-[84px]')}>{children}</h2>;
-}
-
-/** One plain line under a heading. */
-export function Line({ children, className }: { children: ReactNode; className?: string }) {
-  return <p className={cx('text-[28px] leading-snug text-white/75', className)}>{children}</p>;
-}
-
-/** "Tap a step for the detail." */
-export function Hint({ children, className }: { children: ReactNode; className?: string }) {
+/**
+ * The slide template: a small label, the title and an optional subtitle at the top left, the content below, and a
+ * footer with a thin rule, a short note on the left and the slide number on the right.
+ */
+export function Frame({ n, total, label, title, sub, note, children }: { n: number; total: number; label?: string; title: ReactNode; sub?: ReactNode; note?: ReactNode; children: ReactNode }) {
   return (
-    <p className={cx('inline-flex items-center gap-2 text-[18px] font-medium text-white/55 [.portrait_&]:text-[22px]', className)}>
-      <MousePointerClick className="h-5 w-5" aria-hidden /> {children}
-    </p>
+    <div className="flex h-full flex-col">
+      <motion.header initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={ENTER}>
+        {label && <p className="text-[15px] font-semibold uppercase tracking-[0.14em] text-[#8fd1c0] [.portrait_&]:text-[17px]">{label}</p>}
+        <h2 className="mt-2 text-[54px] font-semibold leading-[1.08] tracking-[-0.02em] text-white [.portrait_&]:text-[48px]">{title}</h2>
+        {sub && <p className="mt-3 text-[22px] leading-snug text-white/70 [.portrait_&]:text-[23px]">{sub}</p>}
+      </motion.header>
+      <motion.div className="relative mt-8 min-h-0 flex-1" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ ...ENTER, delay: 0.08 }}>
+        {children}
+      </motion.div>
+      <footer className="mt-6 flex items-end justify-between gap-6 border-t border-white/15 pt-4 text-[15px] leading-snug text-white/50 [.portrait_&]:text-[17px]">
+        <span>{note}</span>
+        <span className="shrink-0 tnum">
+          {n} / {total}
+        </span>
+      </footer>
+    </div>
   );
 }
 
-/** A big numeral with a soft gradient fill, like the warp cards. */
-export function Numeral({ children, from = '#ffffff', to = '#c9e2d6', className }: { children: ReactNode; from?: string; to?: string; className?: string }) {
-  return (
-    <span className={cx('inline-block bg-clip-text font-sans font-normal leading-none tracking-[-0.05em] text-transparent tnum', className)} style={{ backgroundImage: `linear-gradient(100deg, ${from} 20%, ${to} 90%)` }}>
-      {children}
-    </span>
-  );
-}
-
-/** A number that counts up to its value. */
-export function Count({ to, decimals = 0, prefix = '', suffix = '', duration = 1 }: { to: number; decimals?: number; prefix?: string; suffix?: string; duration?: number }) {
-  const v = useMotionValue(0);
+/** A plain number that counts up to its value, quickly. */
+export function Count({ to, decimals = 0, prefix = '', suffix = '', duration = 0.6 }: { to: number; decimals?: number; prefix?: string; suffix?: string; duration?: number }) {
+  const v = useMotionValue(to);
   const text = useTransform(v, (x) => `${prefix}${x.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}${suffix}`);
   useEffect(() => {
     const c = animate(v, to, { duration, ease: [0.22, 1, 0.36, 1] });
     return () => c.stop();
   }, [to, v, duration]);
-  return <motion.span>{text}</motion.span>;
+  return <motion.span className="tnum">{text}</motion.span>;
 }
 
-/** Dark glass: the boxes on a card. */
-export const GLASS = 'rounded-[30px] bg-white/[0.07] ring-1 ring-white/15 shadow-[inset_0_1px_0_rgb(255_255_255/0.12),0_24px_60px_-30px_rgb(0_0_0/0.6)] backdrop-blur-md';
-
-/** Pills: pick one. */
+/** Pick one: flat segmented buttons. */
 export function Pills<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-full bg-black/20 p-1.5 ring-1 ring-white/15">
-      {options.map((o) => (
-        <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)} className={cx('relative rounded-full px-7 py-3 text-[24px] font-semibold transition-colors', value === o.value ? 'text-[#1f1a08]' : 'text-white/70 hover:text-white')}>
-          {value === o.value && <motion.span layoutId={`pill-${label}`} className="absolute inset-0 rounded-full bg-[#f1e3a4] shadow-[0_10px_24px_-10px_rgb(0_0_0/0.6)]" transition={SPRING} />}
-          <span className="relative">{o.label}</span>
+    <div role="radiogroup" aria-label={label} className="inline-flex overflow-hidden rounded-lg border border-white/25">
+      {options.map((o, i) => (
+        <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)} className={cx('px-6 py-2.5 text-[21px] font-semibold transition-colors [.portrait_&]:text-[22px]', i > 0 && 'border-l border-white/25', value === o.value ? 'bg-white text-[#0f2b2a]' : 'text-white/75 hover:bg-white/10 hover:text-white')}>
+          {o.label}
         </button>
       ))}
     </div>
   );
 }
 
-/** Reveal on arrival: rises from a soft blur. */
-export function Rise({ children, delay = 0, className }: { children: ReactNode; delay?: number; className?: string }) {
+/** A color key: a small square and its label. */
+export function Key({ color, children }: { color: string; children: ReactNode }) {
   return (
-    <motion.div className={className} initial={{ opacity: 0, y: 26, filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ ...SPRING, delay }}>
+    <span className="inline-flex items-center gap-2">
+      <i className="h-3.5 w-3.5 shrink-0 rounded-[3px]" style={{ background: color }} />
       {children}
-    </motion.div>
+    </span>
   );
 }

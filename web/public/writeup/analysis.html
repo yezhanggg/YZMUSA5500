@@ -300,11 +300,13 @@ Interactive. The new developed pixels, reprojected to web map coordinates and la
 </section>
 <section id="street-network" class="level2">
 <h2 class="anchored" data-anchor-id="street-network">4. Street network</h2>
-<p><em>Notebook 03.</em> OSMnx builds the Philadelphia street network. Each tract counts the jobs (LODES 2024) it can reach within 30 minutes by car.</p>
+<p><em>Notebook 03.</em> OSMnx builds the street networks of Philadelphia, Pittsburgh and Harrisburg. Each tract counts the jobs (LODES 2024) it can reach within 30 minutes by car.</p>
 <ul>
 <li>The median Philadelphia tract reaches about 1.4 million jobs, 90% of the jobs in the network area.</li>
 <li>Center City and North Philadelphia reach the most. The far south and far northeast reach the least.</li>
-<li>Harrisburg and Pittsburgh were planned too. The public OpenStreetMap servers were busy or timed out on every try (last retry Nov 26, 2026), so job access covers Philadelphia only. It is not used in the model for that reason.</li>
+<li>The median Pittsburgh tract reaches about 718,000 jobs (75% of its area). The median Harrisburg tract reaches about 365,000 (77%).</li>
+<li>The public OpenStreetMap servers timed out on Nov 10 and Nov 26, 2026. A mirror answered on Nov 29, so Harrisburg and Pittsburgh were added then.</li>
+<li>Job access covers 924 of 3,445 tracts, so it is shown as context and not used in the model.</li>
 </ul>
 <iframe class="viz" src="viz/job_access_map.html" height="520" loading="lazy" title="Jobs within 30 minutes">
 </iframe>

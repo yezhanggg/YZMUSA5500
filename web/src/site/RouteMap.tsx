@@ -118,6 +118,8 @@ const RULE: Record<string, { label: string; tone: string; text: string }> = {
 };
 /** Where each town's label sits, so none of them cover each other or the path. */
 const SIDE: Record<string, 'right' | 'left' | 'top' | 'bottom'> = { Erie: 'right', Pittsburgh: 'right', 'State College': 'top', Harrisburg: 'bottom', Lancaster: 'bottom', Reading: 'left', Allentown: 'top', Philadelphia: 'bottom' };
+/** On a narrow map the Philadelphia label slides in from the edge, so Lancaster's number moves to its left. */
+const SIDE_COMPACT: Record<string, 'right' | 'left' | 'top' | 'bottom'> = { Lancaster: 'left' };
 
 // ------------------------------------------------------------------ the dot lattice (fixed, from route.json)
 
@@ -738,15 +740,24 @@ export default function RouteMap() {
               const strong = sel === i || (!complete && i === cursor);
               const named = !compact || strong || i === 0 || i === N - 1;
               const gain = s.bill - s.today;
-              const chip = gain >= 1 && reached && (!compact || strong);
+              let chip = gain >= 1 && reached && (!compact || strong);
               const x = s.x * W;
               const y = s.y * H;
               const g = 14;
               // keep every label inside the map: flip sides at the edges, slide top and bottom labels in
-              const est = (String(i + 1).length + (named ? s.name.length + 1 : 0)) * (compact ? 6.4 : 7.1) + (chip ? 38 : 0);
-              let side = SIDE[s.name] ?? 'right';
+              const text = (String(i + 1).length + (named ? s.name.length + 1 : 0)) * (compact ? 6.4 : 7.1);
+              let est = text + (chip ? 38 : 0);
+              let side = (compact && SIDE_COMPACT[s.name]) || SIDE[s.name] || 'right';
               if (side === 'right' && x + g + est > W - 4) side = 'left';
               else if (side === 'left' && x - g - est < 4) side = 'right';
+              // a side label that would run over another town's dot drops its +n chip (the table still has it)
+              if (chip && (side === 'left' || side === 'right')) {
+                const [a, b] = side === 'left' ? [x - g - est, x - g] : [x + g, x + g + est];
+                if (STOPS.some((o, k) => k !== i && Math.abs(o.y * H - y) < 14 && o.x * W > a - 12 && o.x * W < b + 12)) {
+                  chip = false;
+                  est = text;
+                }
+              }
               const cxl = clamp(x, est / 2 + 4, W - est / 2 - 4);
               const pos: CSSProperties = side === 'right' ? { left: x + g, top: y, transform: 'translateY(-50%)' } : side === 'left' ? { left: x - g, top: y, transform: 'translate(-100%, -50%)' } : side === 'top' ? { left: cxl, top: y - g, transform: 'translate(-50%, -100%)' } : { left: cxl, top: y + g, transform: 'translate(-50%, 0)' };
               return (
@@ -787,7 +798,7 @@ export default function RouteMap() {
       {/* The picked town */}
       <AnimatePresence initial={false}>
         {picked && sel !== null && (
-          <motion.div key="detail" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 32 }} className="overflow-hidden">
+          <motion.div key="detail" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 32 }} className="-mx-6 -mb-8 -mt-3 overflow-hidden px-6 pb-8 pt-3">
             <motion.div key={picked.id} initial={{ opacity: 0, y: 8, filter: 'blur(4px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 0.3 }} className="glass rounded-[26px] p-5 sm:p-6">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>

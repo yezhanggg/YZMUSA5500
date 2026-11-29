@@ -1,19 +1,18 @@
-// The slides: a short, visual deck on why (the House Bill) and how (the method), built as a warp ring after the
-// 21st.dev Louis Studios warp-carousel. Every slide is a dark mesh card on the ring. The card in front is the live
-// slide. Its neighbours wait at the left and right edges, folded back in 3D, showing their covers. Arrow keys, the
+// The slides: a short, visual deck on why (the House Bill) and how (the method), set on a ring. Every slide is a flat
+// dark card. The card in front is the live slide. Its neighbours wait at the left and right edges, folded back in 3D,
+// blank until they come to the front. Arrow keys, the
 // buttons, the dots, a drag or a swipe turn the ring. A click on a side card goes there. The slide number lives in the
 // hash (#/slides/3). The slides themselves are in slides/content.tsx.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { AnimatePresence, MotionConfig, animate, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from 'motion/react';
 import { ArrowLeft, ArrowRight, X } from 'lucide-react';
 import { cx } from '../lib/cx';
 import { href } from './route';
-import { Cover, SLIDES, type SlideDef } from './slides/content';
-import { meshUrl } from './slides/mesh';
+import { BG, SLIDES, type SlideDef } from './slides/content';
 
 /** Design canvases: slides are laid out at this size and scaled to the card. */
-const LAND = { w: 1200, h: 720, pad: [64, 72] as const };
-const PORT = { w: 600, h: 1040, pad: [56, 44] as const };
+const LAND = { w: 1200, h: 720, pad: [56, 72] as const };
+const PORT = { w: 600, h: 1040, pad: [52, 44] as const };
 /** The ring's spin. */
 const SPIN = { type: 'spring', stiffness: 95, damping: 19, mass: 1 } as const;
 /** Furthest a card folds back, in degrees. Under 90, so no card ever shows its back. */
@@ -56,8 +55,7 @@ function Card({ i, def, progress, active, W, H, portrait, onPick }: { i: number;
   const visibility = useTransform(q, (v) => (Math.abs(v) < 2.3 ? 'visible' : 'hidden'));
   const shade = useTransform(q, (v) => Math.min(0.42, Math.abs(v) * 0.42));
   const pointerEvents = useTransform(q, (v) => (Math.abs(v) < 1.5 ? 'auto' : 'none'));
-  const bg = useMemo(() => meshUrl(def.palette), [def.palette]);
-  const radius = Math.max(18, W * 0.034);
+  const radius = Math.max(8, W * 0.012);
   return (
     <motion.div
       className="absolute left-1/2 top-1/2"
@@ -66,9 +64,7 @@ function Card({ i, def, progress, active, W, H, portrait, onPick }: { i: number;
       aria-hidden={active ? undefined : true}
       data-ring-card={i + 1}
     >
-      <div className="relative h-full w-full overflow-hidden" style={{ borderRadius: radius, backgroundImage: `url(${bg})`, backgroundSize: '100% 100%', backgroundColor: def.palette.mid, boxShadow: '0 40px 80px -36px rgb(10 30 30 / 0.65), 0 18px 30px -18px rgb(10 30 30 / 0.35)' }}>
-        {/* A soft light on the top edge and a thin rim, so the card reads as glass. */}
-        <div aria-hidden className="pointer-events-none absolute inset-0" style={{ borderRadius: radius, background: 'radial-gradient(120% 60% at 20% -10%, rgb(255 255 255 / 0.16), transparent 55%)', boxShadow: 'inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 0 0 1px rgb(255 255 255 / 0.1)' }} />
+      <div className="relative h-full w-full overflow-hidden" style={{ borderRadius: radius, backgroundColor: BG, boxShadow: '0 30px 60px -30px rgb(10 30 30 / 0.55)' }}>
         <div className={cx('absolute left-0 top-0 text-white', portrait && 'portrait')} style={{ width: canvas.w, height: canvas.h, transform: `scale(${k})`, transformOrigin: '0 0' }}>
           <AnimatePresence initial={false}>
             <motion.section
@@ -78,11 +74,11 @@ function Card({ i, def, progress, active, W, H, portrait, onPick }: { i: number;
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.35 }}
+              transition={{ duration: 0.25 }}
               aria-label={active ? `Slide ${i + 1}: ${def.label}` : undefined}
               data-slide={active ? i + 1 : undefined}
             >
-              {active ? <def.Body portrait={portrait} /> : <Cover info={def.cover} n={i + 1} portrait={portrait} />}
+              {active ? <def.Body portrait={portrait} n={i + 1} total={N} /> : null}
             </motion.section>
           </AnimatePresence>
         </div>
@@ -90,19 +86,6 @@ function Card({ i, def, progress, active, W, H, portrait, onPick }: { i: number;
         <motion.div aria-hidden className="pointer-events-none absolute inset-0 bg-[#06141a]" style={{ opacity: shade, borderRadius: radius }} />
       </div>
     </motion.div>
-  );
-}
-
-/** The glow a card casts on the stage above and below the front slot. Brightest while the card is in front. */
-function Glow({ i, color, progress, W, H }: { i: number; color: string; progress: MotionValue<number>; W: number; H: number }) {
-  const opacity = useTransform(progress, (p) => Math.max(0, 1 - Math.abs(i - p) / 0.75));
-  const h = Math.max(40, H * 0.13);
-  const common: CSSProperties = { width: W * 0.78, height: h, marginLeft: -W * 0.39, background: `radial-gradient(50% 50% at 50% 50%, ${color}, transparent 72%)`, filter: 'blur(18px)' };
-  return (
-    <>
-      <motion.div aria-hidden className="pointer-events-none absolute left-1/2" style={{ ...common, top: `calc(50% - ${H / 2 + h * 0.55}px)`, opacity }} />
-      <motion.div aria-hidden className="pointer-events-none absolute left-1/2" style={{ ...common, top: `calc(50% + ${H / 2 - h * 0.45}px)`, opacity }} />
-    </>
   );
 }
 
@@ -155,6 +138,8 @@ export default function Slides({ sub }: { sub: string | null }) {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || noSwipe(e.target)) return;
+      // Space on a focused button or link presses it (a step, a pill, a bar), so it does not turn the ring.
+      if (e.key === ' ' && (e.target as HTMLElement | null)?.closest?.('button, a, [role="button"], [role="radio"]')) return;
       const { go: g, step: st } = goRef.current;
       if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) st(1);
       else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) st(-1);
@@ -220,9 +205,6 @@ export default function Slides({ sub }: { sub: string | null }) {
     go(j);
   };
 
-  // The chromatic flare at the stage edges, a little stronger mid-spin.
-  const flare = useTransform(progress, (p) => 0.18 + 0.5 * Math.min(1, Math.abs(p - Math.round(p)) * 2));
-
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative flex h-dvh flex-col overflow-hidden">
@@ -240,16 +222,12 @@ export default function Slides({ sub }: { sub: string | null }) {
 
         <main ref={stageRef} className="relative min-h-0 flex-1 select-none" style={{ touchAction: 'pan-y' }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} aria-roledescription="carousel" aria-label="Slides">
           {W > 0 && (
-            <>
-              {SLIDES.map((s, i) => (
-                <Glow key={`g${i}`} i={i} color={s.palette.glow} progress={progress} W={W} H={H} />
-              ))}
+            // The deck fades in once, as one piece.
+            <motion.div className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}>
               {SLIDES.map((s, i) => (
                 <Card key={i} i={i} def={s} progress={progress} active={i === at} W={W} H={H} portrait={portrait} onPick={() => go(i)} />
               ))}
-              <motion.div aria-hidden className="pointer-events-none absolute inset-y-[12%] left-0 z-[150] w-[5%]" style={{ opacity: flare, background: 'linear-gradient(90deg, rgb(255 120 190 / 0.35), rgb(120 200 255 / 0.22) 45%, transparent)', filter: 'blur(14px)' }} />
-              <motion.div aria-hidden className="pointer-events-none absolute inset-y-[12%] right-0 z-[150] w-[5%]" style={{ opacity: flare, background: 'linear-gradient(270deg, rgb(120 200 255 / 0.35), rgb(255 120 190 / 0.22) 45%, transparent)', filter: 'blur(14px)' }} />
-            </>
+            </motion.div>
           )}
         </main>
 

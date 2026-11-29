@@ -1,18 +1,17 @@
 // The site: Home (two buttons: the slides and the map), Slides, the Tool (map) and Code (plus the report, not linked).
-// One page at a time, picked by the hash (site/route.ts). The map (MapLibre) and the slides load in their own chunks.
+// One page at a time, picked by the hash (site/route.ts). The map (MapLibre), the slides and Code load in their own
+// chunks.
 import { Suspense, lazy, useEffect } from 'react';
 import { useRoute, type Page } from './site/route';
-import { SiteHeader } from './site/Nav';
+import { RAIL, SiteHeader } from './site/Nav';
 import Home from './site/Home';
 import DocPage from './site/DocPage';
-import Code from './site/Code';
-import { NotebookView } from './site/Notebooks';
 import Footer from './site/Footer';
 import Aurora from './site/Aurora';
-import { NOTEBOOKS } from './site/config';
 
 const ExplorePage = lazy(() => import('./explore/ExplorePage'));
 const Slides = lazy(() => import('./site/Slides'));
+const Code = lazy(() => import('./site/Code'));
 
 const TITLE: Record<Page, string> = {
   home: 'Backyard homes for Pennsylvania',
@@ -24,12 +23,10 @@ const TITLE: Record<Page, string> = {
 
 export default function App() {
   const { page, sub } = useRoute();
-  const notebook = page === 'notebooks' && sub ? NOTEBOOKS.find((n) => n.id === sub) : undefined;
 
   useEffect(() => {
-    const name = notebook ? `Notebook ${notebook.n}: ${notebook.title}` : TITLE[page];
-    document.title = page === 'home' && !notebook ? name : `${name} · ADUs in Pennsylvania`;
-  }, [page, notebook]);
+    document.title = page === 'home' ? TITLE.home : `${TITLE[page]} · ADUs in Pennsylvania`;
+  }, [page]);
   // A new page starts at its top. (Newer browsers return a promise from scrollTo: keep it out of the effect's return.)
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -39,7 +36,7 @@ export default function App() {
     return (
       <>
         <Aurora />
-        <Suspense fallback={<div className="grid h-dvh place-items-center"><span className="shimmer-text text-body font-medium">Loading the slides…</span></div>}>
+        <Suspense fallback={<div className="h-dvh" />}>
           <Slides sub={sub} />
         </Suspense>
       </>
@@ -60,24 +57,30 @@ export default function App() {
       </div>
     );
 
-  // A notebook fills the window under the bar, with no footer.
-  if (notebook)
+  // Home is one screen with no scroll and no footer.
+  if (page === 'home')
     return (
-      <div className="flex h-dvh flex-col">
+      <div className={`flex h-dvh flex-col overflow-hidden ${RAIL}`}>
         <Aurora />
         <SiteHeader />
-        <NotebookView nb={notebook} />
+        <main className="min-h-0 flex-1">
+          <Home />
+        </main>
       </div>
     );
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className={`flex min-h-dvh flex-col ${RAIL}`}>
       <Aurora />
       <SiteHeader />
       <main className="flex-1">
-        {page === 'home' && <Home />}
         {page === 'report' && <DocPage page={page} />}
-        {page === 'notebooks' && <Code />}
+        {page === 'notebooks' && (
+          // #/notebooks/<section id> opens Code at that section (the old #/notebooks/<notebook id> opens it at the top).
+          <Suspense fallback={<div className="min-h-dvh" />}>
+            <Code sub={sub} />
+          </Suspense>
+        )}
       </main>
       <Footer />
     </div>

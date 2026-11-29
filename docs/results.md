@@ -162,17 +162,21 @@ Developed land (NLCD, all 3,445 tracts):
 
 ![Developed land](figures/03_developed.png)
 
-Jobs within 30 minutes by car (OSMnx, LODES 2024 jobs):
+Jobs within 30 minutes by car (OSMnx, LODES 2024 jobs), three metros (924 tracts):
 
-- Philadelphia (408 tracts): the median tract reaches 1,407,502 jobs in 30 minutes. The range is 1,071,537 to 1,521,510
-- That is 90% of the jobs in the network area (Philadelphia plus 15 km, inside PA) for the median tract. The lowest tract reaches 69%
-- Center City and North Philadelphia reach the most. The far south and far northeast reach the least
-- Harrisburg was planned too but the public Overpass server was down or full for hours on the run day. It was skipped. The notebook adds it when rerun
-- A retry on Nov 26, 2026 (Harrisburg and Pittsburgh, three Overpass mirrors, six tries each) failed the same way: busy servers and timeouts. Job access stays Philadelphia only
-- These are free-flow speeds and miss New Jersey jobs, so they are upper bounds inside PA and lower bounds overall
-- Job access was not used in the forecast, because it only covers one city
+| Metro | Tracts | Median jobs in 30 min | Range | Median share of area jobs |
+|---|---|---|---|---|
+| Philadelphia | 408 | 1,407,502 | 1,071,537 to 1,521,510 | 90% |
+| Pittsburgh (Allegheny) | 394 | 717,547 | 130,386 to 841,926 | 75% |
+| Harrisburg (Cumberland, Dauphin) | 122 | 364,860 | 11,471 to 403,239 | 77% |
 
-![Job access, Philadelphia](figures/03_job_access.png)
+- The network area is the metro counties plus 15 km, inside PA
+- Center City and North Philadelphia reach the most. In Pittsburgh and Harrisburg the reach falls off fast toward the rural edges of the counties
+- Download history: on Nov 10 and Nov 26, 2026 the public Overpass servers were full or timed out, so only Philadelphia downloaded. On Nov 29, 2026 the VK Maps mirror answered and Harrisburg and Pittsburgh downloaded. Philadelphia's numbers did not change on the rerun
+- These are free-flow speeds and miss New Jersey, Ohio and Delaware jobs, so they are upper bounds inside PA and lower bounds overall
+- Job access is not used in the forecast. It covers 924 of 3,445 tracts and is shown as context
+
+![Job access, three metros](figures/03_job_access.png)
 
 ### 4. Where an ADU pays off
 

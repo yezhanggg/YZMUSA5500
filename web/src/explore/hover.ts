@@ -112,6 +112,31 @@ export function hoverText(pt: LngLat): HoverText | null {
   }
 }
 
+/** The panels that float over the map: the controls, Details and the bottom sheet. */
+const PANELS = 'aside[aria-label="Map controls"], aside[aria-label="Details"], section[aria-label="Details sheet"]';
+
+/** The open part of the map around a point (in map pixels): from the panel on its left, to the panel on its right,
+ *  down to the sheet below it. */
+function openArea(box: HTMLElement, px: number, py: number) {
+  const b = box.getBoundingClientRect();
+  let left = 0;
+  let right = box.clientWidth;
+  let bottom = box.clientHeight;
+  for (const el of document.querySelectorAll<HTMLElement>(PANELS)) {
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height) continue;
+    const l = r.left - b.left;
+    const rr = r.right - b.left;
+    const t = r.top - b.top;
+    const bb = r.bottom - b.top;
+    if (t > py && l < px && rr > px) bottom = Math.min(bottom, t);
+    else if (py < t || py > bb) continue;
+    else if (rr <= px) left = Math.max(left, rr);
+    else if (l >= px) right = Math.min(right, l);
+  }
+  return { left, right, bottom };
+}
+
 /** Show the label under the mouse on a mouse (not touch) screen. Returns a cleanup function. */
 export function watchHover(map: MLMap): () => void {
   const fine = typeof window !== 'undefined' && window.matchMedia?.('(pointer: fine)').matches;
@@ -151,16 +176,16 @@ export function watchHover(map: MLMap): () => void {
       value.textContent = h.value;
       shownKey = key;
     }
-    // Right of and below the pointer, flipped to the other side near the map's right or bottom edge.
-    const W = box.clientWidth;
-    const H = box.clientHeight;
+    // Right of and below the pointer, flipped to the other side near the edge of the open map: the map's edge, or a
+    // panel floating over it (so the label never covers Details or the controls).
+    const { left: L, right: R, bottom: B } = openArea(box, last.x, last.y);
     const w = tip.offsetWidth;
     const th = tip.offsetHeight;
-    const x = last.x + 16 + w > W - 8 ? last.x - 16 - w : last.x + 16;
-    const y = last.y + 18 + th > H - 8 ? last.y - 14 - th : last.y + 18;
+    const x = last.x + 16 + w > R - 8 ? last.x - 16 - w : last.x + 16;
+    const y = last.y + 18 + th > B - 8 ? last.y - 14 - th : last.y + 18;
     // Coming in from hidden, it appears in place (no slide from where it was last).
     tip.style.transition = tip.classList.contains('on') ? '' : 'opacity 0.16s ease';
-    tip.style.setProperty('--x', `${Math.round(Math.max(8, x))}px`);
+    tip.style.setProperty('--x', `${Math.round(Math.max(L + 8, x))}px`);
     tip.style.setProperty('--y', `${Math.round(Math.max(8, y))}px`);
     tip.classList.add('on');
     map.getCanvas().style.cursor = 'pointer';

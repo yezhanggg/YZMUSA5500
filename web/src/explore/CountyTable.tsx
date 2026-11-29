@@ -128,7 +128,7 @@ export default function CountyTable({ bare }: { bare?: boolean }) {
   const by = (key: SortKey) => setSort((s) => ({ key, desc: s.key === key ? !s.desc : key !== 'name' }));
   return (
     <Card title={kind === 'county' ? 'Counties' : 'Towns'} bare={bare}>
-      <div className="-mt-1 mb-2 flex flex-wrap items-center gap-2">
+      <div className="mb-2 flex flex-wrap items-center gap-2 px-px pt-px">
         <div role="radiogroup" aria-label="Table of" className="inline-flex rounded-lg bg-stone-100 p-0.5 text-caption font-semibold">
           {(['county', 'town'] as Kind[]).map((k) => (
             <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)} className={cx('tap rounded-md px-2 py-1', kind === k ? 'bg-white text-violet-800 shadow-sm' : 'text-slate-600')}>

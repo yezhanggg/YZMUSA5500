@@ -45,7 +45,7 @@ export default function MapControls({ style, size = 'full', row, tight }: { styl
         })}
       </div>
       {size !== 'switch' && (
-        <button type="button" aria-pressed={aerial} disabled={!ready} onClick={() => useTool.getState().set({ aerial: !aerial })} title="Aerial photo (PEMA, via PASDA)" aria-label="Aerial" className={cx('tap flex h-10 items-center gap-1.5 rounded-xl px-2.5 text-small font-bold transition-colors disabled:opacity-40', SHELL, aerial ? 'bg-violet-600 text-white hover:bg-violet-700' : 'text-slate-600 hover:text-slate-900')}>
+        <button type="button" aria-pressed={aerial} disabled={!ready} onClick={() => useTool.getState().set({ aerial: !aerial })} title="Aerial photo (PEMA, via PASDA)" aria-label="Aerial" className={cx('tap flex h-10 items-center gap-1.5 rounded-xl px-2.5 text-small font-bold transition-colors disabled:opacity-40', aerial ? 'border border-violet-600 bg-violet-600 text-white shadow-sm hover:bg-violet-700' : cx(SHELL, 'text-slate-600 hover:text-slate-900'))}>
           <Image className="h-4 w-4" /> {!tight && 'Aerial'}
         </button>
       )}

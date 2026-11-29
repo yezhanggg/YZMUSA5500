@@ -1,4 +1,4 @@
-// The line at the foot of every page but the map, the slides and a notebook.
+// The line at the foot of every page but Home, the map and the slides.
 import { REPO_URL } from './config';
 
 export default function Footer() {

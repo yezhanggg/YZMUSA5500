@@ -427,7 +427,7 @@ function ForecastSettings() {
         </div>
         <p className="mt-0.5 text-caption text-slate-500">ADUs built statewide{forecast !== 'current' ? ', if the bill passes' : ''}</p>
         <div className="mt-2.5 flex items-center gap-2">
-          <button type="button" onClick={playing ? stop : play} aria-label={playing ? 'Pause' : 'Play 2026 to 2031'} data-forecast-play className="tap grid h-8 w-8 shrink-0 place-items-center rounded-full bg-violet-700 text-white shadow-sm hover:bg-violet-800">
+          <button type="button" onClick={playing ? stop : play} aria-label={playing ? 'Pause' : fyear >= FYEAR_MAX - 0.01 ? 'Replay 2026 to 2031' : 'Play 2026 to 2031'} title={playing ? 'Pause' : fyear >= FYEAR_MAX - 0.01 ? 'Replay' : 'Play'} data-forecast-play className="tap grid h-8 w-8 shrink-0 place-items-center rounded-full bg-violet-700 text-white shadow-sm hover:bg-violet-800">
             {playing ? <Pause className="h-3.5 w-3.5" /> : fyear >= FYEAR_MAX - 0.01 ? <RotateCcw className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
           </button>
           <div className="min-w-0 flex-1">

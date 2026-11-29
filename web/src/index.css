@@ -240,6 +240,12 @@ input[type='range'].weight:focus-visible::-webkit-slider-thumb {
   margin: 0;
 }
 
+/* The map takes keyboard focus (arrows pan, +/- zoom): a soft inset ring in the site colour, not the browser's blue frame */
+.bh-map .maplibregl-canvas:focus-visible {
+  outline: 2px solid rgb(47 116 111 / 0.45);
+  outline-offset: -2px;
+}
+
 /* While the right panel is being resized: the resize cursor everywhere, no text selection */
 .bh-resizing,
 .bh-resizing * {
@@ -644,4 +650,10 @@ a.tap:active {
   a.tap:active {
     transform: none;
   }
+}
+
+/* Slides: a light focus ring that reads on the dark cards */
+[data-slide] :focus-visible {
+  outline: 2px solid rgb(255 255 255 / 0.75);
+  outline-offset: 4px;
 }

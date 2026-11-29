@@ -2,7 +2,7 @@
 // county, big with its legend colour, how it compares with Pennsylvania, and one plain takeaway. The numbers are
 // gathered here from the loaded data (ranks over every tract, town or county in the browser). The words come from
 // layerInsight.ts.
-import { useEffect, useMemo } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { Lightbulb } from 'lucide-react';
 import { isNum } from '../lib/format';
 import { payShare, tractPayoff, tractRoom } from '../lib/adu';
@@ -155,11 +155,20 @@ function YearSpark({ spot }: { spot: Spot }) {
   const yearVar = useTool((s) => s.yearVar);
   const year = useTool((s) => s.year);
   const set = useTool((s) => s.set);
+  // The drawing is as wide as the panel, so the line runs from the 2010 label to the 2025 label.
+  const [box, setBox] = useState<HTMLElement | null>(null);
+  const [W, setW] = useState(260);
+  useLayoutEffect(() => {
+    if (!box) return;
+    const ro = new ResizeObserver(() => box.clientWidth && setW(box.clientWidth));
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [box]);
   const years = Array.from({ length: YEAR_MAX - YEAR_MIN + 1 }, (_, i) => YEAR_MIN + i);
   const vals = years.map((y) => yearValue(spot.town, yearVar, y));
   const ok = vals.filter((v): v is number => v != null);
   if (ok.length < 2) return null;
-  const W = 260, H = 64, P = 4;
+  const H = 64, P = 6;
   const lo = Math.min(0, ...ok), hi = Math.max(0, ...ok);
   const x = (i: number) => P + (i / (years.length - 1)) * (W - 2 * P);
   const y = (v: number) => H - P - ((v - lo) / (hi - lo || 1)) * (H - 2 * P);
@@ -167,7 +176,7 @@ function YearSpark({ spot }: { spot: Spot }) {
   const i = years.indexOf(year);
   const cur = vals[i];
   return (
-    <figure className="mt-2" aria-label={`${yearVar === 'pop' ? 'Change in people' : 'New homes per 1,000 people'}, ${YEAR_MIN} to ${YEAR_MAX}`}>
+    <figure ref={setBox} className="mt-2" aria-label={`${yearVar === 'pop' ? 'Change in people' : 'New homes per 1,000 people'}, ${YEAR_MIN} to ${YEAR_MAX}`}>
       <svg viewBox={`0 0 ${W} ${H}`} className="h-16 w-full" role="img">
         <line x1={P} x2={W - P} y1={y(0)} y2={y(0)} stroke="#cbd5e1" strokeDasharray="2 2" />
         {yearVar === 'permits'

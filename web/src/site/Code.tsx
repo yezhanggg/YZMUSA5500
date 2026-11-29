@@ -1,327 +1,522 @@
-// Code: the project's source in an editor window. A file tree on the left (the four notebooks, the pipeline modules
-// they call, the scripts that build this site), the file with line numbers and colours on the right, and the
-// commands to run it all in a terminal below. Notebooks show as scripts (# %% per cell). Their outputs are one click
-// away (Outputs, the rendered notebook at #/notebooks/<id>). The text comes from public/code (web/build_code.py).
-import { useEffect, useMemo, useRef, useState } from 'react';
+// Code: the analysis notebook, shown the way the course's Quarto lab pages show one. A title, the prose, each code
+// cell with its outputs right below it, and an "On this page" list of the parts and sections that follows the reading.
+// web/render_notebooks.py renders it with Quarto into public/notebooks/: the body (adu_analysis.json), the figures and
+// one small page per folium map or Altair chart. Those pages load only when they scroll near.
+// #/notebooks/<section id> opens the page at that section. The old #/notebooks/adu_analysis opens it at the top.
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Check, ChevronRight, Copy, ExternalLink, FileCode2, FileText, FolderOpen, Folder, NotebookText, Play, X } from 'lucide-react';
+import { ArrowUp, Check, ChevronDown, Copy, Download, ListTree } from 'lucide-react';
 import { cx } from '../lib/cx';
-import { highlightPython, plainLines, type Kind, type Piece } from '../lib/highlight';
-import { NOTEBOOKS, REPO_URL, asset, repoFile } from './config';
+import { SPRING_TAB } from '../components/primitives';
+import { NOTEBOOKS, asset, repoFile } from './config';
 import { href } from './route';
+import './notebook.css';
 
-interface Entry {
-  path: string;
+interface TocItem {
+  id: string;
+  text: string;
+  level: number;
+}
+interface NotebookPage {
+  title: string;
   file: string;
-  lines: number;
-  bytes: number;
-  cells?: number;
+  python: string;
+  cells: { code: number; markdown: number; maps: number; charts: number };
+  toc: TocItem[];
+  html: string;
 }
 
-/** Colours for each kind of piece: a dark teal editor theme with the site's gold. */
-const INK: Record<Kind, string> = {
-  plain: 'text-[#d6e4e1]',
-  kw: 'text-[#7fd6c9]',
-  str: 'text-[#e8d9a0]',
-  com: 'text-[#6c8784] italic',
-  md: 'text-[#a9c6c0]',
-  num: 'text-[#f4a582]',
-  def: 'text-[#9cc8ff] font-semibold',
-  call: 'text-[#bfe3d6]',
-  builtin: 'text-[#c8b5f2]',
-  deco: 'text-[#f4a582]',
-  self: 'text-[#f0a3bd] italic',
-  op: 'text-[#8fb1ac]',
-  cell: 'text-[#c9b458] font-semibold',
-};
+const NB = NOTEBOOKS[0];
+const FILE = `notebooks/${NB.id}.ipynb`;
+/** The raw .ipynb on GitHub. */
+const RAW_FILE = repoFile(FILE).replace('https://github.com/', 'https://raw.githubusercontent.com/').replace('/blob/', '/');
 
-const DEFAULT = 'notebooks/01_trends.ipynb';
-const nameOf = (p: string) => p.split('/').pop()!;
-const dirOf = (p: string) => p.split('/').slice(0, -1).join('/');
-const notebookOf = (p: string) => NOTEBOOKS.find((n) => p === `notebooks/${n.id}.ipynb`);
+/** The closing section with the commands, added after the notebook's own sections. */
+const RUN_ID = 'run-it-yourself';
+const RUN: { cmd: string; note?: string }[] = [
+  { cmd: 'pip install -r requirements.txt', note: 'Python 3.12 or newer' },
+  { cmd: 'python shared/get_boundaries.py' },
+  { cmd: 'python get_data.py', note: 'needs a free Census API key in .env' },
+  { cmd: 'jupyter lab notebooks/adu_analysis.ipynb', note: 'run all cells' },
+  { cmd: 'python web/render_notebooks.py', note: 'renders this page again' },
+];
 
-function FileIcon({ path, className }: { path: string; className?: string }) {
-  if (path.endsWith('.ipynb')) return <NotebookText className={cx('text-[#f0b27a]', className)} aria-hidden />;
-  if (path.endsWith('.py')) return <FileCode2 className={cx('text-[#7fb2ff]', className)} aria-hidden />;
-  return <FileText className={cx('text-[#9fb5b2]', className)} aria-hidden />;
+const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** How far below the top of the window a heading counts as the one being read (under the sticky bars). */
+const spyLine = () => (window.innerWidth >= 1280 ? 56 : window.innerWidth >= 1024 ? 112 : 160);
+
+/** Scrolls to a section (or 'top'). A short way glides. A long way jumps, like Quarto's pages: a glide across the maps
+ *  and charts would load each one on the way. */
+function go(id: string) {
+  const el = id === 'top' ? null : document.getElementById(id);
+  if (id !== 'top' && !el) return;
+  const dist = el ? el.getBoundingClientRect().top : window.scrollY;
+  const behavior = !reduced() && Math.abs(dist) < window.innerHeight * 1.5 ? 'smooth' : 'auto';
+  if (el) el.scrollIntoView({ behavior, block: 'start' });
+  else window.scrollTo({ top: 0, behavior });
 }
 
-/** The file list as folders (in first-seen order) with their files. */
-function folders(tree: Entry[]) {
-  const out: { dir: string; files: Entry[] }[] = [];
-  for (const e of tree) {
-    const d = dirOf(e.path);
-    const f = out.find((x) => x.dir === d) ?? (out.push({ dir: d, files: [] }), out[out.length - 1]);
-    f.files.push(e);
+/** The notebook body: Quarto's HTML, set once. Its own buttons and frames are wired up in wire(). */
+const Body = memo(function Body({ html, bodyRef }: { html: string; bodyRef: RefObject<HTMLDivElement | null> }) {
+  return <div ref={bodyRef} className="nb-doc mt-8" dangerouslySetInnerHTML={{ __html: html }} />;
+});
+
+/** Copy buttons, in-page links and the map and chart frames, which load only when they come near the window. */
+function wire(root: HTMLElement): () => void {
+  const timers: number[] = [];
+  const onClick = (e: MouseEvent) => {
+    const t = e.target as HTMLElement;
+    const copy = t.closest<HTMLButtonElement>('.nb-copy');
+    if (copy) {
+      const text = (copy.parentElement?.querySelector('pre code')?.textContent ?? '').replace(/\s+$/, '');
+      navigator.clipboard?.writeText(text).then(
+        () => {
+          copy.classList.add('is-done');
+          timers.push(window.setTimeout(() => copy.classList.remove('is-done'), 1400));
+        },
+        () => undefined,
+      );
+      return;
+    }
+    const shield = t.closest<HTMLElement>('.nb-shield');
+    if (shield) {
+      shield.remove();
+      return;
+    }
+    // A link to a heading scrolls there. The hash holds the page, not the section.
+    const a = t.closest<HTMLAnchorElement>('a[href^="#"]');
+    const to = a?.getAttribute('href') ?? '';
+    if (a && !to.startsWith('#/')) {
+      e.preventDefault();
+      go(decodeURIComponent(to.slice(1)));
+    }
+  };
+  root.addEventListener('click', onClick);
+
+  // A chart page tells its size, so its frame fits its height. A chart wider than the page gets a note under it.
+  const frames = new Map<MessageEventSource, HTMLElement>();
+  const onMessage = (e: MessageEvent) => {
+    const d = e.data as { nbFrame?: boolean; h?: number; w?: number } | null;
+    if (!d || d.nbFrame !== true || typeof d.h !== 'number' || !e.source) return;
+    const box = frames.get(e.source);
+    if (!box || box.dataset.kind !== 'chart') return;
+    box.style.height = `${Math.round(Math.min(Math.max(d.h, 120), 4000))}px`;
+    box.classList.add('is-ready');
+    const wide = typeof d.w === 'number' && d.w > box.clientWidth + 8;
+    const note = box.nextElementSibling?.classList.contains('nb-wide') ? box.nextElementSibling : null;
+    if (wide && !note) {
+      const p = document.createElement('p');
+      p.className = 'nb-wide';
+      p.append('This chart is wider than the page. Scroll it sideways or ');
+      const a = document.createElement('a');
+      a.href = asset(box.dataset.src ?? '');
+      a.target = '_blank';
+      a.rel = 'noreferrer';
+      a.textContent = 'open it full size';
+      p.append(a, '.');
+      box.after(p);
+    } else if (!wide && note) note.remove();
+  };
+  window.addEventListener('message', onMessage);
+
+  const boxes = Array.from(root.querySelectorAll<HTMLElement>('.nb-embed'));
+  const coarse = window.matchMedia('(pointer: coarse)').matches;
+  const load = (box: HTMLElement) => {
+    if (box.dataset.loaded) return;
+    box.dataset.loaded = '1';
+    const f = document.createElement('iframe');
+    f.src = asset(box.dataset.src ?? '');
+    f.title = box.dataset.title ?? 'Interactive output';
+    f.addEventListener('load', () => {
+      box.querySelector('.nb-embed-note')?.remove();
+      if (box.dataset.kind === 'map') box.classList.add('is-ready');
+    });
+    box.appendChild(f);
+    if (f.contentWindow) frames.set(f.contentWindow, box);
+  };
+  for (const box of boxes) {
+    const f = box.querySelector('iframe');
+    if (f?.contentWindow) frames.set(f.contentWindow, box);
+    if (box.dataset.loaded) continue;
+    if (box.dataset.kind === 'chart' && box.dataset.h) box.style.height = `${box.dataset.h}px`;
+    if (!box.querySelector('.nb-embed-note')) {
+      const note = document.createElement('span');
+      note.className = 'nb-embed-note';
+      note.textContent = box.dataset.kind === 'map' ? 'Loading the map…' : 'Loading the chart…';
+      box.appendChild(note);
+    }
+    // On a touch screen a map would catch the finger that scrolls the page. It waits for a tap.
+    if (coarse && box.dataset.kind === 'map' && !box.querySelector('.nb-shield')) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'nb-shield';
+      b.setAttribute('aria-label', 'Use the map');
+      b.innerHTML = '<span>Tap to use the map</span>';
+      box.appendChild(b);
+    }
+  }
+  const io =
+    'IntersectionObserver' in window
+      ? new IntersectionObserver(
+          (entries) => {
+            for (const en of entries) {
+              if (!en.isIntersecting) continue;
+              load(en.target as HTMLElement);
+              io?.unobserve(en.target);
+            }
+          },
+          { rootMargin: '900px 0px' },
+        )
+      : null;
+  for (const box of boxes) if (!box.dataset.loaded) (io ? io.observe(box) : load(box));
+
+  return () => {
+    root.removeEventListener('click', onClick);
+    window.removeEventListener('message', onMessage);
+    io?.disconnect();
+    timers.forEach((t) => window.clearTimeout(t));
+  };
+}
+
+/** For each heading, the ids of the headings it sits under. */
+function parents(toc: TocItem[]): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  const stack: TocItem[] = [];
+  for (const t of toc) {
+    while (stack.length && stack[stack.length - 1].level >= t.level) stack.pop();
+    out.set(
+      t.id,
+      stack.map((s) => s.id),
+    );
+    stack.push(t);
   }
   return out;
 }
 
-const cache = new Map<string, string>();
-
-export default function Code() {
-  const [tree, setTree] = useState<Entry[] | null>(null);
+export default function Code({ sub }: { sub: string | null }) {
+  const [page, setPage] = useState<NotebookPage | null>(null);
   const [failed, setFailed] = useState(false);
-  const [sel, setSel] = useState(DEFAULT);
-  const [tabs, setTabs] = useState<string[]>([DEFAULT]);
-  const [text, setText] = useState<string | null>(null);
-  const [shut, setShut] = useState<Set<string>>(new Set());
-  const [copied, setCopied] = useState(false);
-  const scroller = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState<string | null>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const hold = useRef(0);
 
   useEffect(() => {
-    fetch(asset('code/tree.json'))
-      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then((t: Entry[]) => setTree(t))
-      .catch(() => setFailed(true));
-  }, []);
-
-  const entry = tree?.find((e) => e.path === sel);
-  useEffect(() => {
-    if (!entry) return;
     let live = true;
-    const hit = cache.get(entry.file);
-    if (hit != null) setText(hit);
-    else {
-      setText(null);
-      fetch(asset(`code/${entry.file}`))
-        .then((r) => (r.ok ? r.text() : Promise.reject(r.status)))
-        .then((t) => {
-          cache.set(entry.file, t);
-          if (live) setText(t);
-        })
-        .catch(() => live && setText('# This file did not load. Refresh the page to try again.\n'));
-    }
-    scroller.current?.scrollTo({ top: 0 });
+    fetch(asset(`notebooks/${NB.id}.json`))
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((p: NotebookPage) => live && setPage(p))
+      .catch(() => live && setFailed(true));
     return () => {
       live = false;
     };
-  }, [entry]);
+  }, []);
 
-  const lines: Piece[][] = useMemo(() => {
-    if (text == null) return [];
-    const l = sel.endsWith('.txt') ? plainLines(text) : highlightPython(text);
-    if (l.length && !l[l.length - 1].length) l.pop();
-    return l;
-  }, [text, sel]);
+  const toc = useMemo<TocItem[]>(() => (page ? [...page.toc, { id: RUN_ID, text: 'Run it yourself', level: 1 }] : []), [page]);
+  const under = useMemo(() => parents(toc), [toc]);
 
-  const open = (p: string) => {
-    setSel(p);
-    setTabs((t) => (t.includes(p) ? t : [...t.slice(-4), p]));
-  };
-  const close = (p: string) => {
-    setTabs((t) => {
-      const next = t.filter((x) => x !== p);
-      if (p === sel) setSel(next[next.length - 1] ?? DEFAULT);
-      return next.length ? next : [DEFAULT];
-    });
-  };
-  const copy = async () => {
-    if (text == null) return;
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1400);
-    } catch {
-      /* clipboard blocked: nothing to do */
-    }
-  };
+  useEffect(() => {
+    const root = bodyRef.current;
+    if (!page || !root) return;
+    return wire(root);
+  }, [page]);
 
-  const nb = notebookOf(sel);
-  const groups = tree ? folders(tree) : [];
+  // The section being read: the last heading above the line. At the very bottom, the last one.
+  useEffect(() => {
+    if (!toc.length) return;
+    let raf = 0;
+    const measure = () => {
+      raf = 0;
+      if (Date.now() < hold.current) return;
+      const line = spyLine();
+      let cur: string | null = null;
+      for (const t of toc) {
+        const el = document.getElementById(t.id);
+        if (!el) continue;
+        if (el.getBoundingClientRect().top - line <= 0) cur = t.id;
+        else break;
+      }
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) cur = toc[toc.length - 1].id;
+      setActive(cur);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(measure);
+    };
+    measure();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [toc]);
+
+  // #/notebooks/<section id>: open at that section once the body is in.
+  useEffect(() => {
+    if (!page || !sub) return;
+    const t = window.setTimeout(() => document.getElementById(sub)?.scrollIntoView({ block: 'start' }), 80);
+    return () => window.clearTimeout(t);
+  }, [page, sub]);
+
+  const pick = (id: string) => {
+    hold.current = Date.now() + 900;
+    setActive(id === 'top' ? null : id);
+    go(id);
+  };
 
   return (
-    <div className="mx-auto max-w-6xl px-3 py-8 sm:px-5 sm:py-10">
-      <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 220, damping: 26 }} className="flex flex-wrap items-end justify-between gap-4 px-1">
-        <div>
-          <h1 className="font-display text-[36px] font-semibold leading-tight tracking-tight text-slate-900 sm:text-[44px]">Code</h1>
-          <p className="mt-2 max-w-2xl text-body text-slate-600">Four notebooks run the analysis. The Python modules hold the logic they call. The last scripts build this site.</p>
-        </div>
-        <a href={REPO_URL} target="_blank" rel="noreferrer" className="tap inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2.5 text-small font-semibold text-white shadow-[0_10px_24px_-12px_rgb(15_23_42/0.8)] hover:bg-slate-800">
-          <Github className="h-4 w-4" /> GitHub
-        </a>
-      </motion.div>
-
-      <motion.section
-        aria-label="Source code"
-        initial={{ opacity: 0, y: 24, scale: 0.985 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ type: 'spring', stiffness: 160, damping: 24, delay: 0.08 }}
-        className="mt-6 overflow-hidden rounded-[22px] bg-[#0b1919] shadow-[0_40px_80px_-40px_rgb(8_30_30/0.85),0_0_0_1px_rgb(255_255_255/0.06)_inset] ring-1 ring-black/40"
-      >
-        {/* Title bar */}
-        <div className="flex h-11 items-center gap-3 border-b border-white/[0.06] bg-[#0e2020] px-4">
-          <span className="flex gap-1.5" aria-hidden>
-            <span className="h-3 w-3 rounded-full bg-[#ff5f57]" />
-            <span className="h-3 w-3 rounded-full bg-[#febc2e]" />
-            <span className="h-3 w-3 rounded-full bg-[#28c840]" />
-          </span>
-          <span className="min-w-0 flex-1 truncate text-center font-mono text-[12px] text-[#7d9b97]">
-            YZMUSA5500 <span className="text-[#4d6c68]">/</span> {sel}
-          </span>
-          <span className="hidden w-[52px] sm:block" aria-hidden />
-        </div>
-
-        <div className="grid md:grid-cols-[236px_minmax(0,1fr)]">
-          {/* File tree */}
-          <nav aria-label="Files" className="hidden h-[min(70vh,720px)] overflow-y-auto border-r border-white/[0.06] bg-[#0c1c1c] py-3 md:block">
-            <p className="px-4 pb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#5f7d79]">Explorer</p>
-            {failed && <p className="px-4 text-[12px] text-rose-300">The file list did not load.</p>}
-            {groups.map((g) => {
-              const isShut = shut.has(g.dir);
-              return (
-                <div key={g.dir || 'root'} className="mb-1">
-                  {g.dir && (
-                    <button type="button" onClick={() => setShut((s) => { const n = new Set(s); if (n.has(g.dir)) n.delete(g.dir); else n.add(g.dir); return n; })} aria-expanded={!isShut} className="flex w-full items-center gap-1.5 px-3 py-1 text-left font-mono text-[12.5px] text-[#a7c0bc] hover:bg-white/[0.04]">
-                      <ChevronRight className={cx('h-3.5 w-3.5 text-[#5f7d79] transition-transform', !isShut && 'rotate-90')} aria-hidden />
-                      {isShut ? <Folder className="h-3.5 w-3.5 text-[#c9b458]" aria-hidden /> : <FolderOpen className="h-3.5 w-3.5 text-[#c9b458]" aria-hidden />}
-                      {g.dir}
-                    </button>
-                  )}
-                  <AnimatePresence initial={false}>
-                    {!isShut && (
-                      <motion.ul initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 32 }} className="overflow-hidden">
-                        {g.files.map((f) => {
-                          const on = f.path === sel;
-                          return (
-                            <li key={f.path} className="relative">
-                              {on && <motion.span layoutId="code-file" className="absolute inset-y-0 left-2 right-2 rounded-md bg-[#1d3b39]" transition={{ type: 'spring', stiffness: 500, damping: 40 }} aria-hidden />}
-                              <button type="button" onClick={() => open(f.path)} aria-current={on ? 'true' : undefined} className={cx('relative flex w-full items-center gap-1.5 py-1 pr-3 text-left font-mono text-[12.5px] transition-colors', g.dir ? 'pl-9' : 'pl-4', on ? 'text-white' : 'text-[#8fa9a5] hover:text-[#d6e4e1]')}>
-                                <FileIcon path={f.path} className="h-3.5 w-3.5 shrink-0" />
-                                <span className="truncate">{nameOf(f.path)}</span>
-                              </button>
-                            </li>
-                          );
-                        })}
-                      </motion.ul>
-                    )}
-                  </AnimatePresence>
-                </div>
-              );
-            })}
-          </nav>
-
-          <div className="flex min-w-0 flex-col">
-            {/* Tabs (wide) or a file menu (narrow), and the file's actions */}
-            <div className="flex h-10 items-stretch border-b border-white/[0.06] bg-[#0c1c1c]">
-              <div className="hidden min-w-0 flex-1 items-stretch overflow-x-auto md:flex" role="tablist" aria-label="Open files">
-                {tabs.map((t) => (
-                  <div key={t} className={cx('group relative flex items-center border-r border-white/[0.05]', t === sel ? 'bg-[#0b1919] text-white' : 'text-[#7d9b97] hover:text-[#d6e4e1]')}>
-                    {t === sel && <motion.span layoutId="code-tab" className="absolute inset-x-0 top-0 h-[2px] bg-[#c9b458]" aria-hidden />}
-                    <button type="button" role="tab" aria-selected={t === sel} onClick={() => setSel(t)} className="flex items-center gap-1.5 py-2 pl-3 pr-1.5 font-mono text-[12px]">
-                      <FileIcon path={t} className="h-3.5 w-3.5" />
-                      {nameOf(t)}
-                    </button>
-                    <button type="button" onClick={() => close(t)} aria-label={`Close ${nameOf(t)}`} className="mr-1.5 grid h-5 w-5 place-items-center rounded text-[#5f7d79] opacity-0 transition group-hover:opacity-100 hover:bg-white/10 hover:text-white focus-visible:opacity-100">
-                      <X className="h-3 w-3" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-              <label className="flex min-w-0 flex-1 items-center px-3 md:hidden">
-                <span className="sr-only">File</span>
-                <select value={sel} onChange={(e) => open(e.target.value)} className="w-full truncate rounded-md bg-[#132a29] px-2 py-1 font-mono text-[12px] text-[#d6e4e1] ring-1 ring-white/10">
-                  {tree?.map((e) => (
-                    <option key={e.path} value={e.path}>
-                      {e.path}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <div className="flex shrink-0 items-center gap-1 px-2">
-                {nb && (
-                  <a href={href('notebooks', nb.id)} className="inline-flex items-center gap-1.5 rounded-md bg-[#c9b458] px-2.5 py-1 text-[12px] font-semibold text-[#14201f] hover:bg-[#d8c46a]" title="The notebook as it was run, with every chart and map">
-                    <Play className="h-3 w-3 fill-current" /> Outputs
-                  </a>
-                )}
-                <button type="button" onClick={copy} aria-label="Copy the file" title="Copy the file" className="grid h-7 w-7 place-items-center rounded-md text-[#8fa9a5] hover:bg-white/10 hover:text-white">
-                  {copied ? <Check className="h-3.5 w-3.5 text-[#7fd6c9]" /> : <Copy className="h-3.5 w-3.5" />}
-                </button>
-                <a href={repoFile(sel)} target="_blank" rel="noreferrer" aria-label="Open on GitHub" title="Open on GitHub" className="grid h-7 w-7 place-items-center rounded-md text-[#8fa9a5] hover:bg-white/10 hover:text-white">
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </a>
-              </div>
-            </div>
-
-            {/* The file */}
-            <div ref={scroller} className="code-scroll relative h-[min(64vh,680px)] overflow-auto md:h-[calc(min(70vh,720px)-40px-28px)]" tabIndex={0} aria-label={`${sel}, ${entry?.lines ?? 0} lines`}>
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.div key={sel + (text == null ? ':loading' : '')} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} className="min-w-max py-3 font-mono text-[12.5px] leading-[1.7]">
-                  {text == null ? (
-                    <div className="space-y-2 px-6 pt-2" aria-hidden>
-                      {[62, 44, 78, 30, 56, 70, 38].map((w, i) => (
-                        <div key={i} className="h-3 animate-pulse rounded bg-white/[0.06]" style={{ width: `${w * 6}px` }} />
-                      ))}
-                    </div>
-                  ) : (
-                    lines.map((l, i) => {
-                      const cell = l.some((p) => p.k === 'cell');
-                      return (
-                        <div key={i} className={cx('flex', cell && 'mt-2 bg-[#c9b458]/[0.06]')}>
-                          <span className="sticky left-0 w-14 shrink-0 select-none bg-[#0b1919] pr-4 text-right text-[#3d5b58]" aria-hidden>
-                            {i + 1}
-                          </span>
-                          <code className="whitespace-pre pr-8">
-                            {l.length ? l.map((p, j) => <span key={j} className={INK[p.k]}>{p.t}</span>) : ' '}
-                          </code>
-                        </div>
-                      );
-                    })
-                  )}
-                </motion.div>
-              </AnimatePresence>
-            </div>
-
-            {/* Status bar */}
-            <div className="flex h-7 items-center justify-between gap-3 border-t border-white/[0.06] bg-[#123432] px-3 font-mono text-[11px] text-[#9fc2bd]">
-              <span className="truncate">{sel.endsWith('.txt') ? 'Plain text' : 'Python 3.12'}{entry ? ` · ${entry.lines.toLocaleString('en-US')} lines` : ''}{entry?.cells ? ` · ${entry.cells} code cells` : ''}</span>
-              <span className="shrink-0">UTF-8 · main</span>
-            </div>
-          </div>
-        </div>
-      </motion.section>
-
-      <Terminal />
+    <div className="mx-auto w-full max-w-[1200px] px-3 pb-10 pt-4 sm:px-5 lg:pt-8">
+      <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_236px] xl:gap-8">
+        <motion.article
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ type: 'spring', stiffness: 200, damping: 28 }}
+          className="min-w-0 rounded-[26px] bg-white px-4 py-7 shadow-[0_1px_2px_rgb(15_23_42/0.04),0_24px_60px_-32px_rgb(20_60_60/0.35)] ring-1 ring-black/[0.05] sm:px-10 sm:py-10 xl:px-14 xl:py-12"
+        >
+          <TitleBlock page={page} />
+          {toc.length > 0 && <TocBar toc={toc} under={under} active={active} onPick={pick} />}
+          {failed ? (
+            <p className="py-10 text-body text-slate-600">The notebook did not load. Refresh the page to try again.</p>
+          ) : page ? (
+            <>
+              <Body html={page.html} bodyRef={bodyRef} />
+              <RunIt />
+            </>
+          ) : (
+            <Skeleton />
+          )}
+        </motion.article>
+        {toc.length > 0 && (
+          <aside className="hidden xl:block">
+            <TocPanel toc={toc} under={under} active={active} onPick={pick} />
+          </aside>
+        )}
+      </div>
     </div>
   );
 }
 
-const RUN: { cmd: string; note?: string }[] = [
-  { cmd: 'pip install -r requirements.txt', note: 'Python 3.12+' },
-  { cmd: 'python shared/get_boundaries.py' },
-  { cmd: 'python get_data.py', note: 'free Census API key in .env' },
-  { cmd: 'jupyter lab notebooks/', note: 'run 01 to 04 in order' },
-  { cmd: 'python web/build_data.py' },
-  { cmd: 'cd web && npm install && npm run build' },
-];
-
-/** How to run it all: the commands type out once the terminal scrolls into view. */
-function Terminal() {
+/** The title block, as Quarto sets one: the title, then small labelled facts, then the links. */
+function TitleBlock({ page }: { page: NotebookPage | null }) {
+  const facts: [string, ReactNode][] = [
+    ['Notebook', <span className="font-mono text-[13px]">{FILE}</span>],
+    ['Cells', page ? `${page.cells.code} code, ${page.cells.markdown} text` : '…'],
+    ['Python', page?.python ? page.python.split('.').slice(0, 2).join('.') : '…'],
+    ['Outputs', 'As saved. Nothing runs here.'],
+  ];
   return (
-    <motion.section aria-label="Run it yourself" initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.3 }} transition={{ type: 'spring', stiffness: 160, damping: 24 }} className="mt-8 overflow-hidden rounded-[22px] bg-[#0b1414] ring-1 ring-black/40 shadow-[0_30px_60px_-36px_rgb(8_30_30/0.8)]">
-      <div className="flex h-10 items-center gap-3 border-b border-white/[0.06] bg-[#101c1c] px-4">
-        <span className="flex gap-1.5" aria-hidden>
-          <span className="h-3 w-3 rounded-full bg-[#ff5f57]" />
-          <span className="h-3 w-3 rounded-full bg-[#febc2e]" />
-          <span className="h-3 w-3 rounded-full bg-[#28c840]" />
-        </span>
-        <span className="flex-1 text-center font-mono text-[12px] text-[#6f8b88]">Run it yourself · zsh</span>
-        <span className="w-[52px]" aria-hidden />
-      </div>
-      <motion.ol initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.4 }} transition={{ staggerChildren: 0.28, delayChildren: 0.2 }} className="space-y-1.5 overflow-x-auto px-5 py-4 font-mono text-[13px] leading-relaxed">
-        {RUN.map((r) => (
-          <motion.li key={r.cmd} variants={{ hidden: { opacity: 0, x: -8 }, show: { opacity: 1, x: 0 } }} className="flex whitespace-pre">
-            <span className="select-none text-[#7fd6c9]">~/YZMUSA5500 $ </span>
-            <span className="text-[#e6efed]">{r.cmd}</span>
-            {r.note && <span className="text-[#5f7d79]">{'  '}# {r.note}</span>}
-          </motion.li>
+    <header className="border-b border-slate-900/[0.08] pb-7">
+      <p className="text-caption font-semibold uppercase tracking-[0.14em] text-violet-700">Code</p>
+      {page ? (
+        <h1 className="mt-2 text-balance font-display text-[32px] font-semibold leading-[1.12] tracking-tight text-slate-900 sm:text-[42px]">{page.title}</h1>
+      ) : (
+        <div className="mt-3 h-10 w-3/4 animate-pulse rounded-lg bg-slate-100" aria-hidden />
+      )}
+      <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 sm:flex sm:flex-wrap sm:gap-x-10">
+        {facts.map(([k, v], i) => (
+          <div key={k} className={cx('min-w-0', i === 0 && 'col-span-2')}>
+            <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">{k}</dt>
+            <dd className="mt-1 text-small text-slate-800">{v}</dd>
+          </div>
         ))}
-        <motion.li variants={{ hidden: { opacity: 0 }, show: { opacity: 1 } }} className="flex">
-          <span className="select-none text-[#7fd6c9]">~/YZMUSA5500 $ </span>
-          <span className="ml-1 inline-block h-[1.1em] w-2 animate-pulse bg-[#e6efed]/80" aria-hidden />
-        </motion.li>
-      </motion.ol>
-    </motion.section>
+      </dl>
+      <div className="mt-6 flex flex-wrap gap-2">
+        <a href={repoFile(FILE)} target="_blank" rel="noreferrer" className="tap inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-small font-semibold text-white shadow-[0_10px_24px_-12px_rgb(15_23_42/0.8)] hover:bg-slate-800">
+          <Github className="h-4 w-4" /> View on GitHub
+        </a>
+        <a href={RAW_FILE} download={`${NB.id}.ipynb`} className="tap inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-small font-semibold text-slate-800 ring-1 ring-slate-900/15 hover:bg-slate-50 hover:text-slate-900">
+          <Download className="h-4 w-4" /> Download .ipynb
+        </a>
+        <a href={href('map')} className="tap inline-flex items-center gap-2 rounded-full px-3 py-2 text-small font-semibold text-violet-700 hover:text-violet-900">
+          Open the tool →
+        </a>
+      </div>
+    </header>
+  );
+}
+
+interface TocProps {
+  toc: TocItem[];
+  under: Map<string, string[]>;
+  active: string | null;
+  onPick: (id: string) => void;
+}
+
+/** "On this page" on wide screens: every part and section, and the subsections of the section being read. */
+function TocPanel({ toc, under, active, onPick }: TocProps) {
+  const chain = new Set(active ? [active, ...(under.get(active) ?? [])] : []);
+  const shown = toc.filter((t) => t.level < 3 || chain.has(t.id) || chain.has((under.get(t.id) ?? []).at(-1) ?? ''));
+  return (
+    <nav aria-label="On this page" className="glass scroll-quiet sticky top-6 max-h-[calc(100dvh-3rem)] overflow-y-auto rounded-[24px] px-4 pb-3 pt-4">
+      <p className="mb-2.5 pl-1 text-caption font-semibold uppercase tracking-[0.14em] text-slate-500">On this page</p>
+      <ul className="border-l border-slate-900/10">
+        <AnimatePresence initial={false}>
+          {shown.map((t) => {
+            const on = t.id === active;
+            return (
+              <motion.li
+                key={t.id}
+                layout="position"
+                initial={t.level === 3 ? { opacity: 0, height: 0 } : false}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.18 }}
+                className={cx('relative', t.level === 1 && 'mt-2 first:mt-0')}
+              >
+                {on && <motion.span layoutId="nb-toc-bar" className="absolute -left-px bottom-1 top-1 w-[2px] rounded-full bg-violet-600" transition={SPRING_TAB} aria-hidden />}
+                <a
+                  href={href('notebooks', t.id)}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onPick(t.id);
+                  }}
+                  aria-current={on ? 'location' : undefined}
+                  className={cx(
+                    'block py-[5px] pr-1 text-[13px] leading-snug transition-colors',
+                    t.level === 1 ? 'pl-3 font-semibold' : t.level === 2 ? 'pl-5' : 'pl-8 text-[12.5px]',
+                    on ? 'text-violet-700' : chain.has(t.id) ? 'text-slate-900' : t.level === 1 ? 'text-slate-700 hover:text-slate-900' : 'text-slate-500 hover:text-slate-900',
+                  )}
+                >
+                  {t.text}
+                </a>
+              </motion.li>
+            );
+          })}
+        </AnimatePresence>
+      </ul>
+      <button type="button" onClick={() => onPick('top')} className="mt-3 inline-flex items-center gap-1.5 pl-1 text-caption font-semibold text-slate-500 hover:text-slate-900">
+        <ArrowUp className="h-3.5 w-3.5" /> Back to top
+      </button>
+    </nav>
+  );
+}
+
+/** "On this page" on smaller screens: a bar that stays in view and opens the full list. */
+function TocBar({ toc, under, active, onPick }: TocProps) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const cur = toc.find((t) => t.id === active);
+  const part = active ? toc.find((t) => t.level === 1 && (t.id === active || (under.get(active) ?? []).includes(t.id))) : undefined;
+
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [open]);
+
+  return (
+    <div ref={box} className="sticky top-[72px] z-30 mt-5 lg:top-4 xl:hidden">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="flex w-full items-center gap-2.5 rounded-full bg-white/90 py-2 pl-3.5 pr-3 text-left text-small shadow-[0_10px_30px_-14px_rgb(20_60_60/0.45)] ring-1 ring-slate-900/10 backdrop-blur-xl"
+      >
+        <ListTree className="h-4 w-4 shrink-0 text-violet-700" aria-hidden />
+        <span className="shrink-0 font-semibold text-slate-900">On this page</span>
+        <span className="min-w-0 flex-1 truncate text-slate-500">{cur ? (part && part.id !== cur.id ? `${part.text} · ${cur.text}` : cur.text) : ''}</span>
+        <ChevronDown className={cx('h-4 w-4 shrink-0 text-slate-500 transition-transform', open && 'rotate-180')} aria-hidden />
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.nav
+            aria-label="On this page"
+            initial={{ opacity: 0, y: -6, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.98 }}
+            transition={{ duration: 0.16 }}
+            className="scroll-quiet absolute inset-x-0 top-full mt-2 max-h-[min(60dvh,520px)] origin-top overflow-y-auto rounded-[20px] bg-white/[0.97] p-2 shadow-[0_24px_48px_-20px_rgb(20_60_60/0.45)] ring-1 ring-slate-900/10 backdrop-blur-xl"
+          >
+            <ul>
+              {toc.map((t) => (
+                <li key={t.id}>
+                  <a
+                    href={href('notebooks', t.id)}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setOpen(false);
+                      onPick(t.id);
+                    }}
+                    aria-current={t.id === active ? 'location' : undefined}
+                    className={cx(
+                      'block rounded-xl py-1.5 pr-2 text-small leading-snug',
+                      t.level === 1 ? 'mt-1 pl-2.5 font-semibold first:mt-0' : t.level === 2 ? 'pl-5' : 'pl-8 text-[12.5px]',
+                      t.id === active ? 'bg-violet-50 text-violet-800' : t.level === 1 ? 'text-slate-800' : 'text-slate-600',
+                    )}
+                  >
+                    {t.text}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </motion.nav>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/** How to run it, closing the page in the notebook's own code style. */
+function RunIt() {
+  const [copied, setCopied] = useState(false);
+  const text = RUN.map((r) => r.cmd).join('\n');
+  const copy = () => {
+    navigator.clipboard?.writeText(text).then(
+      () => {
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 1400);
+      },
+      () => undefined,
+    );
+  };
+  return (
+    <div className="nb-doc">
+      <section id={RUN_ID}>
+        <h1>Run it yourself</h1>
+        <p>Every output above is as saved in the notebook. To run it again, clone the repository and run these lines from its folder.</p>
+        <div className="cell">
+          <div className="code-copy-outer-scaffold">
+            <div className="sourceCode">
+              <pre className="sourceCode">
+                <code>
+                  {RUN.map((r) => (
+                    <span key={r.cmd} className="block">
+                      {r.cmd}
+                      {r.note && <span className="co">{`   # ${r.note}`}</span>}
+                    </span>
+                  ))}
+                </code>
+              </pre>
+            </div>
+            <button type="button" onClick={copy} className={cx('nb-copy', copied && 'is-done')} aria-label="Copy the commands" title="Copy the commands">
+              {copied ? <Check className="h-[15px] w-[15px]" /> : <Copy className="h-[15px] w-[15px]" />}
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function Skeleton() {
+  return (
+    <div className="space-y-3 pt-8" aria-label="Loading the notebook">
+      {[92, 80, 86, 40].map((w, i) => (
+        <div key={i} className="h-3.5 animate-pulse rounded bg-slate-100" style={{ width: `${w}%` }} />
+      ))}
+      <div className="!mt-6 h-28 animate-pulse rounded bg-slate-100/80" />
+      {[88, 70].map((w, i) => (
+        <div key={i} className="h-3.5 animate-pulse rounded bg-slate-100" style={{ width: `${w}%` }} />
+      ))}
+    </div>
   );
 }
 

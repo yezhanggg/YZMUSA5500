@@ -1,11 +1,11 @@
-// Pages live in the hash (#/results, #/notebooks/01_trends), so a static host only needs index.html.
+// Pages live in the hash (#/map, #/notebooks/part-1.-trends), so a static host only needs index.html.
 import { useSyncExternalStore } from 'react';
 
 /** The pages in the menu and the report (printed to the PDF, not linked). */
 export type Page = 'home' | 'slides' | 'map' | 'notebooks' | 'report';
 export interface Route {
   page: Page;
-  /** The notebook open on #/notebooks/<id>. */
+  /** The part after the page: a slide, or the section of the notebook on #/notebooks/<section id>. */
   sub: string | null;
 }
 
@@ -20,7 +20,7 @@ export function routeOf(hash: string): Route {
   return { page, sub: b ?? null };
 }
 
-/** The link to a page: "#/", "#/methods", "#/notebooks/01_trends". */
+/** The link to a page: "#/", "#/map", "#/notebooks/part-1.-trends". */
 export const href = (page: Page, sub?: string) => (page === 'home' ? '#/' : `#/${page}${sub ? `/${sub}` : ''}`);
 
 const subscribe = (cb: () => void) => {

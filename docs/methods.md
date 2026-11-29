@@ -64,7 +64,7 @@ Margins of error:
 Notebook `03_land_access.ipynb` (unchanged)
 
 - Developed land: share of each tract in NLCD classes 21-24, for 2010, 2019, 2025, with `rasterstats.zonal_stats(..., categorical=True)`
-- Jobs within 30 minutes by car from each tract center, OSMnx drive network, Dijkstra with a 1800 s cutoff, LODES 2024 block jobs. Philadelphia only. Harrisburg could not be downloaded on the run day, nor on a retry with Pittsburgh on Nov 26
+- Jobs within 30 minutes by car from each tract center, OSMnx drive network, Dijkstra with a 1800 s cutoff, LODES 2024 block jobs. Philadelphia, Pittsburgh and Harrisburg (924 tracts). Harrisburg and Pittsburgh timed out on Nov 10 and Nov 26 and were added on Nov 29 through a mirror
 - Output: `data/processed/access_tract.csv`
 
 ## 5. Does a backyard unit pay off?

@@ -57,11 +57,13 @@ Pennsylvania added about 1,070 km² of developed land from 2010 to 2025. 72% of 
 
 ## 4. Street network {#street-network}
 
-*Notebook 03.* OSMnx builds the Philadelphia street network. Each tract counts the jobs (LODES 2024) it can reach within 30 minutes by car.
+*Notebook 03.* OSMnx builds the street networks of Philadelphia, Pittsburgh and Harrisburg. Each tract counts the jobs (LODES 2024) it can reach within 30 minutes by car.
 
 - The median Philadelphia tract reaches about 1.4 million jobs, 90% of the jobs in the network area.
 - Center City and North Philadelphia reach the most. The far south and far northeast reach the least.
-- Harrisburg and Pittsburgh were planned too. The public OpenStreetMap servers were busy or timed out on every try (last retry Nov 26, 2026), so job access covers Philadelphia only. It is not used in the model for that reason.
+- The median Pittsburgh tract reaches about 718,000 jobs (75% of its area). The median Harrisburg tract reaches about 365,000 (77%).
+- The public OpenStreetMap servers timed out on Nov 10 and Nov 26, 2026. A mirror answered on Nov 29, so Harrisburg and Pittsburgh were added then.
+- Job access covers 924 of 3,445 tracts, so it is shown as context and not used in the model.
 
 <iframe class="viz" src="viz/job_access_map.html" height="520" loading="lazy" title="Jobs within 30 minutes"></iframe>
 <p class="viz-note">Interactive. Hover a tract to see the jobs it reaches within 30 minutes.</p>
