@@ -54,7 +54,7 @@ export function PlacesLegend() {
   const slot = useLegendSlot((s) => s.el);
   if (!show || slot) return null;
   return (
-    <div role="group" aria-label="Where to build map key" data-map-legend className="pointer-events-none absolute z-[5] max-w-[236px] rounded-xl bg-white/95 px-2.5 py-1.5 shadow-[0_6px_24px_-12px_rgba(15,23,42,0.35)] ring-1 ring-black/5 backdrop-blur" style={{ left: 'var(--attr-left, 12px)', top: 64 }}>
+    <div role="group" aria-label="Where to build map key" data-map-legend className="pointer-events-none absolute z-[5] max-w-[236px] glass rounded-2xl px-3 py-1.5" style={{ left: 'var(--attr-left, 12px)', top: 64 }}>
       <ul className="grid grid-cols-2 gap-x-2 gap-y-0.5">
         {LEGEND_ORDER.map((s) => (
           <li key={s} className="flex items-center gap-1 text-[11px] leading-tight text-slate-700">
@@ -91,7 +91,7 @@ export function PlaceLine({ spot }: { spot: Spot }) {
   const mode = useTool((s) => s.rule);
   const a = placeAnswer(r, mode);
   return (
-    <p className="flex flex-wrap items-center gap-x-1.5 rounded-xl bg-white px-3 py-2 text-small ring-1 ring-stone-200/80" aria-live="polite">
+    <p className="flex flex-wrap items-center gap-x-1.5 rounded-2xl bg-white/75 px-3 py-2 text-small ring-1 ring-white/80" aria-live="polite">
       <b className={cx('font-semibold', LINE_TONE[a.answer])}>{a.title}</b>
       {a.notLaw && <NotLaw />}
     </p>

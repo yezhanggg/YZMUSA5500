@@ -63,7 +63,7 @@ export function Card({ title, tag, children, fold, bare }: { title: string; tag:
     </>
   );
   return (
-    <section className="rounded-2xl bg-white p-4 ring-1 ring-stone-200/80">
+    <section className="rounded-3xl bg-white/75 p-4 ring-1 ring-white/80">
       {foldable ? (
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className={cx('tap flex w-full items-center justify-between gap-2 text-left text-body font-semibold text-slate-900', shown && 'mb-3')}>
           {head}
@@ -112,7 +112,7 @@ export function RoomCard({ spot, bare }: { spot: Spot; bare?: boolean }) {
               <span className="font-semibold text-violet-800">{Math.round(share(room.mid) * 100)}%</span> of lots{room.measured ? '' : `, range ${Math.round(share(room.low) * 100)}% to ${Math.round(share(room.high) * 100)}%`}
             </div>
           </div>
-          <p className="mt-2 rounded-lg bg-stone-50 px-3 py-2 text-small text-slate-600">
+          <p className="mt-2 rounded-xl bg-white/55 px-3 py-2 text-small text-slate-600">
             {room.measured ? 'Measured: every lot record in this tract was tested.' : room.outside ? 'Modelled, and this tract is unlike the city tracts the model learned from, so the range is wide.' : 'Modelled from the housing mix and density of this tract.'} {ROOM_SENTENCE}
           </p>
         </>
@@ -154,7 +154,7 @@ export function DemandCard({ spot, bare }: { spot: Spot; bare?: boolean }) {
         ))}
       </div>
 
-      <div className="mt-3 rounded-xl bg-stone-50 p-3 ring-1 ring-stone-200/70">
+      <div className="mt-3 rounded-2xl bg-white/55 p-3 ring-1 ring-stone-200/70">
         <div className="mb-2 flex items-baseline justify-between gap-2 text-caption">
           <span className="font-semibold text-slate-700">Rent vs monthly cost</span>
           <span className="text-slate-500">{fmt(adu.size)} sq ft at ${COST_PSF[costLevel]} / sq ft, {(payRate * 100).toFixed(2)}%</span>
@@ -210,7 +210,7 @@ export function RulesCard({ spot, bare }: { spot: Spot; bare?: boolean }) {
       {ruleMode === 'hb2186' ? (
         <div className="space-y-2 text-small leading-snug text-slate-700">
           <p>{HB2186.rule}</p>
-          <p className="rounded-lg bg-stone-50 px-3 py-2 text-slate-600 ring-1 ring-stone-200/70">{HB2186.status}</p>
+          <p className="rounded-xl bg-white/55 px-3 py-2 text-slate-600 ring-1 ring-stone-200/70">{HB2186.status}</p>
           <p className="text-caption text-slate-500">{HB2186.sb1346}</p>
         </div>
       ) : (
@@ -288,7 +288,7 @@ function TractWindows({ t }: { t: Spot['tract'] }) {
   const growth: [string, string][] = [['People', 'pop'], ['Homes', 'units'], ['Rent', 'rent']];
   if (!WIN_KEYS.some((w) => v(`pop_${w}`) != null)) return null;
   return (
-    <div className="mt-3 rounded-xl bg-stone-50 p-3 ring-1 ring-stone-200/70">
+    <div className="mt-3 rounded-2xl bg-white/55 p-3 ring-1 ring-stone-200/70">
       <div className="text-caption font-semibold text-slate-700">This tract in three ACS windows</div>
       <table className="mt-1.5 w-full text-small">
         <thead>

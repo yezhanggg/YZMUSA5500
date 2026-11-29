@@ -2,6 +2,8 @@
 // `extra` sits on the title row next to the fold button (a switch), outside it, so both stay their own control.
 import { useState, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { SPRING_FOLD } from '../../components/primitives';
 import { cx } from '../../lib/cx';
 
 function readOpen(key: string, fallback: boolean) {
@@ -28,11 +30,17 @@ export default function FoldCard({ title, storageKey, extra, titleId, titleHint,
       <div className="flex items-center gap-2">
         <button type="button" onClick={toggle} aria-expanded={open} title={titleHint} className="tap flex min-w-0 flex-1 items-center justify-between gap-2 py-2 pl-0 text-left text-caption font-semibold uppercase tracking-[0.12em] text-stone-500 hover:text-slate-900">
           <span id={titleId}>{title}</span>
-          <ChevronDown className={cx('h-4 w-4 shrink-0 text-slate-400 transition-transform', open && 'rotate-180')} aria-hidden />
+          <ChevronDown className={cx('h-4 w-4 shrink-0 text-slate-400 transition-transform duration-300', open && 'rotate-180')} aria-hidden />
         </button>
         {extra}
       </div>
-      {open && <div className={bodyClass ?? 'pb-3 pt-1'}>{children}</div>}
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div key="body" className="overflow-hidden" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={SPRING_FOLD}>
+            <div className={bodyClass ?? 'pb-3 pt-1'}>{children}</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }

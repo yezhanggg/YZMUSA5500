@@ -20,7 +20,7 @@ export default function DocPage({ page }: { page: DocId }) {
   const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   return (
     <div className={cx('mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6', side && 'lg:grid-cols-[minmax(0,1fr)_220px]')}>
-      <article className="min-w-0">
+      <article className="glass-panel bh-stagger min-w-0 rounded-[32px] p-6 sm:p-10">
         <p className="text-caption font-semibold uppercase tracking-[0.14em] text-violet-700">MUSA 5500</p>
         <h1 className="mt-1 font-display text-[34px] font-bold leading-tight tracking-tight text-slate-900">{title}</h1>
         {page === 'report' && (
@@ -42,7 +42,7 @@ export default function DocPage({ page }: { page: DocId }) {
       </article>
       {side && (
         <aside className="hidden lg:block">
-          <nav aria-label="On this page" className="sticky top-24 max-h-[calc(100dvh-8rem)] overflow-y-auto scroll-quiet">
+          <nav aria-label="On this page" className="glass scroll-quiet sticky top-24 max-h-[calc(100dvh-8rem)] overflow-y-auto rounded-3xl p-4">
             <p className="mb-2 text-caption font-semibold uppercase tracking-[0.12em] text-slate-500">On this page</p>
             <ul className="space-y-0.5 border-l border-stone-200">
               {toc.map((t) => (

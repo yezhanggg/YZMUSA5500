@@ -166,21 +166,33 @@ input[type='range'].weight:focus-visible::-webkit-slider-thumb {
 
 /* Click ripple: a violet ring that grows and fades, then is removed */
 .bh-ripple {
-  width: 36px;
-  height: 36px;
-  border-radius: 999px;
-  border: 2px solid rgb(31 94 90 / 0.8);
-  background: rgb(31 94 90 / 0.12);
+  position: relative;
+  width: 40px;
+  height: 40px;
   pointer-events: none;
-  animation: bh-ripple 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.bh-ripple::before,
+.bh-ripple::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  border: 2px solid rgb(31 94 90 / 0.85);
+  background: radial-gradient(circle, rgb(201 180 88 / 0.35), rgb(31 94 90 / 0.08) 60%, transparent 70%);
+  animation: bh-ripple 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.bh-ripple::after {
+  animation-delay: 0.16s;
+  border-color: rgb(201 180 88 / 0.9);
+  background: none;
 }
 @keyframes bh-ripple {
   from {
-    transform: scale(0.3);
+    transform: scale(0.2);
     opacity: 1;
   }
   to {
-    transform: scale(2.2);
+    transform: scale(2.6);
     opacity: 0;
   }
 }
@@ -205,8 +217,10 @@ input[type='range'].weight:focus-visible::-webkit-slider-thumb {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bh-ripple {
-    animation: none;
+  .bh-ripple,
+  .bh-ripple::before,
+  .bh-ripple::after {
+    animation: none !important;
     opacity: 0;
   }
   .shimmer-text {
@@ -471,9 +485,163 @@ input[type='range'].weight:focus-visible::-webkit-slider-thumb {
 }
 
 /* Explore: the label under the mouse (hover.ts) */
-.bh-hover .maplibregl-popup-content { padding: 6px 10px; border-radius: 10px; box-shadow: 0 8px 24px -8px rgba(15, 23, 42, 0.3); font: inherit; pointer-events: none; }
-.bh-hover { pointer-events: none; }
+.bh-hover .maplibregl-popup-content { padding: 8px 12px; border-radius: 16px; background: rgb(255 255 255 / 0.72); -webkit-backdrop-filter: blur(16px) saturate(170%); backdrop-filter: blur(16px) saturate(170%); border: 1px solid rgb(255 255 255 / 0.75); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 14px 34px -12px rgba(20, 60, 60, 0.4); font: inherit; pointer-events: none; animation: bh-pop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) both; transform-origin: bottom center; }
+.bh-hover { pointer-events: none; z-index: 45; }
 .bh-hover .maplibregl-popup-tip { display: none; }
 .bh-hover-title { font-weight: 600; font-size: 13px; color: #0f172a; line-height: 1.25; }
 .bh-hover-sub { font-size: 11px; color: #64748b; line-height: 1.25; }
 .bh-hover-value { margin-top: 2px; font-size: 12px; color: #1f5e5a; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ---------------------------------------------------------------- Glass and motion */
+/* Glass: frosted panels over the map and the soft background. `glass` for chrome (buttons, pills),
+   `glass-panel` for panels with reading text, a little less see-through. */
+.glass,
+.glass-panel,
+.glass-dark {
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+  border: 1px solid rgb(255 255 255 / 0.7);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.85),
+    inset 0 -1px 0 rgb(255 255 255 / 0.25),
+    0 18px 48px -20px rgb(20 60 60 / 0.38),
+    0 2px 6px -2px rgb(20 60 60 / 0.1);
+}
+.glass {
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.74), rgb(255 255 255 / 0.5));
+}
+.glass-panel {
+  background: linear-gradient(165deg, rgb(255 255 255 / 0.86), rgb(250 250 247 / 0.72));
+}
+.glass-dark {
+  background: linear-gradient(160deg, rgb(20 60 60 / 0.9), rgb(17 47 49 / 0.78));
+  border-color: rgb(255 255 255 / 0.16);
+  color: #fff;
+}
+/* Cards inside a glass panel */
+.glass-inset {
+  background: rgb(255 255 255 / 0.55);
+  border: 1px solid rgb(255 255 255 / 0.8);
+  box-shadow: 0 6px 18px -12px rgb(20 60 60 / 0.3);
+}
+
+/* A press: every button gives a little */
+button:not(:disabled),
+a.tap,
+[role='radio'] {
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+  transition-duration: 0.18s;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+button:not(:disabled):active,
+a.tap:active {
+  transform: scale(0.965);
+}
+
+/* Things that appear: rise in one after another (keyed, so they play again for each new pick) */
+.bh-stagger > * {
+  animation: bh-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.bh-stagger > :nth-child(2) { animation-delay: 0.05s; }
+.bh-stagger > :nth-child(3) { animation-delay: 0.1s; }
+.bh-stagger > :nth-child(4) { animation-delay: 0.15s; }
+.bh-stagger > :nth-child(5) { animation-delay: 0.2s; }
+.bh-stagger > :nth-child(6) { animation-delay: 0.25s; }
+.bh-stagger > :nth-child(7) { animation-delay: 0.3s; }
+.bh-stagger > :nth-child(n + 8) { animation-delay: 0.35s; }
+@keyframes bh-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes bh-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.86);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+/* The soft moving background behind the pages and the slides */
+.aurora {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: #f4f2ec;
+  pointer-events: none;
+}
+.aurora span {
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(70px);
+  opacity: 0.55;
+  will-change: transform;
+}
+.aurora span:nth-child(1) {
+  width: 46vw;
+  height: 46vw;
+  left: -10vw;
+  top: -14vw;
+  background: #aed0cc;
+  animation: aurora-a 26s ease-in-out infinite alternate;
+}
+.aurora span:nth-child(2) {
+  width: 38vw;
+  height: 38vw;
+  right: -8vw;
+  top: 10vh;
+  background: #e8dca6;
+  animation: aurora-b 30s ease-in-out infinite alternate;
+}
+.aurora span:nth-child(3) {
+  width: 42vw;
+  height: 42vw;
+  left: 28vw;
+  bottom: -22vw;
+  background: #c9e2d6;
+  animation: aurora-c 34s ease-in-out infinite alternate;
+}
+.aurora::after {
+  /* a fine grain so the blur does not band */
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+@keyframes aurora-a {
+  to { transform: translate(14vw, 10vh) scale(1.15); }
+}
+@keyframes aurora-b {
+  to { transform: translate(-12vw, 16vh) scale(0.9); }
+}
+@keyframes aurora-c {
+  to { transform: translate(-10vw, -12vh) scale(1.1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bh-stagger > *,
+  .bh-hover .maplibregl-popup-content {
+    animation: none !important;
+  }
+  .aurora span {
+    animation: none;
+  }
+  button:not(:disabled):active,
+  a.tap:active {
+    transform: none;
+  }
+}

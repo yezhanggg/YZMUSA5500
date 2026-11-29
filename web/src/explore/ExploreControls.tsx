@@ -5,7 +5,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Pause, Play, RotateCcw } from 'lucide-react';
-import { Segmented } from '../components/primitives';
+import { AnimatePresence, motion } from 'motion/react';
+import { SPRING_FOLD, SPRING_TAB, Segmented } from '../components/primitives';
 import { cx } from '../lib/cx';
 import { footprint, isBase, payShare, sides, type CostLevel } from '../lib/adu';
 import { BASE, BED_LABEL, BED_SIZE, COST_PSF, HEADLINE, NUMBERS, RATE, ROOM_SENTENCE, SIZE_MAX, SIZE_MIN, SIZE_STEP, type Bed, type Stories } from '../lib/numbers';
@@ -80,7 +81,8 @@ function DataLayers() {
               {g.layers.map((l) => {
                 const on = l.id === active;
                 return (
-                  <div key={l.id} className={cx('border-l-2 transition-colors', on ? 'border-violet-700 bg-white/70' : 'border-transparent')}>
+                  <div key={l.id} className="relative rounded-2xl">
+                    {on && <motion.div layoutId="layer-on" className="glass-inset absolute inset-0 rounded-2xl" transition={SPRING_TAB} aria-hidden />}
                     <button
                       type="button"
                       role="radio"
@@ -89,19 +91,23 @@ function DataLayers() {
                       data-layer={l.id}
                       onClick={() => pick(l.id)}
                       title={l.hint}
-                      className={cx('tap flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left', !on && 'hover:bg-white/70')}
+                      className={cx('tap relative flex w-full items-center gap-2 rounded-2xl px-2.5 py-1.5 text-left transition-colors', !on && 'hover:bg-white/55')}
                     >
-                      <span aria-hidden className={cx('grid h-3.5 w-3.5 shrink-0 place-items-center rounded-full ring-1', on ? 'bg-violet-600 ring-violet-600' : 'bg-white ring-stone-300')}>
-                        {on && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
+                      <span aria-hidden className={cx('grid h-4 w-4 shrink-0 place-items-center rounded-full ring-1 transition-colors duration-300', on ? 'bg-violet-600 ring-violet-600 shadow-[0_0_0_4px_rgb(79_145_139/0.18)]' : 'bg-white/80 ring-stone-300')}>
+                        {on && <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 600, damping: 18 }} className="h-1.5 w-1.5 rounded-full bg-white" />}
                       </span>
                       <span className={cx('min-w-0 flex-1 truncate text-small font-semibold', on ? 'text-violet-900' : 'text-slate-800')}>{l.name}</span>
                     </button>
-                    {on && (
-                      <div className="space-y-2.5 px-2 pb-2.5 pt-0.5" data-layer-detail={l.id}>
-                        <LegendHere id={l.id} />
-                        <LayerSettings id={l.id} />
-                      </div>
-                    )}
+                    <AnimatePresence initial={false}>
+                      {on && (
+                        <motion.div key="detail" className="relative overflow-hidden" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={SPRING_FOLD}>
+                          <div className="space-y-2.5 px-2.5 pb-2.5 pt-0.5" data-layer-detail={l.id}>
+                            <LegendHere id={l.id} />
+                            <LayerSettings id={l.id} />
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
                 );
               })}
@@ -141,7 +147,7 @@ function LegendHere({ id }: { id: LayerId }) {
   const slot = useLegendSlot((s) => s.el);
   if (!slot) return <LayerLegend id={id} />;
   return createPortal(
-    <div role="group" aria-label={`${LAYER_NAME[id]} map legend`} className="max-h-[50vh] overflow-y-auto rounded-2xl bg-white/95 px-4 py-3 shadow-[0_10px_40px_-10px_rgba(15,23,42,0.28)] ring-1 ring-black/5 backdrop-blur" data-layer-legend={id}>
+    <div role="group" aria-label={`${LAYER_NAME[id]} map legend`} className="max-h-[50vh] overflow-y-auto glass rounded-3xl px-4 py-3" data-layer-legend={id}>
       <p className="mb-2 text-small font-semibold text-slate-900">{LAYER_NAME[id]}</p>
       <LayerLegend id={id} />
     </div>,
@@ -333,7 +339,7 @@ function PayoffPick() {
         <input id="pay-rate" type="range" className="weight mt-1" min={0.03} max={0.1} step={0.0025} value={payRate} onChange={(e) => set({ payRate: Number(e.target.value) })} style={{ ['--pct' as string]: `${((payRate - 0.03) / 0.07) * 100}%` }} />
       </div>
       {share && (
-        <p className="rounded-lg bg-white px-2.5 py-1.5 text-small text-slate-700 ring-1 ring-stone-200" aria-live="polite" title={`${fmt(Math.round(share.yes * share.tracts))} of ${fmt(share.tracts)} tracts. Close in ${Math.round(share.maybe * 100)}%. Estimate. Base case: 1-bedroom rent, $250 per sq ft, ${(RATE * 100).toFixed(2)}%: ${Math.round(HEADLINE.pays_share * 100)}% of tracts.`}>
+        <p className="rounded-xl bg-white/70 px-3 py-1.5 text-small text-slate-700 ring-1 ring-white" aria-live="polite" title={`${fmt(Math.round(share.yes * share.tracts))} of ${fmt(share.tracts)} tracts. Close in ${Math.round(share.maybe * 100)}%. Estimate. Base case: 1-bedroom rent, $250 per sq ft, ${(RATE * 100).toFixed(2)}%: ${Math.round(HEADLINE.pays_share * 100)}% of tracts.`}>
           Pays off in <b className="text-emerald-700 tnum">{Math.round(share.yes * 100)}%</b> of tracts
         </p>
       )}
@@ -473,7 +479,7 @@ function ForecastSettings() {
         <SettingLabel extra={forecast !== 'current' ? <NotLaw /> : undefined}>Scenario</SettingLabel>
         <Segmented<Forecast> full label="ADUs by 2031 scenario" value={forecast} onChange={(v) => set({ forecast: v })} options={FORECASTS.map((f) => ({ value: f, label: FORECAST_LABEL[f], hint: FORECAST_HINT[f] }))} className="bg-white/70" />
       </div>
-      <dl className="divide-y divide-stone-100 rounded-lg bg-white text-caption ring-1 ring-stone-200/80" title="Statewide, mid case with the low to high range. Arithmetic, not a forecast. Both bills die on Nov 30, 2026 if not enacted.">
+      <dl className="divide-y divide-stone-100 rounded-2xl bg-white/70 text-caption ring-1 ring-white" title="Statewide, mid case with the low to high range. Arithmetic, not a forecast. Both bills die on Nov 30, 2026 if not enacted.">
         {FORECASTS.map((f) => (
           <div key={f} className={cx('flex items-baseline justify-between gap-2 px-2.5 py-1', f === forecast && 'bg-violet-50')}>
             <dt className={cx(f === forecast ? 'font-semibold text-slate-900' : 'text-slate-600')}>{FORECAST_LABEL[f]}</dt>

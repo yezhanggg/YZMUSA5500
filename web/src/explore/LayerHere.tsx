@@ -110,7 +110,7 @@ export default function LayerHere({ spot }: { spot: Spot }) {
   useEffect(() => redrawPick(), [layer, level, spot]);
   const r = readLayer(facts);
   return (
-    <section aria-label="This layer here" data-layer-here={layer} className="overflow-hidden rounded-2xl bg-white ring-1 ring-stone-200/80">
+    <section aria-label="This layer here" data-layer-here={layer} className="overflow-hidden rounded-3xl bg-white/75 ring-1 ring-white/80">
       <div className="px-4 pb-3 pt-3">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption">
           <span className="font-semibold text-violet-700">This layer here</span>

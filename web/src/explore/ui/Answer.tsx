@@ -1,5 +1,8 @@
 // The answer box, the checklist rows and the closed folds of the Details panel. Nothing here decides a rule.
 import { useState, type ReactNode } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import Tilt from '../../components/Tilt';
+import { SPRING_FOLD } from '../../components/primitives';
 import { Check, ChevronDown, CircleHelp, Clock, X } from 'lucide-react';
 import { cx } from '../../lib/cx';
 import type { Answer, RowState } from './types';
@@ -30,10 +33,11 @@ export const NotLaw = ({ className }: { className?: string }) => (
 export function AnswerBox({ answer, title, sub, notLaw, icon, label, data }: { answer: Answer; title: string; sub: ReactNode; notLaw?: boolean; icon?: ReactNode; label: string; data?: Record<string, string> }) {
   const L = ANSWER_LOOK[answer];
   return (
-    <section aria-label={label} aria-live="polite" data-answer={answer} {...data} className={cx('flex items-center gap-3 rounded-2xl px-4 py-3 ring-1', L.box)}>
-      <span className={cx('grid h-10 w-10 shrink-0 place-items-center rounded-full', L.icon)} aria-hidden>
+    <Tilt className="rounded-3xl" max={5} lift={false}>
+    <motion.section aria-label={label} aria-live="polite" data-answer={answer} {...data} className={cx('flex items-center gap-3 rounded-3xl px-4 py-3.5 shadow-[0_10px_28px_-16px_rgb(20_60_60/0.45)] ring-1', L.box)} initial={{ opacity: 0, scale: 0.94, y: 8 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 22 }}>
+      <motion.span className={cx('grid h-11 w-11 shrink-0 place-items-center rounded-2xl shadow-[0_6px_14px_-6px_rgb(0_0_0/0.35)]', L.icon)} aria-hidden initial={{ scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 14, delay: 0.12 }}>
         {icon ?? ANSWER_ICON[answer]}
-      </span>
+      </motion.span>
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-x-2">
           <h3 className={cx('font-display text-display font-bold leading-tight', L.title)}>{title}</h3>
@@ -41,7 +45,8 @@ export function AnswerBox({ answer, title, sub, notLaw, icon, label, data }: { a
         </div>
         <p className={cx('text-body font-medium', L.line)}>{sub}</p>
       </div>
-    </section>
+    </motion.section>
+    </Tilt>
   );
 }
 
@@ -90,7 +95,7 @@ export function Row({ state, stateLabel, name, value, children, data, icon }: { 
 export const Rows = ({ label, title, children }: { label: string; title?: string; children: ReactNode }) => (
   <section aria-label={label}>
     {title && <h3 className="mb-1.5 px-1 text-small font-semibold text-slate-900">{title}</h3>}
-    <ul className="divide-y divide-stone-100 overflow-hidden rounded-xl bg-white ring-1 ring-stone-200/80">{children}</ul>
+    <ul className="divide-y divide-stone-100 overflow-hidden rounded-2xl bg-white/75 ring-1 ring-white/80">{children}</ul>
   </section>
 );
 
@@ -102,15 +107,21 @@ export function Fold({ title, children }: { title: string; children: ReactNode }
     <section aria-label={title} className="border-t border-stone-100 first:border-t-0">
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="tap flex w-full items-center justify-between gap-2 py-2.5 text-left text-body font-semibold text-slate-900">
         {title}
-        <ChevronDown className={cx('h-4 w-4 shrink-0 text-slate-400 transition-transform', open && 'rotate-180')} aria-hidden />
+        <ChevronDown className={cx('h-4 w-4 shrink-0 text-slate-400 transition-transform duration-300', open && 'rotate-180')} aria-hidden />
       </button>
-      {open && <div className="pb-3">{children}</div>}
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div key="body" className="overflow-hidden" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={SPRING_FOLD}>
+            <div className="pb-3">{children}</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }
 
 export function Folds({ children }: { children: ReactNode }) {
-  return <div className="rounded-2xl bg-white px-4 ring-1 ring-stone-200/80">{children}</div>;
+  return <div className="glass-inset rounded-3xl px-4">{children}</div>;
 }
 
 /** One short line under the answer. The full notice is its hover text. */

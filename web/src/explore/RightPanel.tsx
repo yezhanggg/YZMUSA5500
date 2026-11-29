@@ -41,7 +41,7 @@ export function ReportStack() {
   // Where to Build: the municipality's answer first, four short rows, then the payoff and room rows folded.
   if (legal && spot)
     return (
-      <div className="space-y-3">
+      <div key={spot ? `${spot.n}-${legal}-${level}` : `none-${level}`} className="bh-stagger space-y-3">
         <LayerHere spot={spot} />
         <PlaceAnswer spot={spot} />
         <PlaceRows spot={spot} />
@@ -55,7 +55,7 @@ export function ReportStack() {
       </div>
     );
   return (
-    <div className="space-y-3">
+    <div key={spot ? `${spot.n}-${legal}-${level}` : `none-${level}`} className="bh-stagger space-y-3">
       {msg && !spot && <p className="rounded-xl bg-rose-50 px-3 py-2.5 text-small text-rose-800 ring-1 ring-rose-200">{msg}</p>}
       {!spot && !counties && <p className="px-1 text-small text-slate-600">Click a tract, town or county on the map to see this layer there, how it compares with Pennsylvania, and a short takeaway.</p>}
       {counties && !spot && <CountyTable />}
@@ -79,7 +79,7 @@ export default function RightPanel({ style, drawer, onClose, below }: { style: R
   // The same elements while the width changes, so a drag only re-lays out the panel and re-renders nothing inside.
   const header = useMemo(
     () => (
-      <PanelHeader title={head?.label ?? 'Details'} sub={spot && legal ? <HeadSub spot={spot} text={head?.sub} /> : head?.sub} actions={onClose && <IconButton label="Hide the details" onClick={onClose}><PanelRightClose className="h-4 w-4" /></IconButton>}>
+      <PanelHeader title={<motion.span key={head?.label ?? 'Details'} className="inline-block" initial={{ opacity: 0, y: 10, filter: 'blur(4px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={SPRING_PANEL}>{head?.label ?? 'Details'}</motion.span>} sub={spot && legal ? <HeadSub spot={spot} text={head?.sub} /> : head?.sub} actions={onClose && <IconButton label="Hide the details" onClick={onClose}><PanelRightClose className="h-4 w-4" /></IconButton>}>
         {busy && <div className="mt-2 h-0.5 overflow-hidden rounded-full bg-violet-100"><motion.div className="h-full w-1/3 rounded-full bg-violet-500" animate={{ x: ['-100%', '300%'] }} transition={{ repeat: Infinity, duration: 1, ease: 'easeInOut' }} /></div>}
       </PanelHeader>
     ),
@@ -101,9 +101,9 @@ export default function RightPanel({ style, drawer, onClose, below }: { style: R
     <MotionConfig reducedMotion="user">
       <motion.div
         // Slides in from the right edge and out to it (hide and show, laptop drawer).
-        initial={{ x: '108%' }}
-        animate={{ x: 0 }}
-        exit={{ x: '108%' }}
+        initial={{ x: '108%', scale: 0.96, opacity: 0.4 }}
+        animate={{ x: 0, scale: 1, opacity: 1 }}
+        exit={{ x: '108%', scale: 0.96, opacity: 0.4 }}
         transition={SPRING_PANEL}
         className={cx(drawer ? 'absolute z-40' : 'absolute z-20')}
         style={style}

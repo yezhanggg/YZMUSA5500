@@ -9,7 +9,7 @@ import { SPRING_TAB } from '../components/primitives';
 import { reduced, setView3d } from './actions';
 import { mapRef, useTool } from './store';
 
-const SHELL = 'bg-white/95 shadow-[0_6px_24px_-12px_rgba(15,23,42,0.35)] ring-1 ring-black/5 backdrop-blur';
+const SHELL = 'glass';
 const BTN = 'tap grid h-9 w-10 place-items-center text-slate-700 transition-colors hover:bg-stone-100 hover:text-slate-900';
 
 export default function MapControls({ style, size = 'full', row, tight }: { style?: CSSProperties; size?: 'full' | 'compact' | 'switch'; row?: boolean; tight?: boolean }) {

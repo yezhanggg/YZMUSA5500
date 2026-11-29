@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import { cx } from '../lib/cx';
 
-export const PANEL = 'flex flex-col overflow-hidden rounded-2xl bg-white/95 shadow-[0_10px_40px_-10px_rgba(15,23,42,0.28)] ring-1 ring-black/5 backdrop-blur';
+export const PANEL = 'glass-panel flex flex-col overflow-hidden rounded-[28px]';
 export const PANEL_BODY = 'scroll-quiet min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4';
 
 export function PanelHeader({ eyebrow, title, sub, actions, children }: { eyebrow?: ReactNode; title: ReactNode; sub?: ReactNode; actions?: ReactNode; children?: ReactNode }) {
@@ -23,7 +23,7 @@ export function PanelHeader({ eyebrow, title, sub, actions, children }: { eyebro
 
 export function IconButton({ label, onClick, children, className }: { label: string; onClick: () => void; children: ReactNode; className?: string }) {
   return (
-    <button type="button" onClick={onClick} aria-label={label} title={label} className={cx('tap grid h-9 w-9 place-items-center rounded-lg text-slate-500 transition hover:bg-stone-100 hover:text-slate-900', className)}>
+    <button type="button" onClick={onClick} aria-label={label} title={label} className={cx('tap grid h-9 w-9 place-items-center rounded-full text-slate-500 transition hover:bg-white/80 hover:text-slate-900 hover:shadow-sm', className)}>
       {children}
     </button>
   );

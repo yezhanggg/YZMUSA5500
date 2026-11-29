@@ -7,10 +7,11 @@ import Home from './site/Home';
 import DocPage from './site/DocPage';
 import Notebooks, { NotebookView } from './site/Notebooks';
 import Footer from './site/Footer';
-import Slides from './site/Slides';
+import Aurora from './site/Aurora';
 import { NOTEBOOKS } from './site/config';
 
 const ExplorePage = lazy(() => import('./explore/ExplorePage'));
+const Slides = lazy(() => import('./site/Slides'));
 
 const TITLE: Record<Page, string> = {
   home: 'Housing Demand and ADUs in Pennsylvania',
@@ -34,7 +35,15 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [page, sub]);
 
-  if (page === 'slides') return <Slides sub={sub} />;
+  if (page === 'slides')
+    return (
+      <>
+        <Aurora />
+        <Suspense fallback={<div className="grid h-dvh place-items-center"><span className="shimmer-text text-body font-medium">Loading the slides…</span></div>}>
+          <Slides sub={sub} />
+        </Suspense>
+      </>
+    );
 
   if (page === 'map')
     return (
@@ -55,6 +64,7 @@ export default function App() {
   if (notebook)
     return (
       <div className="flex h-dvh flex-col">
+        <Aurora />
         <SiteHeader />
         <NotebookView nb={notebook} />
       </div>
@@ -62,6 +72,7 @@ export default function App() {
 
   return (
     <div className="flex min-h-dvh flex-col">
+      <Aurora />
       <SiteHeader />
       <main className="flex-1">
         {page === 'home' && <Home />}

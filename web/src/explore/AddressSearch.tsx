@@ -70,7 +70,7 @@ export default function AddressSearch() {
         <label htmlFor="address" className="sr-only">
           Search an address in Pennsylvania
         </label>
-        <input id="address" value={text} onChange={(e) => setText(e.target.value)} placeholder="Search an address" autoComplete="off" className="min-w-0 flex-1 rounded-lg bg-stone-50 px-3 py-2 text-small text-slate-900 ring-1 ring-stone-200 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-violet-400" />
+        <input id="address" value={text} onChange={(e) => setText(e.target.value)} placeholder="Search an address" autoComplete="off" className="min-w-0 flex-1 rounded-xl bg-white/55 px-3 py-2 text-small text-slate-900 ring-1 ring-stone-200 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-violet-400" />
         <button type="submit" aria-label="Search" className="tap grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-violet-600 text-white hover:bg-violet-700">
           <Search className="h-4 w-4" />
         </button>

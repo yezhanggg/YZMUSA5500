@@ -3,8 +3,8 @@ import { REPO_URL, TOOL_URL } from './config';
 
 export default function Footer() {
   return (
-    <footer className="border-t border-stone-300">
-      <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-caption text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+    <footer className="px-3 pb-3 sm:px-5">
+      <div className="glass mx-auto flex max-w-6xl flex-col gap-2 rounded-[28px] px-5 py-5 text-caption text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-7">
         <p>
           MUSA 5500 Geospatial Data Science in Python, Fall 2026. Part of{' '}
           <a className="font-semibold text-violet-700 hover:text-violet-900" href={TOOL_URL}>

@@ -11,6 +11,7 @@ The results are shown in four ways. Each one is built for a different reader.
 | Notebook charts and maps | Altair and folium (GeoPandas `.explore()`) | Anyone checking the method |
 | The web map (the tool) | React, MapLibre GL and GeoJSON from `web/build_data.py` | Planners, homeowners, the public |
 | The slides | The same website, as a short deck | The class presentation |
+| The home page trip | A canvas dot map of the tract payoff test, with a path drawn town by town (`web/build_route.py`) | Anyone landing on the site |
 
 ## The tool
 

@@ -1,6 +1,7 @@
 // Notebooks & Code: the four notebooks as run (public/notebooks/<id>.html, made with jupyter nbconvert by
 // render_notebooks.py, never run again here), then how to run everything yourself. The package list is read from
 // ../requirements.txt at build time (virtual:docs).
+import { motion } from 'motion/react';
 import { ArrowLeft, ArrowRight, Download, ExternalLink } from 'lucide-react';
 import { REQUIREMENTS } from 'virtual:docs';
 import { NOTEBOOKS, REPO_URL, asset, repoFile, type Notebook } from './config';
@@ -45,9 +46,9 @@ export default function Notebooks() {
         </a>
         .
       </p>
-      <ol className="mt-8 border-t border-slate-900">
+      <ol className="bh-stagger mt-8 space-y-4">
         {NOTEBOOKS.map((nb) => (
-          <li key={nb.id} className="grid gap-x-6 gap-y-2 border-b border-stone-300 py-5 sm:grid-cols-[3rem_minmax(0,1fr)_auto]">
+          <li key={nb.id} className="glass grid gap-x-6 gap-y-2 rounded-[26px] p-5 transition-transform duration-300 hover:-translate-y-1 sm:grid-cols-[3rem_minmax(0,1fr)_auto] sm:p-6">
             <span className="font-display text-[28px] font-semibold leading-none text-violet-800 tnum">{nb.n}</span>
             <div className="min-w-0">
               <h2 className="font-display text-title font-semibold text-slate-900">
@@ -67,7 +68,7 @@ export default function Notebooks() {
               </p>
             </div>
             <div className="flex items-start gap-4 text-small sm:flex-col sm:items-end sm:gap-1.5">
-              <a href={href('notebooks', nb.id)} className="inline-flex items-center gap-1.5 rounded-md bg-violet-800 px-3 py-1.5 font-semibold text-white hover:bg-violet-900">
+              <a href={href('notebooks', nb.id)} className="tap inline-flex items-center gap-1.5 rounded-full bg-violet-800 px-4 py-2 font-semibold text-white shadow-[0_8px_20px_-8px_rgb(20_60_60/0.7)] hover:bg-violet-900">
                 Open <ArrowRight className="h-3.5 w-3.5" />
               </a>
               <a className="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-slate-900" href={repoFile(`notebooks/${nb.id}.ipynb`)} target="_blank" rel="noreferrer">
@@ -86,7 +87,7 @@ export default function Notebooks() {
         </a>
         . The logic of each step is a Python module in <code className="text-small">pipeline/tract/</code>.
       </p>
-      <pre className="mt-3 overflow-x-auto rounded-md bg-slate-900 px-4 py-3 text-small leading-relaxed text-slate-100">
+      <pre className="mt-3 overflow-x-auto rounded-2xl bg-slate-900 px-4 py-3 text-small leading-relaxed text-slate-100">
         <code>{RUN}</code>
       </pre>
       <p className="mt-4 text-small text-slate-600">
@@ -112,7 +113,7 @@ export default function Notebooks() {
   );
 }
 
-const BAR_LINK = 'inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 font-semibold text-slate-700 ring-1 ring-stone-300 hover:bg-stone-50 hover:text-slate-900';
+const BAR_LINK = 'tap inline-flex items-center gap-1 rounded-full bg-white/50 px-3 py-1.5 font-semibold text-slate-700 ring-1 ring-white/70 hover:bg-white/80 hover:text-slate-900';
 
 /** One notebook, as Jupyter shows it, in a frame that fills the window, with a bar to move between them. */
 export function NotebookView({ nb }: { nb: Notebook }) {
@@ -121,8 +122,8 @@ export function NotebookView({ nb }: { nb: Notebook }) {
   const next = NOTEBOOKS[i + 1];
   const file = `notebooks/${nb.id}.ipynb`;
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="border-b border-stone-300 bg-white">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 px-3 pb-3 pt-3 sm:px-5">
+      <div className="glass mx-auto w-full max-w-6xl rounded-[24px]">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5 sm:px-6">
           <div className="min-w-0">
             <a href={href('notebooks')} className="text-caption font-semibold text-stone-500 hover:text-slate-900">
@@ -153,7 +154,7 @@ export function NotebookView({ nb }: { nb: Notebook }) {
           </div>
         </div>
       </div>
-      <iframe key={nb.id} title={`Notebook ${nb.n}: ${nb.title}`} src={asset(`notebooks/${nb.id}.html`)} className="min-h-0 w-full flex-1 border-0 bg-white" />
+      <motion.iframe key={nb.id} initial={{ opacity: 0, y: 16, scale: 0.99 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 28 }} title={`Notebook ${nb.n}: ${nb.title}`} src={asset(`notebooks/${nb.id}.html`)} className="glass-panel mx-auto min-h-0 w-full max-w-6xl flex-1 rounded-[24px] bg-white" />
     </div>
   );
 }

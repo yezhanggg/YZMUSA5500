@@ -50,7 +50,7 @@ const LINE_TONE = { yes: 'text-emerald-700', approval: 'text-amber-700', no: 'te
 export function AreaLine({ spot }: { spot: Spot }) {
   const { a, mode } = useArea(spot);
   return (
-    <p className="flex flex-wrap items-center gap-x-1.5 rounded-xl bg-white px-3 py-2 text-small ring-1 ring-stone-200/80" aria-live="polite">
+    <p className="flex flex-wrap items-center gap-x-1.5 rounded-2xl bg-white/75 px-3 py-2 text-small ring-1 ring-white/80" aria-live="polite">
       <b className={cx('font-semibold', LINE_TONE[a.answer])}>{a.title}</b>
       <span className="text-slate-300">·</span>
       <span className="min-w-0 text-slate-700">{a.sub}</span>
@@ -95,7 +95,7 @@ function BreakEven({ pay, size, rate }: { pay: NonNullable<ReturnType<typeof tra
   return (
     <dl className="mt-1 grid grid-cols-3 gap-1.5 text-center" aria-label="Break-even" data-break-even>
       {items.map((x) => (
-        <div key={x.k} className="rounded-lg bg-stone-50 px-1.5 py-1 ring-1 ring-stone-200/80" title={x.t}>
+        <div key={x.k} className="rounded-xl bg-white/55 px-1.5 py-1 ring-1 ring-white/80" title={x.t}>
           <dt className="text-[11px] text-slate-500">{x.k}</dt>
           <dd className="text-small font-semibold text-slate-900 tnum">{x.v}</dd>
         </div>

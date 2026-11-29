@@ -16,7 +16,7 @@ import { GUTTER, PANEL_TOP, mapPadding, SHEET_MAX, SHEET_PEEK, TOP, narrow, righ
 import { SPRING_PANEL } from '../components/primitives';
 import { PA_BBOX } from './geo';
 
-const SHOW_BTN = 'tap absolute z-40 flex h-11 items-center gap-2 rounded-xl bg-white/95 px-3 text-small font-semibold text-slate-700 shadow-[0_6px_24px_-12px_rgba(15,23,42,0.35)] ring-1 ring-black/5 backdrop-blur hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-violet-500';
+const SHOW_BTN = 'glass tap absolute z-40 flex h-11 items-center gap-2 rounded-full px-4 text-small font-semibold text-slate-700 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-violet-500';
 
 export default function ExplorePage({ nav }: { nav?: (place: CSSProperties) => ReactNode }) {
   const status = useTool((s) => s.status);
@@ -165,13 +165,13 @@ export default function ExplorePage({ nav }: { nav?: (place: CSSProperties) => R
       <MapCanvas />
       {isNarrow ? (
         <>
-          <button type="button" onClick={() => setDrawer(true)} aria-label="Map controls" aria-expanded={drawer} className="tap absolute z-40 grid h-11 w-11 place-items-center rounded-xl bg-white/95 text-slate-700 shadow-[0_6px_24px_-12px_rgba(15,23,42,0.35)] ring-1 ring-black/5 backdrop-blur hover:text-slate-900" style={{ left: GUTTER, top: GUTTER }}>
+          <button type="button" onClick={() => setDrawer(true)} aria-label="Map controls" aria-expanded={drawer} className="glass tap absolute z-40 grid h-11 w-11 place-items-center rounded-full text-slate-700 hover:text-slate-900" style={{ left: GUTTER, top: GUTTER }}>
             <SlidersHorizontal className="h-5 w-5" />
           </button>
           <AnimatePresence>
             {drawer && (
               <>
-                <motion.div key="drawer-backdrop" className="absolute inset-0 z-30 bg-slate-900/20" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setDrawer(false)} aria-hidden />
+                <motion.div key="drawer-backdrop" className="absolute inset-0 z-30 bg-slate-900/15 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setDrawer(false)} aria-hidden />
                 <LeftPanel key="drawer" style={leftStyle} drawer onClose={() => setDrawer(false)} />
               </>
             )}

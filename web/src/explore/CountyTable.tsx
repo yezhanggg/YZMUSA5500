@@ -118,7 +118,7 @@ export default function CountyTable({ bare }: { bare?: boolean }) {
       return dir * (av - bv);
     });
   }, [all, q, sort]);
-  if (!counties) return <p className="rounded-xl bg-stone-50 px-3 py-2.5 text-small text-slate-600 ring-1 ring-stone-200">The county table is not built yet.</p>;
+  if (!counties) return <p className="rounded-2xl bg-white/55 px-3 py-2.5 text-small text-slate-600 ring-1 ring-white">The county table is not built yet.</p>;
   const shown = rows.slice(0, kind === 'town' ? 200 : 67);
   const cols = kind === 'county' ? [...COLS, { key: 'pays' as SortKey, label: 'Tracts that pay', title: 'Tracts where a 600 sq ft 1-bedroom unit pays off at the mid cost', right: true }] : COLS;
   const go = (r: TableRow) => {
@@ -136,7 +136,7 @@ export default function CountyTable({ bare }: { bare?: boolean }) {
             </button>
           ))}
         </div>
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={kind === 'county' ? 'Find a county' : 'Find a town or county'} aria-label="Find by name" className="min-w-0 flex-1 rounded-lg bg-white px-2 py-1 text-small ring-1 ring-stone-200 focus:outline-none focus:ring-violet-400" />
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={kind === 'county' ? 'Find a county' : 'Find a town or county'} aria-label="Find by name" className="min-w-0 flex-1 rounded-xl bg-white/75 px-2 py-1 text-small ring-1 ring-stone-200 focus:outline-none focus:ring-violet-400" />
         <button type="button" onClick={() => download(`adus_2031_${kind === 'county' ? 'counties' : 'towns'}_${forecast}.csv`, toCsv(kind, rows, forecast))} className="tap inline-flex items-center gap-1 rounded-lg px-2 py-1 text-caption font-semibold text-violet-700 ring-1 ring-violet-200 hover:bg-violet-50" title="Save this table (with your search and sort) as a CSV file">
           <Download className="h-3.5 w-3.5" aria-hidden /> CSV
         </button>
@@ -144,7 +144,7 @@ export default function CountyTable({ bare }: { bare?: boolean }) {
       <p className="mb-2 text-caption text-slate-500">
         {FORECAST_LABEL[forecast]}, mid (low to high). Click a column to sort, a row to see it on the map.
       </p>
-      <div className="max-h-[420px] overflow-y-auto rounded-lg ring-1 ring-stone-200/80">
+      <div className="max-h-[420px] overflow-y-auto rounded-lg ring-1 ring-white/80">
         <table className="w-full text-left text-small">
           <thead className="sticky top-0 bg-stone-50 text-caption text-slate-500">
             <tr>

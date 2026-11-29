@@ -38,7 +38,7 @@ export default function BottomSheet({ maxWidth }: { maxWidth?: number }) {
       initial={{ y: 40, opacity: 0 }}
       animate={{ y: 0, opacity: 1, height: open ? sheetOpenHeight(vh) : SHEET_PEEK }}
       transition={SPRING_PANEL}
-      className="absolute bottom-0 z-20 flex flex-col overflow-hidden rounded-t-3xl bg-white/95 shadow-[0_-10px_40px_-12px_rgba(15,23,42,0.35)] ring-1 ring-black/5 backdrop-blur"
+      className="absolute bottom-0 z-20 flex flex-col overflow-hidden glass-panel rounded-t-[32px]"
       style={{ left: maxWidth ? `max(${GUTTER}px, calc(50% - ${maxWidth / 2}px))` : 0, right: maxWidth ? `max(${GUTTER}px, calc(50% - ${maxWidth / 2}px))` : 0 }}
     >
       <button type="button" onClick={() => setOpen(!open)} className="tap flex w-full shrink-0 justify-center pt-2" aria-label={open ? 'Shrink the sheet' : 'Open the sheet'} aria-expanded={open}>

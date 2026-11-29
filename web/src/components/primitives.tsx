@@ -16,12 +16,12 @@ export const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 export function Segmented<T extends string>({ value, options, onChange, label, full, className }: { value: T; options: { value: T; label: ReactNode; hint?: string }[]; onChange: (v: T) => void; label: string; full?: boolean; className?: string }) {
   const id = useId();
   return (
-    <div role="radiogroup" aria-label={label} className={cx('relative rounded-xl bg-stone-100 p-1 ring-1 ring-stone-200/70', full ? 'grid' : 'inline-flex', className)} style={full ? { gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` } : undefined}>
+    <div role="radiogroup" aria-label={label} className={cx('relative rounded-full bg-stone-900/[0.05] p-1 ring-1 ring-white/70', full ? 'grid' : 'inline-flex', className)} style={full ? { gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` } : undefined}>
       {options.map((o) => {
         const on = value === o.value;
         return (
-          <button key={o.value} type="button" role="radio" aria-checked={on} title={o.hint} onClick={() => onChange(o.value)} className={cx('tap relative rounded-lg px-3 py-1.5 text-small font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-violet-500', on ? 'text-slate-900' : 'text-slate-600 hover:text-slate-900')}>
-            {on && <motion.span layoutId={`seg-${id}`} className="absolute inset-0 rounded-lg bg-white shadow-sm ring-1 ring-black/5" transition={SPRING_TAB} />}
+          <button key={o.value} type="button" role="radio" aria-checked={on} title={o.hint} onClick={() => onChange(o.value)} className={cx('tap relative rounded-full px-3 py-1.5 text-small font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-violet-500', on ? 'text-slate-900' : 'text-slate-600 hover:text-slate-900')}>
+            {on && <motion.span layoutId={`seg-${id}`} className="absolute inset-0 rounded-full bg-white shadow-[0_4px_12px_-4px_rgb(20_60_60/0.35)] ring-1 ring-white" transition={SPRING_TAB} />}
             <span className="relative">{o.label}</span>
           </button>
         );

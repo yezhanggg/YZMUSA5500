@@ -27,6 +27,22 @@ function ripple(pt: LngLat) {
   window.setTimeout(() => m.remove(), 900);
 }
 
+/** The picked outline lands with a wide glow that settles in (pick-glow, MapCanvas.tsx). */
+function pulseOutline() {
+  const map = mapRef.current;
+  if (!map || reduced()) return;
+  const t0 = performance.now();
+  const step = (now: number) => {
+    if (!map.getLayer('pick-glow')) return;
+    const t = Math.min(1, (now - t0) / 750);
+    const e = 1 - (1 - t) ** 3;
+    map.setPaintProperty('pick-glow', 'line-width', 26 - 18 * e);
+    map.setPaintProperty('pick-glow', 'line-blur', 10 - 6 * e);
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
 /** Pick one spot: the tract and town there. The map fits the outline of the area the layer is about. */
 export async function pickSpot(pt: LngLat, label = 'Selected tract') {
   const { set, view3d } = useTool.getState();
@@ -56,6 +72,7 @@ export async function pickSpot(pt: LngLat, label = 'Selected tract') {
   if (outline && fitZoom !== undefined && fitZoom < want) map.fitBounds(bboxOf(outline.geometry), { ...motion, absolutePadding: true });
   else map.flyTo({ center: pt, zoom: want, ...motion });
   (map.getSource('pick') as GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: outline ? [outline as unknown as GeoJSON.Feature] : [] });
+  if (outline) pulseOutline();
 
   const spot: Spot = { n, label, pt, tract: tract.properties, town: town?.properties ?? {} };
   set({ busy: false, spot });

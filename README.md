@@ -5,7 +5,7 @@ Ye Zhang. MUSA 5500 Geospatial Data Science in Python, Fall 2026.
 **Website (GitHub Pages):** https://yezhanggg.github.io/YZMUSA5500/
 **Mirror (Vercel):** https://musa5500.vercel.app/
 
-The home page has two buttons: **Slides** (the House Bill and the method, in 7 slides) and **Tool** (the interactive map).
+The home page has two buttons: **Slides** (the House Bill and the method, in 9 slides) and **Tool** (the interactive map). Below them, a trip across Pennsylvania plays when you scroll to it: a dot map of the tract payoff test, with a path drawn town by town from Erie to Philadelphia and what HB 2186 would add at each stop. Its data comes from `web/build_route.py`.
 
 **Write-up:** a multi-page Quarto site at [`/writeup/`](https://yezhanggg.github.io/YZMUSA5500/writeup/) with four pages: data collection, analysis, visualization and results. The source is in [`writeup/`](writeup/).
 
