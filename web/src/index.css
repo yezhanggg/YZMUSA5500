@@ -485,12 +485,12 @@ input[type='range'].weight:focus-visible::-webkit-slider-thumb {
 }
 
 /* Explore: the label under the mouse (hover.ts) */
-.bh-hover .maplibregl-popup-content { padding: 8px 12px; border-radius: 16px; background: rgb(255 255 255 / 0.72); -webkit-backdrop-filter: blur(16px) saturate(170%); backdrop-filter: blur(16px) saturate(170%); border: 1px solid rgb(255 255 255 / 0.75); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 14px 34px -12px rgba(20, 60, 60, 0.4); font: inherit; pointer-events: none; animation: bh-pop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) both; transform-origin: bottom center; }
-.bh-hover { pointer-events: none; z-index: 45; }
-.bh-hover .maplibregl-popup-tip { display: none; }
-.bh-hover-title { font-weight: 600; font-size: 13px; color: #0f172a; line-height: 1.25; }
-.bh-hover-sub { font-size: 11px; color: #64748b; line-height: 1.25; }
-.bh-hover-value { margin-top: 2px; font-size: 12px; color: #1f5e5a; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* The label under the mouse on the map (explore/hover.ts): one element that follows the pointer and fades in and out. */
+.bh-tip { position: absolute; left: 0; top: 0; z-index: 45; pointer-events: none; max-width: 270px; padding: 8px 12px 9px; border-radius: 16px; background: rgb(255 255 255 / 0.84); -webkit-backdrop-filter: blur(16px) saturate(170%); backdrop-filter: blur(16px) saturate(170%); border: 1px solid rgb(255 255 255 / 0.85); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 14px 34px -14px rgba(20, 60, 60, 0.45); opacity: 0; transform: translate3d(var(--x, 0), var(--y, 0), 0) scale(0.96); transform-origin: top left; transition: opacity 0.16s ease, transform 0.12s cubic-bezier(0.22, 1, 0.36, 1); will-change: transform, opacity; }
+.bh-tip.on { opacity: 1; transform: translate3d(var(--x, 0), var(--y, 0), 0) scale(1); }
+.bh-tip-title { font-weight: 600; font-size: 13px; color: #0f172a; line-height: 1.25; }
+.bh-tip-sub { font-size: 11px; color: #64748b; line-height: 1.3; }
+.bh-tip-value { margin-top: 3px; font-size: 12px; color: #1f5e5a; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.3; }
 
 /* ---------------------------------------------------------------- Glass and motion */
 /* Glass: frosted panels over the map and the soft background. `glass` for chrome (buttons, pills),
@@ -634,8 +634,8 @@ a.tap:active {
 
 @media (prefers-reduced-motion: reduce) {
   .bh-stagger > *,
-  .bh-hover .maplibregl-popup-content {
-    animation: none !important;
+  .bh-tip {
+    transition: none;
   }
   .aurora span {
     animation: none;

@@ -1,6 +1,6 @@
 // Explore, "Where to Build": every municipality filled by its status (places.ts), on the towns source that
-// addAreaLayers puts on the map. Checked rows are solid. First readings and lists by others are lighter and hatched.
-// Not checked is a light grey. Fades out toward lot zoom like the other area fills.
+// addAreaLayers puts on the map. Checked rows are solid. First readings and lists by others are lighter (no hatching,
+// to keep the map clean). Not checked is a light grey. Fades out toward lot zoom like the other area fills.
 import { useEffect } from 'react';
 import type { ExpressionSpecification, Map as MLMap } from 'maplibre-gl';
 import { mapRef, useTool } from './store';
@@ -51,12 +51,13 @@ function paint(map: MLMap, mode: PlaceMode, on: boolean) {
   const color = branches.length ? ['match', geoid, ...branches, STATUS_COLOR.unknown] : STATUS_COLOR.unknown;
   // Solid where checked, lighter where hatched (a first reading or a list by others), light grey where not checked.
   const op: unknown[] = ['case'];
-  if (hatch.length) op.push(['in', geoid, ['literal', hatch]], 0.5);
-  if (byStatus.unknown.length) op.push(['in', geoid, ['literal', byStatus.unknown]], 0.6);
-  op.push(0.78);
+  if (hatch.length) op.push(['in', geoid, ['literal', hatch]], 0.42);
+  if (byStatus.unknown.length) op.push(['in', geoid, ['literal', byStatus.unknown]], 0.5);
+  op.push(0.8);
   map.setPaintProperty('place-fill', 'fill-color', color as ExpressionSpecification);
-  map.setPaintProperty('place-fill', 'fill-opacity', fade(op.length > 2 ? op : 0.78));
-  map.setFilter('place-hatch', (hatch.length ? ['in', geoid, ['literal', hatch]] : ['==', geoid, '__none__']) as ExpressionSpecification);
+  map.setPaintProperty('place-fill', 'fill-opacity', fade(op.length > 2 ? op : 0.8));
+  // The hatch layer stays empty: lighter fills say the same thing with less noise.
+  map.setFilter('place-hatch', ['==', geoid, '__none__'] as unknown as ExpressionSpecification);
   map.getContainer().dataset.places = on ? `${usePlaces.getState().state}:${mode}` : '';
 }
 

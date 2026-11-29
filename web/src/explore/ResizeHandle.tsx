@@ -1,17 +1,10 @@
-// The drag handle on the right panel's left edge (desktop and laptop), drawn as a thin line with a grip in the middle.
-// Drag it, or focus it and use the arrow keys, to make the panel wider or narrower. A double-click goes back to 630 px. The width is remembered, and the
-// main map re-centres in the open area when the drag ends.
+// The drag handle on the right panel's left edge (desktop and laptop). No line: an invisible strip with a resize
+// cursor, and a small grip that shows only on hover, focus and drag. Drag it, or focus it and use the arrow keys, to
+// make the panel wider or narrower. A double-click goes back to 630 px. The width is remembered. The map picture
+// stays still: only its padding follows the panel (padStill).
 import { useRef, type KeyboardEvent, type PointerEvent } from 'react';
 import { RIGHT_DEFAULT, RIGHT_MIN, RIGHT_STEP, clampRight, mapPadding, rightMax, saveRightWidth, usePanelWidth, useRightWidth, useViewportWidth } from './layout';
-import { mapRef } from './store';
-
-/** Give the main map the new right padding, so a selected lot stays in the middle of the open map. */
-function refitMap() {
-  const map = mapRef.current;
-  if (!map) return;
-  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  map.easeTo({ padding: mapPadding(true), duration: reduce ? 0 : 300 });
-}
+import { padStill } from './actions';
 
 export default function ResizeHandle() {
   const vw = useViewportWidth();
@@ -23,7 +16,8 @@ export default function ResizeHandle() {
     const v = clampRight(next, window.innerWidth);
     setWant(v);
     saveRightWidth(v);
-    refitMap();
+    // After React lays the panel out at its new width.
+    requestAnimationFrame(() => padStill(mapPadding(true)));
   };
 
   const down = (e: PointerEvent<HTMLDivElement>) => {
@@ -79,12 +73,10 @@ export default function ResizeHandle() {
       onDoubleClick={() => commit(RIGHT_DEFAULT)}
       onKeyDown={key}
       data-resize-grip
-      // An 8 px hit area centred on the panel's left edge, the whole height. A thin line shows the edge, and a small
-      // pill in the middle shows it can be dragged. Both turn violet on hover, focus and drag.
-      className="group absolute inset-y-3 -left-1 z-30 flex w-2 cursor-col-resize touch-none items-center justify-center outline-none"
+      // A 10 px hit area centred on the panel's left edge, the whole height. Nothing shows until the pointer is on it.
+      className="group absolute inset-y-6 -left-[5px] z-30 flex w-2.5 cursor-col-resize touch-none items-center justify-center outline-none"
     >
-      <span aria-hidden className="absolute inset-y-4 left-1/2 w-px -translate-x-1/2 rounded-full bg-stone-300/80 transition-colors group-hover:bg-violet-400 group-focus-visible:bg-violet-500 group-active:bg-violet-500" />
-      <span aria-hidden className="relative h-10 w-1.5 rounded-full bg-stone-300 shadow-sm ring-2 ring-white transition-colors group-hover:bg-violet-500 group-focus-visible:bg-violet-500 group-active:bg-violet-600" />
+      <span aria-hidden className="h-12 w-1.5 rounded-full bg-violet-500/80 opacity-0 shadow-sm ring-2 ring-white/90 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 group-active:opacity-100" />
     </div>
   );
 }

@@ -1,9 +1,10 @@
 // Explore: the small label under the mouse. The area's name and the value of the layer that is on, so you can read
-// the map without clicking. It reads the loaded areas in the store (the same numbers as Details).
-import { Popup, type Map as MLMap } from 'maplibre-gl';
+// the map without clicking. It reads the loaded areas in the store (the same numbers as Details). One element follows
+// the pointer: its text changes only when the area or the value changes, and it fades in and out (no popping).
+import type { Map as MLMap } from 'maplibre-gl';
 import { tractPayoff, tractRoom } from '../lib/adu';
 import { findFeature, type CountyProps, type FC, type LngLat, type TownProps, type TractProps } from './geo';
-import { FORECAST_LABEL, WINDOW_LABEL, WINDOW_VAR_LABEL, yearValue } from './metrics';
+import { FORECAST_LABEL, FYEAR_MAX, WINDOW_LABEL, WINDOW_VAR_LABEL, fshare, yearValue } from './metrics';
 import { STATUS_NAME, shownStatus, usePlaces } from './places';
 import { useTool } from './store';
 
@@ -38,10 +39,12 @@ export function hoverText(pt: LngLat): HoverText | null {
     const c = counties ? findFeature(counties as FC<CountyProps>, pt) : undefined;
     if (!c) return null;
     const p = c.properties;
-    const mid = p[`adus_mid_${forecast}`];
+    const y = Math.floor(s.fyear + 1e-6);
+    const raw = p[`adus_mid_${forecast}`];
+    const mid = isNum(raw) ? raw * fshare(s.fyear) : raw;
     const k = perK(mid, p.pop_2024);
     if (s.billGain) return { title: `${p.NAME} County`, sub: 'What HB 2186 adds by 2031 (not law)', value: gainText(p, p.pop_2024) };
-    return { title: `${p.NAME} County`, sub: `ADUs by 2031, ${FORECAST_LABEL[forecast]}`, value: isNum(mid) ? `${count(mid)} ADUs (${k?.toFixed(1)} per 1,000 people)` : 'No data' };
+    return { title: `${p.NAME} County`, sub: `ADUs by ${y}, ${FORECAST_LABEL[forecast]}`, value: isNum(mid) ? `${count(mid)} ADUs (${k?.toFixed(1)} per 1,000 people)` : 'No data' };
   }
   const town = findFeature(towns as FC<TownProps>, pt);
   if (level === 'town' || metric === 'yearly' || metric === 'legal') {
@@ -51,11 +54,16 @@ export function hoverText(pt: LngLat): HoverText | null {
     const sub = p.county ? `${p.county} County` : undefined;
     if (level === 'town' && s.billGain) return { title, sub: 'What HB 2186 adds by 2031 (not law)', value: gainText(p, p.pop_2025) };
     if (level === 'town') {
-      const mid = p[`adus_mid_${forecast}`];
+      const raw = p[`adus_mid_${forecast}`];
       const lo = p[`adus_low_${forecast}`];
       const hi = p[`adus_high_${forecast}`];
-      const k = perK(mid, p.pop_2025);
-      return { title, sub, value: isNum(mid) ? `${few(mid)} ADUs by 2031 (${isNum(lo) ? few(lo) : '?'} to ${isNum(hi) ? few(hi) : '?'}), ${k?.toFixed(1)} per 1,000` : 'No data' };
+      if (s.fyear < FYEAR_MAX - 0.01) {
+        const mid = isNum(raw) ? raw * fshare(s.fyear) : null;
+        const k = perK(mid, p.pop_2025);
+        return { title, sub, value: mid != null ? `${few(mid)} ADUs by ${Math.floor(s.fyear + 1e-6)}, ${k?.toFixed(1)} per 1,000` : 'No data' };
+      }
+      const k = perK(raw, p.pop_2025);
+      return { title, sub, value: isNum(raw) ? `${few(raw)} ADUs by 2031 (${isNum(lo) ? few(lo) : '?'} to ${isNum(hi) ? few(hi) : '?'}), ${k?.toFixed(1)} per 1,000` : 'No data' };
     }
     if (metric === 'yearly') {
       const v = yearValue(p, s.yearVar, s.year);
@@ -106,58 +114,92 @@ export function hoverText(pt: LngLat): HoverText | null {
 
 /** Show the label under the mouse on a mouse (not touch) screen. Returns a cleanup function. */
 export function watchHover(map: MLMap): () => void {
-  const popup = new Popup({ closeButton: false, closeOnClick: false, offset: 12, className: 'bh-hover', maxWidth: '280px' });
-  let frame = 0;
-  let last: { lng: number; lat: number } | null = null;
   const fine = typeof window !== 'undefined' && window.matchMedia?.('(pointer: fine)').matches;
+  if (!fine) return () => undefined;
+  const box = map.getContainer();
+  const tip = document.createElement('div');
+  tip.className = 'bh-tip';
+  tip.setAttribute('aria-hidden', 'true');
+  const title = document.createElement('div');
+  title.className = 'bh-tip-title';
+  const sub = document.createElement('div');
+  sub.className = 'bh-tip-sub';
+  const value = document.createElement('div');
+  value.className = 'bh-tip-value';
+  tip.append(title, sub, value);
+  box.append(tip);
+
+  let frame = 0;
+  let last: { x: number; y: number; lng: number; lat: number } | null = null;
+  let shownKey = '';
+  let dragging = false;
+  const hide = () => {
+    tip.classList.remove('on');
+    shownKey = '';
+    map.getCanvas().style.cursor = '';
+  };
   const draw = () => {
     frame = 0;
-    if (!last) return;
+    if (!last || dragging) return hide();
     const h = useTool.getState().areas === 'ready' ? hoverText([last.lng, last.lat]) : null;
-    if (!h) {
-      popup.remove();
-      map.getCanvas().style.cursor = '';
-      return;
+    if (!h) return hide();
+    const key = `${h.title}|${h.sub ?? ''}|${h.value}`;
+    if (key !== shownKey) {
+      title.textContent = h.title;
+      sub.textContent = h.sub ?? '';
+      sub.style.display = h.sub ? '' : 'none';
+      value.textContent = h.value;
+      shownKey = key;
     }
-    const el = document.createElement('div');
-    const b = document.createElement('div');
-    b.className = 'bh-hover-title';
-    b.textContent = h.title;
-    el.append(b);
-    if (h.sub) {
-      const sub = document.createElement('div');
-      sub.className = 'bh-hover-sub';
-      sub.textContent = h.sub;
-      el.append(sub);
-    }
-    const v = document.createElement('div');
-    v.className = 'bh-hover-value';
-    v.textContent = h.value;
-    el.append(v);
-    popup.setLngLat(last).setDOMContent(el).addTo(map);
+    // Right of and below the pointer, flipped to the other side near the map's right or bottom edge.
+    const W = box.clientWidth;
+    const H = box.clientHeight;
+    const w = tip.offsetWidth;
+    const th = tip.offsetHeight;
+    const x = last.x + 16 + w > W - 8 ? last.x - 16 - w : last.x + 16;
+    const y = last.y + 18 + th > H - 8 ? last.y - 14 - th : last.y + 18;
+    // Coming in from hidden, it appears in place (no slide from where it was last).
+    tip.style.transition = tip.classList.contains('on') ? '' : 'opacity 0.16s ease';
+    tip.style.setProperty('--x', `${Math.round(Math.max(8, x))}px`);
+    tip.style.setProperty('--y', `${Math.round(Math.max(8, y))}px`);
+    tip.classList.add('on');
     map.getCanvas().style.cursor = 'pointer';
   };
-  const move = (e: { lngLat: { lng: number; lat: number } }) => {
-    last = e.lngLat;
+  const queue = () => {
     if (!frame) frame = requestAnimationFrame(draw);
+  };
+  const move = (e: { point: { x: number; y: number }; lngLat: { lng: number; lat: number } }) => {
+    last = { x: e.point.x, y: e.point.y, lng: e.lngLat.lng, lat: e.lngLat.lat };
+    queue();
   };
   const out = () => {
     last = null;
-    popup.remove();
+    hide();
   };
-  if (!fine) return () => undefined;
+  const start = () => {
+    dragging = true;
+    hide();
+  };
+  const end = () => {
+    dragging = false;
+  };
   map.on('mousemove', move);
   map.on('mouseout', out);
-  map.on('movestart', out);
+  map.on('dragstart', start);
+  map.on('zoomstart', start);
+  map.on('moveend', end);
   // The label follows the layer settings too (the year on Play, the scenario).
   const unsub = useTool.subscribe(() => {
-    if (last && !frame) frame = requestAnimationFrame(draw);
+    if (last) queue();
   });
   return () => {
     unsub();
+    cancelAnimationFrame(frame);
     map.off('mousemove', move);
     map.off('mouseout', out);
-    map.off('movestart', out);
-    popup.remove();
+    map.off('dragstart', start);
+    map.off('zoomstart', start);
+    map.off('moveend', end);
+    tip.remove();
   };
 }

@@ -1,9 +1,7 @@
 // "Pick an ADU": four sample units with small line drawings, plus "Custom" when the controls match none.
-import { motion } from 'motion/react';
 import { SAMPLES, footprint, sampleOf } from '../lib/adu';
 import { cx } from '../lib/cx';
 import { BED_LABEL } from '../lib/numbers';
-import { SPRING_TAB } from '../components/primitives';
 import { useTool } from './store';
 
 const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
@@ -56,14 +54,12 @@ function Drawing({ id }: { id: string }) {
 }
 
 function Card({ id, name, line, on, onClick }: { id: string; name: string; line: string; on: boolean; onClick?: () => void }) {
+  // The picked card is marked in place (no sliding highlight: it flew in from odd places when the fold opened).
   return (
-    <button type="button" onClick={onClick} aria-pressed={on} disabled={!onClick} className={cx('tap relative flex flex-col items-start rounded-xl p-2.5 text-left transition', on ? 'text-violet-800' : 'bg-white text-slate-700 ring-1 ring-stone-200 hover:ring-violet-300', !onClick && 'cursor-default')}>
-      {on && <motion.span layoutId="adu-sample" className="absolute inset-0 rounded-xl bg-violet-50 ring-2 ring-violet-500" transition={SPRING_TAB} />}
-      <span className="relative">
-        <Drawing id={id} />
-      </span>
-      <span className="relative mt-1 text-small font-semibold leading-tight">{name}</span>
-      <span className="relative text-[11px] leading-tight text-slate-500">{line}</span>
+    <button type="button" onClick={onClick} aria-pressed={on} disabled={!onClick} className={cx('tap flex min-w-0 flex-col items-start rounded-2xl p-2.5 text-left transition-[background-color,box-shadow,color] duration-200', on ? 'bg-violet-50 text-violet-900 shadow-[inset_0_0_0_2px_rgb(79_145_139)]' : 'bg-white/90 text-slate-700 shadow-[inset_0_0_0_1px_rgb(231_229_228)] hover:shadow-[inset_0_0_0_1px_rgb(127_178_173)]', !onClick && 'cursor-default')}>
+      <Drawing id={id} />
+      <span className="mt-1 text-small font-semibold leading-tight">{name}</span>
+      <span className="text-[11px] leading-tight text-slate-500">{line}</span>
     </button>
   );
 }

@@ -127,7 +127,7 @@ export default function CountyTable({ bare }: { bare?: boolean }) {
   };
   const by = (key: SortKey) => setSort((s) => ({ key, desc: s.key === key ? !s.desc : key !== 'name' }));
   return (
-    <Card title={kind === 'county' ? 'Counties' : 'Towns'} tag="MUSA 5500" bare={bare}>
+    <Card title={kind === 'county' ? 'Counties' : 'Towns'} bare={bare}>
       <div className="-mt-1 mb-2 flex flex-wrap items-center gap-2">
         <div role="radiogroup" aria-label="Table of" className="inline-flex rounded-lg bg-stone-100 p-0.5 text-caption font-semibold">
           {(['county', 'town'] as Kind[]).map((k) => (

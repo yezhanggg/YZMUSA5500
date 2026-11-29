@@ -6,7 +6,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { tractPayoff } from '../lib/adu';
 import { PA_BBOX } from './geo';
-import { METRICS, PAYS_CODE, areaColorExpr, areaGainExpr, colorExpr, yearColorExpr, type MetricId } from './metrics';
+import { METRICS, PAYS_CODE, areaColorExpr, areaGainExpr, colorExpr, fshare, yearColorExpr, type MetricId } from './metrics';
 import { loadAreas } from './areas';
 import { mapRef, useTool } from './store';
 import { mapPadding, pickSpot } from './actions';
@@ -40,7 +40,7 @@ function tractOpacity(metric: MetricId): ExpressionSpecification {
 
 /** Tracts, towns and counties, once loaded: above the basemap, under its labels. */
 function addAreaLayers(map: MLMap) {
-  const { tracts, towns, counties, metric, forecast, level, year, yearVar } = useTool.getState();
+  const { tracts, towns, counties, metric, forecast, level, year, yearVar, fyear } = useTool.getState();
   if (!tracts || !towns || map.getSource('tracts')) return;
   const before = map.getStyle().layers.find((l) => l.type === 'symbol')?.id;
   map.addSource('tracts', { type: 'geojson', data: tracts as unknown as GeoJSON.FeatureCollection, promoteId: 'GEOID' });
@@ -66,10 +66,10 @@ function addAreaLayers(map: MLMap) {
   // Towns and counties: ADUs by 2031 per 1,000 people, under the forecast scenario.
   // By Year: towns coloured by the year on the time slider.
   map.addLayer({ id: 'town-year-fill', type: 'fill', source: 'towns', layout: { visibility: level === 'tract' && metric === 'yearly' ? 'visible' : 'none' }, paint: { 'fill-color': yearColorExpr(yearVar, year), 'fill-opacity': fade } }, before);
-  map.addLayer({ id: 'town-fill', type: 'fill', source: 'towns', layout: { visibility: level === 'town' ? 'visible' : 'none' }, paint: { 'fill-color': areaColorExpr(forecast, 'pop_2025'), 'fill-opacity': fade } }, before);
+  map.addLayer({ id: 'town-fill', type: 'fill', source: 'towns', layout: { visibility: level === 'town' ? 'visible' : 'none' }, paint: { 'fill-color': areaColorExpr(forecast, 'pop_2025', fshare(fyear)), 'fill-opacity': fade } }, before);
   if (counties) {
     map.addSource('counties', { type: 'geojson', data: counties as unknown as GeoJSON.FeatureCollection });
-    map.addLayer({ id: 'county-fill', type: 'fill', source: 'counties', layout: { visibility: level === 'county' ? 'visible' : 'none' }, paint: { 'fill-color': areaColorExpr(forecast, 'pop_2024'), 'fill-opacity': fade } }, before);
+    map.addLayer({ id: 'county-fill', type: 'fill', source: 'counties', layout: { visibility: level === 'county' ? 'visible' : 'none' }, paint: { 'fill-color': areaColorExpr(forecast, 'pop_2024', fshare(fyear)), 'fill-opacity': fade } }, before);
     map.addLayer({ id: 'county-line', type: 'line', source: 'counties', layout: { visibility: level === 'county' ? 'visible' : 'none' }, paint: { 'line-color': '#334155', 'line-width': 1, 'line-opacity': 0.6 } }, before);
   }
   map.addLayer({ id: 'town-line', type: 'line', source: 'towns', minzoom: 8, paint: { 'line-color': '#475569', 'line-width': 0.6, 'line-opacity': 0.45 } }, before);
@@ -159,8 +159,8 @@ export default function MapCanvas() {
       if (on !== useTool.getState().view3d) set({ view3d: on });
     });
 
-    // A click picks the tract and town there.
-    map.on('click', (e) => void pickSpot([e.lngLat.lng, e.lngLat.lat]));
+    // A click picks the tract and town there. The map stays where it is (search and the county table fly there).
+    map.on('click', (e) => void pickSpot([e.lngLat.lng, e.lngLat.lat], undefined, { fly: false }));
     // The name and value under the mouse (hover.ts).
     const stopHover = watchHover(map);
 
@@ -197,9 +197,17 @@ export default function MapCanvas() {
     map.setFilter('tract-moe', moe ? (['==', ['get', moe], 1] as unknown as ExpressionSpecification) : MOE_NONE);
     // Room hatches most of the state (modelled outside the training range), so its hatch is fainter.
     map.setPaintProperty('tract-moe', 'fill-opacity', metric === 'room' ? 0.4 : 0.8);
-    map.setPaintProperty('town-fill', 'fill-color', billGain ? areaGainExpr('pop_2025') : areaColorExpr(forecast, 'pop_2025'));
-    if (map.getLayer('county-fill')) map.setPaintProperty('county-fill', 'fill-color', billGain ? areaGainExpr('pop_2024') : areaColorExpr(forecast, 'pop_2024'));
-  }, [metric, winVar, win, level, forecast, billGain, status, areas]);
+  }, [metric, winVar, win, level, status, areas]);
+
+  // ADUs by 2031 by town and county: the scenario, and the year while it plays (cheap, so it runs on every step).
+  const fyear = useTool((s) => s.fyear);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (status !== 'ready' || areas !== 'ready' || !map?.getLayer('town-fill')) return;
+    const k = fshare(fyear);
+    map.setPaintProperty('town-fill', 'fill-color', billGain ? areaGainExpr('pop_2025') : areaColorExpr(forecast, 'pop_2025', k));
+    if (map.getLayer('county-fill')) map.setPaintProperty('county-fill', 'fill-color', billGain ? areaGainExpr('pop_2024') : areaColorExpr(forecast, 'pop_2024', k));
+  }, [forecast, billGain, fyear, status, areas]);
 
   // By Year: the fill follows the time slider (cheap, so no debounce: Play steps once a second).
   useEffect(() => {

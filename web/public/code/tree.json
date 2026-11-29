@@ -1,0 +1,156 @@
+[
+ {
+  "path": "notebooks/01_trends.ipynb",
+  "file": "notebooks__01_trends.ipynb.txt",
+  "lines": 141,
+  "bytes": 6190,
+  "cells": 11
+ },
+ {
+  "path": "notebooks/02_groups.ipynb",
+  "file": "notebooks__02_groups.ipynb.txt",
+  "lines": 149,
+  "bytes": 6103,
+  "cells": 13
+ },
+ {
+  "path": "notebooks/03_land_access.ipynb",
+  "file": "notebooks__03_land_access.ipynb.txt",
+  "lines": 327,
+  "bytes": 15405,
+  "cells": 12
+ },
+ {
+  "path": "notebooks/04_payoff_forecast.ipynb",
+  "file": "notebooks__04_payoff_forecast.ipynb.txt",
+  "lines": 316,
+  "bytes": 13920,
+  "cells": 40
+ },
+ {
+  "path": "pipeline/tract/growth.py",
+  "file": "pipeline__tract__growth.py.txt",
+  "lines": 339,
+  "bytes": 14271
+ },
+ {
+  "path": "pipeline/tract/acs_moe.py",
+  "file": "pipeline__tract__acs_moe.py.txt",
+  "lines": 142,
+  "bytes": 5672
+ },
+ {
+  "path": "pipeline/tract/groups.py",
+  "file": "pipeline__tract__groups.py.txt",
+  "lines": 327,
+  "bytes": 14024
+ },
+ {
+  "path": "pipeline/tract/room.py",
+  "file": "pipeline__tract__room.py.txt",
+  "lines": 330,
+  "bytes": 14742
+ },
+ {
+  "path": "pipeline/tract/payoff.py",
+  "file": "pipeline__tract__payoff.py.txt",
+  "lines": 288,
+  "bytes": 11652
+ },
+ {
+  "path": "pipeline/tract/forecast.py",
+  "file": "pipeline__tract__forecast.py.txt",
+  "lines": 698,
+  "bytes": 32032
+ },
+ {
+  "path": "pipeline/tract/legal.py",
+  "file": "pipeline__tract__legal.py.txt",
+  "lines": 163,
+  "bytes": 6648
+ },
+ {
+  "path": "pipeline/tract/lot_rollup.py",
+  "file": "pipeline__tract__lot_rollup.py.txt",
+  "lines": 216,
+  "bytes": 9895
+ },
+ {
+  "path": "pipeline/tract/rollup.py",
+  "file": "pipeline__tract__rollup.py.txt",
+  "lines": 106,
+  "bytes": 4659
+ },
+ {
+  "path": "pipeline/tract/towns.py",
+  "file": "pipeline__tract__towns.py.txt",
+  "lines": 116,
+  "bytes": 5229
+ },
+ {
+  "path": "pipeline/tract/migration.py",
+  "file": "pipeline__tract__migration.py.txt",
+  "lines": 68,
+  "bytes": 2818
+ },
+ {
+  "path": "pipeline/tract/plots.py",
+  "file": "pipeline__tract__plots.py.txt",
+  "lines": 274,
+  "bytes": 10775
+ },
+ {
+  "path": "pipeline/tract/viz.py",
+  "file": "pipeline__tract__viz.py.txt",
+  "lines": 151,
+  "bytes": 6697
+ },
+ {
+  "path": "pipeline/tract/io.py",
+  "file": "pipeline__tract__io.py.txt",
+  "lines": 59,
+  "bytes": 1674
+ },
+ {
+  "path": "shared/common.py",
+  "file": "shared__common.py.txt",
+  "lines": 66,
+  "bytes": 2163
+ },
+ {
+  "path": "shared/get_boundaries.py",
+  "file": "shared__get_boundaries.py.txt",
+  "lines": 51,
+  "bytes": 2085
+ },
+ {
+  "path": "get_data.py",
+  "file": "get_data.py.txt",
+  "lines": 407,
+  "bytes": 17515
+ },
+ {
+  "path": "web/build_data.py",
+  "file": "web__build_data.py.txt",
+  "lines": 388,
+  "bytes": 17413
+ },
+ {
+  "path": "web/build_route.py",
+  "file": "web__build_route.py.txt",
+  "lines": 123,
+  "bytes": 5217
+ },
+ {
+  "path": "web/build_code.py",
+  "file": "web__build_code.py.txt",
+  "lines": 90,
+  "bytes": 3010
+ },
+ {
+  "path": "requirements.txt",
+  "file": "requirements.txt.txt",
+  "lines": 19,
+  "bytes": 260
+ }
+]

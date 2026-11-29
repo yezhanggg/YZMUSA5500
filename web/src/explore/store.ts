@@ -35,6 +35,8 @@ interface ExploreState {
   year: number;
   /** ADUs by 2031: show what HB 2186 adds over today, in place of one scenario. */
   billGain: boolean;
+  /** ADUs by 2031, played year by year: the map shows the ADUs built by the end of this year (2026 to 2031). */
+  fyear: number;
   yearVar: YearVar;
   counties: FC<CountyProps> | null;
   status: 'loading' | 'ready' | 'error';
@@ -87,13 +89,14 @@ export const useTool = create<ExploreState>((set) => ({
   rule: 'current',
   metric: 'legal',
   level: 'tract',
-  forecast: 'current',
+  forecast: 'hb2186',
   costLevel: 'mid',
   payRate: RATE,
   winVar: 'rent',
   win: '24',
   year: YEAR_MAX,
   billGain: false,
+  fyear: 2031,
   yearVar: 'pop',
   counties: null,
   status: 'loading',

@@ -1,11 +1,12 @@
-// The site: Home (two doors: the slides and the map), Proposal, Map, and Notebooks & Code (plus the report). One page
-// at a time, picked by the hash (site/route.ts). The map (MapLibre) loads in its own chunk.
+// The site: Home (two buttons: the slides and the map), Slides, the Tool (map) and Code (plus the report, not linked).
+// One page at a time, picked by the hash (site/route.ts). The map (MapLibre) and the slides load in their own chunks.
 import { Suspense, lazy, useEffect } from 'react';
 import { useRoute, type Page } from './site/route';
-import { MapNav, SiteHeader } from './site/Nav';
+import { SiteHeader } from './site/Nav';
 import Home from './site/Home';
 import DocPage from './site/DocPage';
-import Notebooks, { NotebookView } from './site/Notebooks';
+import Code from './site/Code';
+import { NotebookView } from './site/Notebooks';
 import Footer from './site/Footer';
 import Aurora from './site/Aurora';
 import { NOTEBOOKS } from './site/config';
@@ -14,11 +15,10 @@ const ExplorePage = lazy(() => import('./explore/ExplorePage'));
 const Slides = lazy(() => import('./site/Slides'));
 
 const TITLE: Record<Page, string> = {
-  home: 'Housing Demand and ADUs in Pennsylvania',
+  home: 'Backyard homes for Pennsylvania',
   slides: 'Slides',
-  proposal: 'Proposal',
-  map: 'Map',
-  notebooks: 'Notebooks & Code',
+  map: 'Tool',
+  notebooks: 'Code',
   report: 'Report',
 };
 
@@ -28,7 +28,7 @@ export default function App() {
 
   useEffect(() => {
     const name = notebook ? `Notebook ${notebook.n}: ${notebook.title}` : TITLE[page];
-    document.title = `${name} · MUSA 5500`;
+    document.title = page === 'home' && !notebook ? name : `${name} · ADUs in Pennsylvania`;
   }, [page, notebook]);
   // A new page starts at its top. (Newer browsers return a promise from scrollTo: keep it out of the effect's return.)
   useEffect(() => {
@@ -55,7 +55,7 @@ export default function App() {
             </div>
           }
         >
-          <ExplorePage nav={(place) => <MapNav place={place} />} />
+          <ExplorePage />
         </Suspense>
       </div>
     );
@@ -76,8 +76,8 @@ export default function App() {
       <SiteHeader />
       <main className="flex-1">
         {page === 'home' && <Home />}
-        {(page === 'proposal' || page === 'report') && <DocPage page={page} />}
-        {page === 'notebooks' && <Notebooks />}
+        {page === 'report' && <DocPage page={page} />}
+        {page === 'notebooks' && <Code />}
       </main>
       <Footer />
     </div>

@@ -46,7 +46,7 @@ export function reportTitle(spot: Spot) {
 
 // ------------------------------------------------------------------ cards
 /** A report card. `fold` cards are lower priority: below desktop width they start folded into an accordion. */
-export function Card({ title, tag, children, fold, bare }: { title: string; tag: string; children: ReactNode; fold?: boolean; bare?: boolean }) {
+export function Card({ title, tag, children, fold, bare }: { title: string; tag?: string; children: ReactNode; fold?: boolean; bare?: boolean }) {
   const mode = useMode();
   const foldable = !!fold && mode !== 'desktop';
   const [open, setOpen] = useState(!foldable);
@@ -59,7 +59,7 @@ export function Card({ title, tag, children, fold, bare }: { title: string; tag:
         {foldable && <ChevronDown className={cx('h-4 w-4 shrink-0 text-slate-400 transition-transform', !open && '-rotate-90')} />}
         <span className="truncate">{title}</span>
       </span>
-      <Tag tone={tag === 'Planner view' || tag === 'Rules' ? 'sky' : 'violet'}>{tag}</Tag>
+      {tag && <Tag tone={tag === 'Planner view' || tag === 'Rules' ? 'sky' : 'violet'}>{tag}</Tag>}
     </>
   );
   return (
@@ -98,7 +98,7 @@ export function RoomCard({ spot, bare }: { spot: Spot; bare?: boolean }) {
   const room = tractRoom(spot.tract);
   const share = (v: number) => (room && room.lots > 0 ? v / room.lots : 0);
   return (
-    <Card title="Room for a 600 sq ft unit in this tract" tag="MUSA 5500" bare={bare}>
+    <Card title="Room for a 600 sq ft unit in this tract" bare={bare}>
       {room ? (
         <>
           <KV k="Lots with 1 to 4 homes" v={fmt(room.lots)} />
@@ -136,7 +136,7 @@ export function DemandCard({ spot, bare }: { spot: Spot; bare?: boolean }) {
   const pay = tractPayoff(t, adu, costLevel, payRate);
   const top = pay ? Math.max(pay.rent, pay.cost, 1) : 1;
   return (
-    <Card title="Demand and payoff" tag="MUSA 5500" fold bare={bare}>
+    <Card title="Demand and payoff" fold bare={bare}>
       <div className="text-caption text-slate-500">Jobs located in this tract</div>
       <div className="mt-2 flex h-20 items-end gap-2">
         {years.map(([y, v], i) => (

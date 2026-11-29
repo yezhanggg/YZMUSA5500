@@ -1,0 +1,327 @@
+# %% [markdown]
+# # 03 Land and job access
+#
+# Developed land from NLCD rasters, and jobs within 30 minutes by car.
+#
+# **Inputs**
+# - `data/raw/5500/landcover/nlcd_<year>_pa.tif`
+# - `data/raw/5500/jobs/pa_wac_2024.csv.gz`
+# - `data/raw/5500/jobs/pa_xwalk.csv.gz` (block lat/lon, downloaded here if missing)
+# - `data/raw/boundaries/CenPop2020_Mean_TR42.txt`
+# - `data/processed/tracts_2020.gpkg`
+#
+# **Output (the tool reads this)**
+# - `data/processed/access_tract.csv  (GEOID, dev_2010, dev_2019, dev_2025, jobs_30min)`
+#
+# Run `python get_data.py` first.
+
+# %%
+import sys
+import time
+from pathlib import Path
+import numpy as np
+import pandas as pd
+import geopandas as gpd
+import matplotlib.pyplot as plt
+
+ROOT = Path.cwd().parent if Path.cwd().name == "notebooks" else Path.cwd()
+sys.path.insert(0, str(ROOT / "shared"))
+from common import RAW, OUT, ACS_YEARS, download
+
+FIG = ROOT / "docs" / "figures"
+
+# %% [markdown]
+# ## Developed land (zonal stats)
+#
+# - Reproject tracts to the raster CRS (EPSG:5070)
+# - zonal_stats(..., categorical=True)
+# - Developed = classes 21, 22, 23, 24
+# - Share = developed pixels / land pixels. Land = every class except open water (11). 250 = no data
+# - Note: the first 2019 mosaic had two empty 60 km tiles (parts of Chester, Delaware, and Tioga counties). Those two tiles were downloaded again from the same USGS service on Nov 10 2026 and pasted into `nlcd_2019_pa.tif`. After the fix no year has a no-data pixel where another year has data
+# - Also keep the share of high-intensity (23, 24) pixels
+
+# %%
+from rasterstats import zonal_stats
+tracts = gpd.read_file(OUT / "tracts_2020.gpkg").to_crs(5070)
+
+DEV = [21, 22, 23, 24]
+CACHE = RAW / "5500" / "landcover"   # pixel counts per tract are saved here so a rerun is fast
+land = tracts[["GEOID"]].copy()
+for year in [2010, 2019, 2025]:
+    t0 = time.time()
+    tif = RAW / "5500" / "landcover" / f"nlcd_{year}_pa.tif"
+    cf = CACHE / f"zonal_counts_{year}.csv"
+    if cf.exists():
+        cnt = pd.read_csv(cf, dtype={"GEOID": str}).set_index("GEOID").loc[tracts.GEOID].reset_index(drop=True)
+        cnt.columns = cnt.columns.astype(int)
+    else:
+        zs = zonal_stats(tracts.geometry, tif, categorical=True, nodata=250)
+        cnt = pd.DataFrame(zs).fillna(0)
+        cnt.assign(GEOID=tracts.GEOID.values).to_csv(cf, index=False)
+    landpx = cnt.drop(columns=[c for c in cnt.columns if c in (11, 250)]).sum(axis=1)
+    land[f"dev_{year}"] = cnt[[c for c in DEV if c in cnt]].sum(axis=1) / landpx
+    land[f"devhi_{year}"] = cnt[[c for c in [23, 24] if c in cnt]].sum(axis=1) / landpx
+    print(year, f"{time.time() - t0:.0f}s", "median dev share", round(land[f"dev_{year}"].median(), 3))
+land["dev_change_10_25"] = land.dev_2025 - land.dev_2010
+land.describe().round(3)
+
+# %% [markdown]
+# ### Statewide developed land
+#
+# - Pixel totals across all tracts, so big rural tracts count by their size
+
+# %%
+tot = {}
+for year in [2010, 2019, 2025]:
+    zs = zonal_stats(tracts.dissolve().geometry, RAW / "5500" / "landcover" / f"nlcd_{year}_pa.tif",
+                     categorical=True, nodata=250)[0]
+    landpx = sum(v for k, v in zs.items() if k not in (11, 250))
+    devpx = sum(zs.get(k, 0) for k in DEV)
+    tot[year] = {"developed_km2": devpx * 900 / 1e6, "share_of_land": devpx / landpx}
+tot = pd.DataFrame(tot).T
+tot["developed_km2"] = tot.developed_km2.round(0)
+tot["share_of_land"] = tot.share_of_land.round(4)
+tot
+
+# %%
+top = land.nlargest(10, "dev_change_10_25")[["GEOID", "dev_2010", "dev_2025", "dev_change_10_25"]]
+print("Share of tracts with more developed land in 2025 than 2010:", round((land.dev_change_10_25 > 0).mean(), 3))
+top.round(3)
+
+# %%
+g = tracts.merge(land, on="GEOID")
+fig, axes = plt.subplots(1, 2, figsize=(13, 4.5))
+g.plot(column="dev_2025", ax=axes[0], cmap="Greys", vmin=0, vmax=1, legend=True, legend_kwds={"shrink": 0.6})
+axes[0].set_title("Developed share of land, 2025")
+g.plot(column=g.dev_change_10_25 * 100, ax=axes[1], cmap="Reds", vmin=0, vmax=10, legend=True,
+       legend_kwds={"shrink": 0.6, "label": "pts"})
+axes[1].set_title("Change in developed share, 2010 to 2025 (pts)")
+for a in axes:
+    a.set_axis_off()
+fig.tight_layout()
+fig.savefig(FIG / "03_developed.png", dpi=150)
+
+# %% [markdown]
+# ### The raster itself: where new development appeared
+#
+# Zonal statistics turn the rasters into one number per tract. Here are the pixels behind those numbers, for a 20 km window around the tract with the biggest gain in developed land. Read with `rasterio` windows, so only that piece of the state is loaded. Grey is developed in 2010, red is new by 2025 (NLCD classes 21 to 24, 30 m pixels).
+
+# %%
+import warnings
+import rasterio
+from rasterio.windows import from_bounds
+from matplotlib.colors import ListedColormap
+
+warnings.simplefilter("ignore", DeprecationWarning)   # a NumPy 2.5 notice from inside rasterio
+
+hot = tracts.merge(land, on="GEOID").nlargest(1, "dev_change_10_25")
+cx, cy = hot.geometry.centroid.x.iloc[0], hot.geometry.centroid.y.iloc[0]
+box = (cx - 10_000, cy - 10_000, cx + 10_000, cy + 10_000)     # 20 km square, EPSG:5070 metres
+
+dev = {}
+for year in [2010, 2025]:
+    with rasterio.open(RAW / "5500" / "landcover" / f"nlcd_{year}_pa.tif") as src:
+        win = from_bounds(*box, transform=src.transform)
+        a = src.read(1, window=win)
+        dev[year] = np.isin(a, DEV)
+        water = a == 11
+change = np.where(dev[2025] & ~dev[2010], 2, np.where(dev[2010], 1, 0))
+change = np.where(water, 3, change)
+
+fig, axes = plt.subplots(1, 3, figsize=(14, 4.8))
+cmap = ListedColormap(["#f5f5f4", "#9ca3af", "#dc2626", "#bfdbfe"])
+for ax, (title, arr) in zip(axes, [("Developed 2010", np.where(water, 3, dev[2010].astype(int))),
+                                   ("Developed 2025", np.where(water, 3, dev[2025].astype(int))),
+                                   ("New since 2010 (red)", change)]):
+    ax.imshow(arr, cmap=cmap, vmin=0, vmax=3, interpolation="nearest")
+    ax.set_title(title)
+    ax.set_axis_off()
+name = hot.GEOID.iloc[0]
+fig.suptitle(f"20 km around tract {name}: {int((change == 2).sum()):,} new developed pixels "
+             f"({(change == 2).sum() * 900 / 1e6:.1f} km2)")
+fig.tight_layout()
+
+# %% [markdown]
+# The same new pixels on a web map you can zoom. The red layer is the raster, reprojected to web map coordinates with `rasterio.warp` and laid over the streets with folium.
+
+# %%
+import folium
+from rasterio.warp import calculate_default_transform, reproject, Resampling
+
+with rasterio.open(RAW / "5500" / "landcover" / "nlcd_2025_pa.tif") as src:
+    win = from_bounds(*box, transform=src.transform)
+    src_tf = src.window_transform(win)
+    h, w = change.shape
+    dst_tf, dw, dh = calculate_default_transform(src.crs, "EPSG:4326", w, h, *rasterio.windows.bounds(win, src.transform))
+    out = np.zeros((dh, dw), dtype="uint8")
+    reproject(change.astype("uint8"), out, src_transform=src_tf, src_crs=src.crs,
+              dst_transform=dst_tf, dst_crs="EPSG:4326", resampling=Resampling.nearest)
+west, north = dst_tf * (0, 0)
+east, south = dst_tf * (dw, dh)
+rgba = np.zeros((dh, dw, 4), dtype="uint8")
+rgba[out == 2] = [220, 38, 38, 200]     # new since 2010
+rgba[out == 1] = [100, 116, 139, 70]    # developed in 2010
+
+m = folium.Map(tiles="Esri.WorldGrayCanvas")
+folium.raster_layers.ImageOverlay(rgba, bounds=[[south, west], [north, east]], name="NLCD developed").add_to(m)
+folium.GeoJson(hot.to_crs(4326)[["GEOID", "geometry"]], name="Tract", tooltip="GEOID",
+               style_function=lambda f: {"color": "#1f5e5a", "weight": 2, "fill": False}).add_to(m)
+folium.LayerControl().add_to(m)
+m.fit_bounds([[south, west], [north, east]])
+m
+
+# %% [markdown]
+# ## Job access with OSMnx (one metro first)
+#
+# - Start with one metro (e.g. Harrisburg). Then loop over the others
+# - ox.graph.graph_from_polygon(metro, network_type='drive')
+# - ox.routing.add_edge_speeds, then add_edge_travel_times
+# - Tract centers -> nearest nodes. Job blocks -> nearest nodes
+# - networkx single_source_dijkstra_path_length, cutoff=1800 (30 min)
+# - Only the largest strongly connected part of the network is used (a first run had 2 tracts snap to cut-off nodes and get 0 jobs)
+# - Block lat/lon is in the LODES crosswalk file (pa_xwalk.csv.gz)
+#
+# Scope (to keep run time bounded):
+# - Two metros: Harrisburg (Cumberland and Dauphin counties) and Philadelphia city
+# - Both hold a MUSA 6950 pilot county (Cumberland, Philadelphia)
+# - The road network is clipped to the metro counties plus a 15 km buffer, inside Pennsylvania. Jobs farther out or in other states (New Jersey, Delaware) are missed, so edge tracts are undercounted
+# - Speeds are OSM speed limits or OSMnx defaults by road type. No traffic. Real 30-minute reach at rush hour is smaller
+# - Jobs = LODES 2024 jobs by work block (WAC, C000)
+# - Graphs are cached in `data/raw/5500/osm/` (not committed)
+# - Nov 10 2026 run: the public Overpass server was at capacity for most of the day. Philadelphia downloaded. Harrisburg failed after many tries (502 errors and timeouts), even after cutting it to Cumberland + Dauphin. The code skips a metro it cannot get. Rerun this notebook later to add Harrisburg
+
+# %%
+import osmnx as ox
+import networkx as nx
+
+OSM = RAW / "5500" / "osm"
+OSM.mkdir(parents=True, exist_ok=True)
+ox.settings.cache_folder = str(OSM / "cache")
+ox.settings.use_cache = True
+ox.settings.log_console = False
+ox.settings.requests_timeout = 180
+ox.settings.max_query_area_size = 1_000_000_000  # smaller Overpass pieces (1,000 km2) so a busy server can answer
+
+xwf = download("https://lehd.ces.census.gov/data/lodes/LODES8/pa/pa_xwalk.csv.gz",
+               RAW / "5500" / "jobs" / "pa_xwalk.csv.gz")
+xwalk = pd.read_csv(xwf, dtype={"tabblk2020": str}, usecols=["tabblk2020", "blklatdd", "blklondd"])
+wac = pd.read_csv(RAW / "5500" / "jobs" / "pa_wac_2024.csv.gz", dtype={"w_geocode": str}, usecols=["w_geocode", "C000"])
+blocks = wac.merge(xwalk, left_on="w_geocode", right_on="tabblk2020")
+print(len(wac), "job blocks,", len(blocks), "with lat/lon,", int(blocks.C000.sum()), "jobs")
+
+cen = pd.read_csv(RAW / "boundaries" / "CenPop2020_Mean_TR42.txt", dtype=str, encoding="utf-8-sig")
+cen["GEOID"] = cen.STATEFP + cen.COUNTYFP + cen.TRACTCE
+cen[["LATITUDE", "LONGITUDE"]] = cen[["LATITUDE", "LONGITUDE"]].astype(float)
+counties = gpd.read_file(OUT / "counties_2020.gpkg")
+pa = counties.to_crs(5070).dissolve().geometry.iloc[0]
+
+OVERPASS = ["https://overpass-api.de/api", "https://overpass.private.coffee/api", "https://overpass.kumi.systems/api"]
+TRIES = 1  # Overpass was down on Nov 10 2026. Raise this to retry more
+METROS = {
+    "Harrisburg": ["42041", "42043"],
+    "Philadelphia": ["42101"],
+}
+
+
+def job_access(name, fips, buffer_m=15_000, cutoff=1800):
+    t0 = time.time()
+    f = OSM / f"{name.lower()}_drive.graphml"
+    area = counties[counties.GEOID.isin(fips)].to_crs(5070).dissolve().geometry.iloc[0]
+    poly = area.buffer(buffer_m).intersection(pa)
+    poly_ll = gpd.GeoSeries([poly], crs=5070).to_crs(4326).iloc[0]
+    if f.exists():
+        G = ox.load_graphml(f)
+    else:
+        # The public Overpass server is often busy. Try mirrors with a pause between tries
+        G = None
+        for attempt in range(TRIES):
+            ox.settings.overpass_url = OVERPASS[attempt % len(OVERPASS)]
+            try:
+                G = ox.graph.graph_from_polygon(poly_ll, network_type="drive")
+                break
+            except Exception as e:
+                print("  retry", attempt, ox.settings.overpass_url, type(e).__name__)
+                time.sleep(60)
+        if G is None:
+            print(f"{name}: could not get the road network from Overpass. Skipped")
+            return None
+        G = ox.routing.add_edge_speeds(G)
+        G = ox.routing.add_edge_travel_times(G)
+        ox.save_graphml(G, f)
+    # Keep the biggest strongly connected part, so no tract snaps to a dead-end island
+    G = ox.truncate.largest_component(G, strongly=True)
+    print(f"{name}: {len(G):,} nodes, {G.number_of_edges():,} edges, graph ready in {time.time() - t0:.0f}s")
+
+    # Jobs inside the graph area -> nearest node
+    b = gpd.GeoDataFrame(blocks, geometry=gpd.points_from_xy(blocks.blklondd, blocks.blklatdd), crs=4326)
+    b = b[b.within(poly_ll)]
+    b["node"] = ox.distance.nearest_nodes(G, b.blklondd.values, b.blklatdd.values)
+    node_jobs = b.groupby("node").C000.sum()
+
+    # Tract centers (population-weighted) -> nearest node
+    tc = cen[cen.GEOID.str[:5].isin(fips)].copy()
+    tc["node"] = ox.distance.nearest_nodes(G, tc.LONGITUDE.values, tc.LATITUDE.values)
+    out = []
+    for geoid, node in zip(tc.GEOID, tc.node):
+        reach = nx.single_source_dijkstra_path_length(G, node, cutoff=cutoff, weight="travel_time")
+        out.append((geoid, float(node_jobs.reindex(list(reach)).sum())))
+    res = pd.DataFrame(out, columns=["GEOID", "jobs_30min"])
+    res["metro"] = name
+    res["jobs_in_area"] = int(b.C000.sum())
+    print(f"{name}: {len(res)} tracts done in {time.time() - t0:.0f}s total")
+    return res
+
+
+acc = pd.concat([job_access(n, f) for n, f in METROS.items()], ignore_index=True)  # skipped metros return None
+acc.groupby("metro").jobs_30min.describe().round(0)
+
+# %%
+acc["share_of_area_jobs"] = acc.jobs_30min / acc.jobs_in_area
+acc.groupby("metro").share_of_area_jobs.describe().round(3)
+
+# %%
+done = [m for m in METROS if m in set(acc.metro)]
+fig, axes = plt.subplots(1, len(done), figsize=(6.5 * len(done), 5), squeeze=False)
+for ax, name in zip(axes[0], done):
+    fips = METROS[name]
+    sub = tracts[tracts.GEOID.str[:5].isin(fips)].merge(acc, on="GEOID")
+    sub.plot(column=sub.jobs_30min / 1000, ax=ax, cmap="viridis", legend=True,
+             legend_kwds={"shrink": 0.7, "label": "thousand jobs"})
+    ax.set_title(f"{name}: jobs within 30 min by car (2024)")
+    ax.set_axis_off()
+fig.tight_layout()
+fig.savefig(FIG / "03_job_access.png", dpi=150)
+
+# %% [markdown]
+# Jobs within 30 minutes by car, on a map you can zoom and hover. One layer per metro. Use the layer button to switch.
+
+# %%
+import shapely
+import warnings
+
+warnings.simplefilter("ignore", RuntimeWarning)   # shapely warns on a few tract rings while simplifying. The shapes are fine
+m = None
+for name in done:
+    sub = tracts[tracts.GEOID.str[:5].isin(METROS[name])].merge(acc, on="GEOID").to_crs(4326)
+    sub["geometry"] = shapely.set_precision(sub.geometry.make_valid().simplify(0.001, preserve_topology=True).values, 0.0005)
+    sub["jobs_30min_k"] = (sub.jobs_30min / 1000).round(0)
+    sub["share"] = (sub.share_of_area_jobs * 100).round(1)
+    m = sub[["GEOID", "metro", "jobs_30min_k", "share", "geometry"]].explore(
+        m=m, column="jobs_30min_k", cmap="viridis", tiles="Esri.WorldGrayCanvas", name=name,
+        tooltip=["GEOID", "metro", "jobs_30min_k", "share"],
+        tooltip_kwds={"aliases": ["Tract", "Metro", "Jobs in 30 min (thousand)", "% of area jobs"]},
+        style_kwds={"weight": 0.3, "color": "white", "fillOpacity": 0.75}, legend=m is None,
+        legend_kwds={"caption": "Jobs within 30 min by car (thousand)"},
+    )
+folium.LayerControl().add_to(m)
+m
+
+# %% [markdown]
+# ## Save
+#
+# - One row per tract. jobs_30min is blank outside the two metros
+
+# %%
+access = land.merge(acc[["GEOID", "jobs_30min", "metro"]], on="GEOID", how="left")
+access.to_csv(OUT / "access_tract.csv", index=False)
+print(len(access), "rows,", access.jobs_30min.notna().sum(), "with job access")

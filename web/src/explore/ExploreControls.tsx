@@ -1,22 +1,18 @@
 // Explore, left panel, like a simple GIS layer list: Boundaries first, then one Data
 // Layers card with every map layer as a row in three groups (ADU, Trends, Prediction). One layer is on the map at a
-// time. The row that is on shows its legend right under it, and the settings that change that layer (Rules for Where
-// to Build, your ADU and the payoff for Does It Pay Off, the scenario for ADUs by 2031, the time slider for Over Time).
-import { useEffect, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+// time. The row that is on shows its legend right under it, and the few settings that change that layer (the rules
+// for Where to Build, the rules and Play for ADUs by 2031, the time slider for the two Over Time layers).
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pause, Play, RotateCcw } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
 import { SPRING_FOLD, SPRING_TAB, Segmented } from '../components/primitives';
 import { cx } from '../lib/cx';
-import { footprint, isBase, payShare, sides, type CostLevel } from '../lib/adu';
-import { BASE, BED_LABEL, BED_SIZE, COST_PSF, HEADLINE, NUMBERS, RATE, ROOM_SENTENCE, SIZE_MAX, SIZE_MIN, SIZE_STEP, type Bed, type Stories } from '../lib/numbers';
+import { HEADLINE, NUMBERS, ROOM_SENTENCE } from '../lib/numbers';
 import { fmt } from '../lib/format';
-import { AREA_NAMES, AREA_STEPS, FORECAST_LABEL, GAIN_STEPS, GROUP_COLORS, METRICS, NO_DATA, WINDOW_LABEL, WINDOW_VAR_LABEL, YEAR_MAX, YEAR_MIN, YEAR_NAMES, YEAR_STEPS, YEAR_VAR_LABEL, windowLegend, type Forecast, type MapLevel, type MetricId, type Window, type WindowVar, type YearVar } from './metrics';
+import { AREA_NAMES, AREA_STEPS, FORECAST_LABEL, FYEAR_MAX, FYEAR_MIN, GAIN_STEPS, GROUP_COLORS, METRICS, NO_DATA, WINDOW_LABEL, WINDOW_VAR_LABEL, YEAR_MAX, YEAR_MIN, YEAR_NAMES, YEAR_STEPS, YEAR_VAR_LABEL, fshare, windowLegend, type Forecast, type MapLevel, type MetricId, type Window, type WindowVar, type YearVar } from './metrics';
 import type { LayerId } from './layerInsight';
 import { PlacesKey } from './PlaceResults';
 import { useTool, type Rule } from './store';
-import { useLegendSlot } from './layout';
-import { NotLaw } from './ui/Answer';
 import AddressSearch from './AddressSearch';
 import BoundariesCard from './ui/BoundariesCard';
 import FoldCard from './ui/FoldCard';
@@ -32,7 +28,6 @@ export const LAYER_GROUPS: { title: string; layers: { id: LayerId; name: string;
     layers: [
       { id: 'legal', name: 'Where to Build', hint: 'Where you can build an ADU today, town by town' },
       { id: 'room', name: 'Lots with Room', hint: 'Lots with room for a 600 sq ft unit, per tract' },
-      { id: 'pays', name: 'Does It Pay Off', hint: 'Does rent cover the build cost, per tract' },
     ],
   },
   {
@@ -102,8 +97,8 @@ function DataLayers() {
                       {on && (
                         <motion.div key="detail" className="relative overflow-hidden" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={SPRING_FOLD}>
                           <div className="space-y-2.5 px-2.5 pb-2.5 pt-0.5" data-layer-detail={l.id}>
-                            <LegendHere id={l.id} />
                             <LayerSettings id={l.id} />
+                            <LegendHere id={l.id} />
                           </div>
                         </motion.div>
                       )}
@@ -141,17 +136,12 @@ function Key({ label, items, note, hint, cols = 1 }: { label: string; items: { n
   );
 }
 
-/** The active layer's legend. Desktop and laptop: a card just above the map buttons at the bottom right (ExplorePage's
- *  legend slot), titled with the layer. Tablet and phone: inline under the row, in the drawer. */
+/** The active layer's legend, right under its row. */
 function LegendHere({ id }: { id: LayerId }) {
-  const slot = useLegendSlot((s) => s.el);
-  if (!slot) return <LayerLegend id={id} />;
-  return createPortal(
-    <div role="group" aria-label={`${LAYER_NAME[id]} map legend`} className="max-h-[50vh] overflow-y-auto glass rounded-3xl px-4 py-3" data-layer-legend={id}>
-      <p className="mb-2 text-small font-semibold text-slate-900">{LAYER_NAME[id]}</p>
+  return (
+    <div role="group" aria-label={`${LAYER_NAME[id]} map legend`} data-layer-legend={id}>
       <LayerLegend id={id} />
-    </div>,
-    slot,
+    </div>
   );
 }
 
@@ -179,7 +169,7 @@ function LayerLegend({ id }: { id: LayerId }) {
         cols={2}
         hint="Mid case. Scenario arithmetic, not a fitted forecast. Bills are not law."
         items={[...AREA_STEPS.map(([, c], i) => ({ name: AREA_NAMES[i], color: c })), { name: 'No data', color: NO_DATA }]}
-        note={<>Per 1,000 people, {FORECAST_LABEL[forecast]}. Estimate.</>}
+        note={<>ADUs per 1,000 people, {FORECAST_LABEL[forecast]}. Estimate.</>}
       />
     );
   const m = METRICS[id];
@@ -200,24 +190,16 @@ function LayerLegend({ id }: { id: LayerId }) {
     return (
       <Key
         label="Lots with Room legend"
-        hint={m.label}
-        items={[
-          ...m.steps.map(([, c], i) => ({ name: m.names[i], color: c })),
-          { name: 'Measured (solid)', color: '#1f5e5a' },
-          { name: 'Modelled (lighter)', color: '#1f5e5a80' },
-          { name: 'Outside training range', color: '#1f5e5a80', hatch: true },
-          { name: 'No data', color: NO_DATA },
-        ]}
-        note={<span title={ROOM_SENTENCE}>Lots per tract. Statewide: {NUMBERS.roomState} lots with room.</span>}
+        hint={`${m.label}. ${ROOM_SENTENCE}`}
+        items={[...m.steps.map(([, c], i) => ({ name: m.names[i], color: c })), { name: 'No data', color: NO_DATA }]}
+        note={<>Lots per tract. Solid: measured. Lighter: modelled. Statewide: {NUMBERS.roomState} lots with room.</>}
       />
     );
   return (
     <Key
       label={`${LAYER_NAME[id]} legend`}
-      cols={id === 'pays' ? 2 : 1}
       hint={m.label}
       items={[...m.steps.map(([, c], i) => ({ name: m.names[i], color: c })), ...(m.moe ? [{ name: 'Inside the margin of error', color: '#64748b', hatch: true }] : []), { name: 'No data', color: NO_DATA }]}
-      note={id === 'pays' ? 'Close: rent covers the cost within the close band, a small change in cost or rate tips it.' : undefined}
     />
   );
 }
@@ -226,7 +208,7 @@ function LayerLegend({ id }: { id: LayerId }) {
 /** The compact block under a legend with the settings that change this layer only. */
 function Settings({ children }: { children: ReactNode }) {
   return (
-    <section aria-label="Layer settings" className="space-y-2.5 px-2.5 pb-2.5 [&_[role=radio]]:whitespace-nowrap [&_[role=radio]]:px-1.5">
+    <section aria-label="Layer settings" className="space-y-2.5 [&_[role=radio]]:whitespace-nowrap [&_[role=radio]]:px-1.5">
       {children}
     </section>
   );
@@ -237,13 +219,6 @@ function LayerSettings({ id }: { id: LayerId }) {
     return (
       <Settings>
         <RulesPick />
-      </Settings>
-    );
-  if (id === 'pays')
-    return (
-      <Settings>
-        <AduPick />
-        <PayoffPick />
       </Settings>
     );
   if (id === 'forecast')
@@ -257,98 +232,21 @@ function LayerSettings({ id }: { id: LayerId }) {
   return null;
 }
 
-/** A small label over a setting. */
-const SettingLabel = ({ children, extra }: { children: ReactNode; extra?: ReactNode }) => (
-  <div className="mb-1 flex items-center justify-between gap-2 text-caption font-semibold text-slate-700">
-    <span>{children}</span>
-    {extra}
-  </div>
-);
-
 /** Today's rules or the state bill (Where to Build). */
 function RulesPick() {
   const rule = useTool((s) => s.rule);
   const set = useTool((s) => s.set);
   return (
-    <div>
-      <SettingLabel extra={rule === 'hb2186' ? <NotLaw /> : undefined}>Rules</SettingLabel>
-      <Segmented<Rule> full label="Rules" value={rule} onChange={(v) => set({ rule: v })} className="bg-white/70" options={[{ value: 'current', label: 'Today', hint: "Each town's rule today. Towns without a rule on file count as limited." }, { value: 'hb2186', label: 'State Bill', hint: 'State bill HB 2186: one ADU allowed on every home lot. It passed the House. It is not law.' }]} />
+    <div className="space-y-1.5">
+      <Segmented<Rule> full label="Rules" value={rule} onChange={(v) => set({ rule: v })} className="bg-white/70" options={[{ value: 'current', label: 'Today', hint: "Each town's rule today" }, { value: 'hb2186', label: 'HB 2186', hint: 'State bill HB 2186: one ADU allowed on every home lot. It passed the House. It is not law.' }]} />
+      <AnimatePresence initial={false}>
+        {rule === 'hb2186' && (
+          <motion.p initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden text-caption leading-snug text-slate-500">
+            If the bill became law. It passed the House and is not law.
+          </motion.p>
+        )}
+      </AnimatePresence>
     </div>
-  );
-}
-
-/** The ADU whose payoff is mapped: bedrooms, size, stories. Footprint = size / stories. */
-function AduPick() {
-  const adu = useTool((s) => s.adu);
-  const setAdu = useTool((s) => s.setAdu);
-  const fp = footprint(adu);
-  const [w, h] = sides(fp);
-  return (
-    <section aria-label="Your ADU" className="space-y-2">
-      <SettingLabel
-        extra={
-          !isBase(adu) && (
-            <button type="button" onClick={() => setAdu(BASE)} className="tap inline-flex items-center gap-1 rounded-md px-1 text-caption font-semibold text-violet-700 hover:bg-violet-100" aria-label="Reset to 1 BR, 600 sq ft, 1 story">
-              <RotateCcw className="h-3 w-3" /> Reset
-            </button>
-          )
-        }
-      >
-        Your ADU
-      </SettingLabel>
-      <Segmented<`${Bed}`> full label="Bedrooms" value={`${adu.bed}` as `${Bed}`} onChange={(v) => setAdu({ bed: Number(v) as Bed, size: BED_SIZE[Number(v) as Bed] })} options={([0, 1, 2, 3] as Bed[]).map((b) => ({ value: `${b}` as `${Bed}`, label: BED_LABEL[b], hint: `${BED_SIZE[b]} sq ft` }))} className="bg-white/70" />
-      <div>
-        <div className="flex items-baseline justify-between text-small">
-          <label htmlFor="adu-size" className="text-slate-700">Size</label>
-          <span className="font-semibold text-slate-900 tnum" title={`Footprint ${fmt(fp)} sq ft, ${w} x ${h} ft`}>{fmt(adu.size)} sq ft</span>
-        </div>
-        <input id="adu-size" type="range" className="weight mt-1" min={SIZE_MIN} max={SIZE_MAX} step={SIZE_STEP} value={adu.size} onChange={(e) => setAdu({ size: Number(e.target.value) })} style={{ ['--pct' as string]: `${((adu.size - SIZE_MIN) / (SIZE_MAX - SIZE_MIN)) * 100}%` }} />
-      </div>
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-small text-slate-700">Stories</span>
-        <Segmented<`${Stories}`> label="Stories" value={`${adu.stories}` as `${Stories}`} onChange={(v) => setAdu({ stories: Number(v) as Stories })} options={[{ value: '1', label: '1' }, { value: '2', label: '2' }]} className="bg-white/70" />
-      </div>
-      {adu.stories === 2 && (
-        <p className="text-caption text-slate-600">
-          Footprint <b className="font-semibold text-slate-900 tnum">{fmt(fp)} sq ft</b>, {w} x {h} ft
-        </p>
-      )}
-    </section>
-  );
-}
-
-const LEVELS: CostLevel[] = ['low', 'mid', 'high'];
-
-/** Build cost and loan rate for the payoff test, and the share of tracts where your ADU pays at these settings. */
-function PayoffPick() {
-  const tracts = useTool((s) => s.tracts);
-  const adu = useTool((s) => s.adu);
-  const costLevel = useTool((s) => s.costLevel);
-  const payRate = useTool((s) => s.payRate);
-  const set = useTool((s) => s.set);
-  const share = tracts ? payShare(tracts.features.map((f) => f.properties), adu, costLevel, payRate) : null;
-  return (
-    <section aria-label="Payoff" className="space-y-2 border-t border-violet-200/60 pt-2.5">
-      <SettingLabel>Build Cost per Sq Ft</SettingLabel>
-      <Segmented<CostLevel> full label="Build cost per sq ft" value={costLevel} onChange={(v) => set({ costLevel: v })} className="bg-white/70" options={LEVELS.map((l) => ({ value: l, label: `$${COST_PSF[l]}`, hint: `${l} build cost per sq ft` }))} />
-      <div>
-        <div className="flex items-baseline justify-between text-small">
-          <label htmlFor="pay-rate" className="text-slate-700">Loan Rate</label>
-          <span className="font-semibold text-slate-900 tnum">{(payRate * 100).toFixed(2)}%</span>
-        </div>
-        <input id="pay-rate" type="range" className="weight mt-1" min={0.03} max={0.1} step={0.0025} value={payRate} onChange={(e) => set({ payRate: Number(e.target.value) })} style={{ ['--pct' as string]: `${((payRate - 0.03) / 0.07) * 100}%` }} />
-      </div>
-      {share && (
-        <p className="rounded-xl bg-white/70 px-3 py-1.5 text-small text-slate-700 ring-1 ring-white" aria-live="polite" title={`${fmt(Math.round(share.yes * share.tracts))} of ${fmt(share.tracts)} tracts. Close in ${Math.round(share.maybe * 100)}%. Estimate. Base case: 1-bedroom rent, $250 per sq ft, ${(RATE * 100).toFixed(2)}%: ${Math.round(HEADLINE.pays_share * 100)}% of tracts.`}>
-          Pays off in <b className="text-emerald-700 tnum">{Math.round(share.yes * 100)}%</b> of tracts
-        </p>
-      )}
-      {(costLevel !== 'mid' || payRate !== RATE) && (
-        <button type="button" onClick={() => set({ costLevel: 'mid', payRate: RATE })} className="tap text-caption font-semibold text-violet-700 hover:text-violet-900">
-          Back to Base Case
-        </button>
-      )}
-    </section>
   );
 }
 
@@ -451,43 +349,105 @@ function YearPick() {
 }
 
 const FORECASTS: Forecast[] = ['current', 'hb2186', 'sb1346'];
-const fmtRange = (r: { low: number; mid: number; high: number }) => `${fmt(r.mid)} (${fmt(r.low)} to ${fmt(r.high)})`;
-
 const FORECAST_HINT: Record<Forecast, string> = {
   current: "Each town's rule today",
   hb2186: 'State bill HB 2186 (House). Not law.',
   sb1346: 'State bill SB 1346 (Senate). Not law. Would not cover Philadelphia or Pittsburgh.',
 };
+/** Seconds Play takes from 2026 to 2031, and how often the map is repainted while it runs. */
+const PLAY_SECONDS = 6;
+const PLAY_STEP_MS = 90;
 
-/** ADUs by 2031: by towns or counties, the scenario, and the statewide low, mid and high for each scenario. */
+/** A whole number that glides to its value. */
+function Glide({ value }: { value: number }) {
+  const v = useMotionValue(value);
+  const text = useTransform(v, (x) => Math.round(x).toLocaleString('en-US'));
+  useEffect(() => {
+    const c = animate(v, value, { duration: 0.5, ease: [0.22, 1, 0.36, 1] });
+    return () => c.stop();
+  }, [value, v]);
+  return <motion.span>{text}</motion.span>;
+}
+
+/** ADUs by 2031 as an animation: the map fills in year by year from 2026 to 2031 (Play, and once on opening), a
+ *  counter keeps the statewide total, and two choices: the rules, and towns or counties. */
 function ForecastSettings() {
   const forecast = useTool((s) => s.forecast);
   const level = useTool((s) => s.level);
-  const billGain = useTool((s) => s.billGain);
+  const fyear = useTool((s) => s.fyear);
   const set = useTool((s) => s.set);
+  const still = useReducedMotion();
+  const [playing, setPlaying] = useState(false);
+  const run = useRef<{ t0: number; from: number; timer: number } | null>(null);
+
+  const stop = () => {
+    if (run.current) window.clearInterval(run.current.timer);
+    run.current = null;
+    setPlaying(false);
+  };
+  const play = () => {
+    stop();
+    const from = fyear >= FYEAR_MAX - 0.01 ? FYEAR_MIN : fyear;
+    set({ fyear: from, billGain: false });
+    const t0 = performance.now();
+    const timer = window.setInterval(() => {
+      const t = (performance.now() - t0) / 1000;
+      const y = Math.min(FYEAR_MAX, from + (t / PLAY_SECONDS) * (FYEAR_MAX - FYEAR_MIN));
+      set({ fyear: y });
+      if (y >= FYEAR_MAX) stop();
+    }, PLAY_STEP_MS);
+    run.current = { t0, from, timer };
+    setPlaying(true);
+  };
+  // Opening the layer plays it once. Leaving it stops Play and puts the map back at 2031.
+  useEffect(() => {
+    if (!still) play();
+    return () => {
+      if (run.current) window.clearInterval(run.current.timer);
+      run.current = null;
+      useTool.getState().set({ fyear: FYEAR_MAX });
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const total = HEADLINE.adus_by_2031[forecast];
+  const k = fshare(fyear);
+  const shown = Math.floor(fyear + 1e-6);
+  const pct = ((fyear - FYEAR_MIN) / (FYEAR_MAX - FYEAR_MIN)) * 100;
   return (
     <>
-      <div>
-        <SettingLabel extra={billGain ? <NotLaw /> : undefined}>Show</SettingLabel>
-        <Segmented<'one' | 'gain'> full label="Show" value={billGain ? 'gain' : 'one'} onChange={(v) => set({ billGain: v === 'gain' })} options={[{ value: 'one', label: 'Scenario', hint: 'ADUs by 2031 under one set of rules' }, { value: 'gain', label: 'Bill Adds', hint: 'HB 2186 minus today, per 1,000 people' }]} className="bg-white/70" />
-      </div>
-      <div>
-        <SettingLabel>Map By</SettingLabel>
-        <Segmented<MapLevel> full label="Map by" value={level} onChange={(v) => set({ level: v })} options={[{ value: 'town', label: 'Towns' }, { value: 'county', label: 'Counties' }]} className="bg-white/70" />
-      </div>
-      <div className={cx(billGain && 'pointer-events-none opacity-40')} aria-disabled={billGain}>
-        <SettingLabel extra={forecast !== 'current' ? <NotLaw /> : undefined}>Scenario</SettingLabel>
-        <Segmented<Forecast> full label="ADUs by 2031 scenario" value={forecast} onChange={(v) => set({ forecast: v })} options={FORECASTS.map((f) => ({ value: f, label: FORECAST_LABEL[f], hint: FORECAST_HINT[f] }))} className="bg-white/70" />
-      </div>
-      <dl className="divide-y divide-stone-100 rounded-2xl bg-white/70 text-caption ring-1 ring-white" title="Statewide, mid case with the low to high range. Arithmetic, not a forecast. Both bills die on Nov 30, 2026 if not enacted.">
-        {FORECASTS.map((f) => (
-          <div key={f} className={cx('flex items-baseline justify-between gap-2 px-2.5 py-1', f === forecast && 'bg-violet-50')}>
-            <dt className={cx(f === forecast ? 'font-semibold text-slate-900' : 'text-slate-600')}>{FORECAST_LABEL[f]}</dt>
-            <dd className="text-right font-medium text-slate-900 tnum">{fmtRange(HEADLINE.adus_by_2031[f])}</dd>
+      <Segmented<Forecast> full label="Rules" value={forecast} onChange={(v) => set({ forecast: v, billGain: false })} options={FORECASTS.map((f) => ({ value: f, label: FORECAST_LABEL[f], hint: FORECAST_HINT[f] }))} className="bg-white/70" />
+
+      <div className="rounded-2xl bg-white/70 px-3 pb-2.5 pt-2 ring-1 ring-white" data-forecast-counter>
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="font-display text-[26px] font-semibold leading-none text-violet-900 tnum">
+            <Glide value={total.mid * k} />
+          </span>
+          <span className="text-caption font-semibold text-slate-500 tnum">by {shown}</span>
+        </div>
+        <p className="mt-0.5 text-caption text-slate-500">ADUs built statewide{forecast !== 'current' ? ', if the bill passes' : ''}</p>
+        <div className="mt-2.5 flex items-center gap-2">
+          <button type="button" onClick={playing ? stop : play} aria-label={playing ? 'Pause' : 'Play 2026 to 2031'} data-forecast-play className="tap grid h-8 w-8 shrink-0 place-items-center rounded-full bg-violet-700 text-white shadow-sm hover:bg-violet-800">
+            {playing ? <Pause className="h-3.5 w-3.5" /> : fyear >= FYEAR_MAX - 0.01 ? <RotateCcw className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+          </button>
+          <div className="min-w-0 flex-1">
+            <input type="range" aria-label="Year" className="weight w-full" min={FYEAR_MIN} max={FYEAR_MAX} step={0.25} value={fyear} aria-valuetext={String(shown)} onChange={(e) => { stop(); set({ fyear: Number(e.target.value) }); }} style={{ ['--pct' as string]: `${pct}%` }} />
+            <div className="mt-0.5 flex justify-between text-[10.5px] text-slate-500 tnum" aria-hidden>
+              {[2026, 2027, 2028, 2029, 2030, 2031].map((y) => (
+                <span key={y} className={cx(y <= shown && 'font-semibold text-violet-800')}>{String(y).slice(2).padStart(3, "'")}</span>
+              ))}
+            </div>
           </div>
-        ))}
-      </dl>
-      <p className="text-caption leading-snug text-slate-500">Statewide ADUs by 2031, mid (low to high). Bills are not law.</p>
+        </div>
+        <p className="mt-1.5 text-caption text-slate-500 tnum" title="Mid case, with the low to high range by 2031. Arithmetic, not a fitted forecast.">
+          Range by 2031: {fmt(total.low)} to {fmt(total.high)}
+        </p>
+      </div>
+
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-caption font-semibold text-slate-600">Map by</span>
+        <Segmented<MapLevel> label="Map by" value={level} onChange={(v) => set({ level: v })} options={[{ value: 'town', label: 'Towns' }, { value: 'county', label: 'Counties' }]} className="bg-white/70" />
+      </div>
     </>
   );
 }

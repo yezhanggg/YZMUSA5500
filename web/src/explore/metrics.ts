@@ -59,7 +59,7 @@ export const METRICS: Record<MetricId, Metric> = {
   yearly: { short: 'By year', label: 'Towns year by year, 2010 to 2025 (time slider)', steps: [], names: [] },
   room: {
     short: 'Room',
-    label: 'Lots with room for a 600 sq ft unit (MUSA 5500)',
+    label: 'Lots with room for a 600 sq ft unit',
     // Darker than the other violet scales: modelled tracts are drawn at half opacity and most tracts are hatched.
     steps: [[-Infinity, '#aed0cc'], [250, '#4f918b'], [750, '#1f5e5a'], [1500, '#112f31']],
     names: ['Under 250', '250 to 750', '750 to 1,500', 'Over 1,500'],
@@ -67,7 +67,7 @@ export const METRICS: Record<MetricId, Metric> = {
   },
   pays: {
     short: 'Pays',
-    label: 'Does your ADU pay off? (MUSA 5500)',
+    label: 'Does your ADU pay off?',
     steps: [[0, '#fda4af'], [1, '#fcd34d'], [2, '#10b981']],
     names: ['No', 'Close', 'Yes'],
   },
@@ -126,10 +126,17 @@ export function colorExpr(metric: MetricId, win: { v: WindowVar; w: Window } = {
 export const AREA_STEPS: [number, string][] = [[-Infinity, '#eef5f4'], [0.1, '#7fb2ad'], [0.5, '#2f746f'], [1, '#143c3c']];
 export const AREA_NAMES = ['Under 0.1', '0.1 to 0.5', '0.5 to 1', 'Over 1'];
 
-export function areaColorExpr(f: Forecast, popProp: string): ExpressionSpecification {
+/** The forecast runs 2027 to 2031 at an even pace (pipeline/tract/forecast.py, per_year = total / 5). */
+export const FYEAR_MIN = 2026;
+export const FYEAR_MAX = 2031;
+/** Share of the 2031 total built by the end of `year`. */
+export const fshare = (year: number) => Math.min(1, Math.max(0, (year - FYEAR_MIN) / (FYEAR_MAX - FYEAR_MIN)));
+
+/** Towns or counties by ADUs per 1,000 people. `share` scales the 2031 total to an earlier year (fshare). */
+export function areaColorExpr(f: Forecast, popProp: string, share = 1): ExpressionSpecification {
   const mid = ['get', `adus_mid_${f}`];
   const pop = ['get', popProp];
-  const per = ['/', ['to-number', mid, 0], ['max', ['/', ['to-number', pop, 1], 1000], 0.001]];
+  const per = ['/', ['*', ['to-number', mid, 0], share], ['max', ['/', ['to-number', pop, 1], 1000], 0.001]];
   const expr: unknown[] = ['step', per, AREA_STEPS[0][1]];
   AREA_STEPS.slice(1).forEach(([brk, col]) => expr.push(brk, col));
   return ['case', ['any', ['==', mid, null], ['==', pop, null]], NO_DATA, expr] as unknown as ExpressionSpecification;

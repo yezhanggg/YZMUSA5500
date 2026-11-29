@@ -75,9 +75,6 @@ export function saveRightWidth(w: number) {
 export const rightMax = (vw: number) => Math.max(RIGHT_MIN, vw - WIDTHS.desktop.lw - GUTTER * 4 - MAP_MIN);
 export const clampRight = (w: number, vw: number) => Math.round(Math.min(rightMax(vw), Math.max(RIGHT_MIN, w)));
 
-/** Desktop and laptop: the card above the map buttons where the legend of the layer on the map goes. */
-export const useLegendSlot = create<{ el: HTMLElement | null; setEl: (el: HTMLElement | null) => void }>((set) => ({ el: null, setEl: (el) => set({ el }) }));
-
 /** Desktop and laptop: the left panel, and on desktop the right column, can be hidden (a hide button in each header,
  *  a show button at that edge). The left panel is remembered in localStorage. The right column starts hidden on every
  *  visit and opens when an area is picked. The laptop results drawer keeps its own open state (store resultsOpen),

@@ -43,8 +43,9 @@ function pulseOutline() {
   requestAnimationFrame(step);
 }
 
-/** Pick one spot: the tract and town there. The map fits the outline of the area the layer is about. */
-export async function pickSpot(pt: LngLat, label = 'Selected tract') {
+/** Pick one spot: the tract and town there. `fly` (search, the county table): the map also fits the outline of the
+ *  area the layer is about. A click on the map leaves the map where it is. */
+export async function pickSpot(pt: LngLat, label = 'Selected tract', { fly = true }: { fly?: boolean } = {}) {
   const { set, view3d } = useTool.getState();
   const map = mapRef.current;
   if (!map) return;
@@ -69,7 +70,9 @@ export async function pickSpot(pt: LngLat, label = 'Selected tract') {
   // panels take (absolutePadding), not added to the map's own padding, which already holds the open Details panel.
   const fitZoom = !outline || want <= map.getZoom() ? undefined : map.cameraForBounds(bboxOf(outline.geometry), { padding: mapPadding(true), absolutePadding: true })?.zoom;
   const motion = { pitch: view3d ? PITCH_SPOT : 0, duration: reduced() ? 0 : 1400, padding: mapPadding(true), essential: true };
-  if (outline && fitZoom !== undefined && fitZoom < want) map.fitBounds(bboxOf(outline.geometry), { ...motion, absolutePadding: true });
+  if (!fly) {
+    /* the map stays still */
+  } else if (outline && fitZoom !== undefined && fitZoom < want) map.fitBounds(bboxOf(outline.geometry), { ...motion, absolutePadding: true });
   else map.flyTo({ center: pt, zoom: want, ...motion });
   (map.getSource('pick') as GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: outline ? [outline as unknown as GeoJSON.Feature] : [] });
   if (outline) pulseOutline();
@@ -103,6 +106,21 @@ export function clearSpot() {
   counter++;
   (mapRef.current?.getSource('pick') as GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: [] });
   useTool.getState().set({ spot: null, busy: false });
+}
+
+/** Give the map new padding (a panel opened, closed or resized) without moving what is on screen: the centre moves by
+ *  exactly what the new padding would shift. */
+export function padStill(p: { left: number; right: number; top: number; bottom: number }) {
+  const map = mapRef.current;
+  if (!map) return;
+  const go = () => {
+    const cv = map.getCanvas();
+    const x = p.left + (cv.clientWidth - p.left - p.right) / 2;
+    const y = p.top + (cv.clientHeight - p.top - p.bottom) / 2;
+    map.jumpTo({ center: map.unproject([x, y]), padding: p });
+  };
+  if (map.isMoving()) map.once('moveend', go);
+  else go();
 }
 
 /** Switch between the flat map and the tilted 3D view. */

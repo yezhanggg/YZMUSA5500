@@ -136,7 +136,7 @@ export function AreaRows({ spot, skipRule }: { spot: Spot; skipRule?: boolean })
               Rent {money(pay.rent)} a month, less 30% for upkeep and vacancy, against {money(pay.cost)} a month for the build.
             </p>
             <p className="text-caption text-slate-500">
-              {fmt(adu.size)} sq ft at ${COST_PSF[costLevel]} / sq ft, {(payRate * 100).toFixed(2)}%. {rentNote(adu, pay)}. Estimate (MUSA 5500).
+              {fmt(adu.size)} sq ft at ${COST_PSF[costLevel]} / sq ft, {(payRate * 100).toFixed(2)}%. {rentNote(adu, pay)}. Estimate.
             </p>
             {!pay.legacy && <BreakEven pay={pay} size={adu.size} rate={payRate} />}
           </>

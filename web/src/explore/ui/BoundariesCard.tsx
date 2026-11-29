@@ -27,7 +27,6 @@ export default function BoundariesCard() {
           </div>
         ))}
       </div>
-      <p className="mt-2.5 text-caption leading-snug text-slate-500">ZIP codes are Census ZIP Code Tabulation Areas (2020), close to but not the same as postal ZIP areas.</p>
     </FoldCard>
   );
 }

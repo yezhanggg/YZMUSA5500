@@ -149,14 +149,15 @@ export function hatched(r: PlaceRow | undefined, mode: PlaceMode): boolean {
 }
 
 // ------------------------------------------------------------------ colours and legend
-/** Okabe-Ito colours (safe for the common kinds of colour blindness). Not checked is a neutral grey. */
+/** Softened Okabe-Ito hues (still apart for the common kinds of colour blindness), in the site's teal and gold. Not
+ *  checked is a neutral grey. */
 export const STATUS_COLOR: Record<ShownStatus, string> = {
-  by_right: '#009E73',
-  limited: '#E69F00',
-  not_addressed: '#CC79A7',
-  prohibited: '#D55E00',
-  no_zoning: '#56B4E9',
-  unknown: '#d6d3d1',
+  by_right: '#16876b',
+  limited: '#e2a72e',
+  not_addressed: '#c47fae',
+  prohibited: '#cf5a2c',
+  no_zoning: '#74b4df',
+  unknown: '#dedbd5',
 };
 
 export const STATUS_NAME: Record<ShownStatus, string> = {
@@ -180,7 +181,7 @@ export const STATUS_HINT: Record<ShownStatus, string> = {
 
 export const LEGEND_ORDER: ShownStatus[] = ['by_right', 'limited', 'not_addressed', 'prohibited', 'no_zoning', 'unknown'];
 
-export const HATCH_LINE = 'Hatched: first reading or listed by others, not checked against the code.';
+export const HATCH_LINE = 'Lighter: a first reading or a list by others, not yet checked against the code.';
 
 /** GEOIDs per shown status, and the hatched ones, for the map paint. */
 export function paintGroups(p: Places | null, mode: PlaceMode): { byStatus: Record<ShownStatus, string[]>; hatch: string[] } {

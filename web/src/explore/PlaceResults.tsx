@@ -1,47 +1,45 @@
 // Explore, Where to Build: the legend under its layer row (with the share of Pennsylvanians per answer), a small key on
 // the map on tablet and phone, and, in Details, the plain answer for the municipality with at most four short rows. Words come from tool/places.ts.
 import { ExternalLink, Minus } from 'lucide-react';
+import { motion } from 'motion/react';
 import { cx } from '../lib/cx';
 import { dateText } from './ui/words';
-import { useLegendSlot } from './layout';
+import { narrow, useMode } from './layout';
 import { codeLink, HATCH_LINE, LEGEND_ORDER, STATUS_COLOR, STATUS_HINT, STATUS_NAME, peopleShares, placeAnswer, placeRows, placesShown, shareText, usePlaces, type PlaceMode, type PlaceRow } from './places';
 import { useTool, type Spot } from './store';
 import { AnswerBox, NotLaw, Row, Rows } from './ui/Answer';
 
-const hatchBg = (color: string) => `repeating-linear-gradient(135deg, ${color} 0 2px, #fff 2px 4px)`;
 
-/** Where to Build's legend, inline under its row in Data Layers: six answers, each with its share of Pennsylvanians,
- *  and one line on the hatching. */
+/** Where to Build's legend, under its row in Data Layers: one bar of where Pennsylvanians live by answer, then the six
+ *  answers with their share. The bar slides when the rules change. */
 export function PlacesKey() {
   const mode = useTool((s) => s.rule);
   const state = usePlaces((s) => s.state);
   const places = usePlaces((s) => s.places);
   const shares = peopleShares(places, mode);
   const date = dateText(places?.date);
+  if (state === 'missing') return <p className="text-caption text-slate-500">The statewide table did not load. Every place shows as not checked.</p>;
   return (
-    <div role="group" aria-label="Where to build legend" className="pl-[22px]">
-      {state === 'missing' ? (
-        <p className="text-caption text-slate-500">The statewide table did not load. Every place shows as not checked.</p>
-      ) : (
-        <ul className="space-y-1" aria-label="Share of Pennsylvanians">
-          {LEGEND_ORDER.map((s) => (
-            <li key={s} className="flex items-center gap-1.5 text-caption leading-tight text-slate-600" title={STATUS_HINT[s]} data-place-legend={s}>
-              <span className="h-2.5 w-2.5 shrink-0 rounded-[3px] ring-1 ring-black/10" style={{ background: STATUS_COLOR[s] }} />
-              <span className="min-w-0 flex-1">{STATUS_NAME[s]}</span>
-              {shares && <span className="tnum font-semibold text-slate-900">{shareText(shares[s])}</span>}
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className="mt-1.5 flex items-start gap-1.5 text-caption leading-snug text-slate-500">
-        <span className="mt-0.5 h-2.5 w-2.5 shrink-0 rounded-[3px] ring-1 ring-black/10" style={{ background: hatchBg('#94a3b8') }} />
-        {HATCH_LINE}
-      </p>
+    <div role="group" aria-label="Where to build legend" className="space-y-2">
       {shares && (
-        <p className="mt-1 text-caption text-slate-500">
-          Share of Pennsylvanians{date ? `, data of ${date}` : ''}.{mode === 'hb2186' && <NotLaw className="ml-1.5" />}
-        </p>
+        <div className="flex h-2.5 overflow-hidden rounded-full bg-stone-200/70" aria-hidden>
+          {LEGEND_ORDER.map((s) => (
+            <motion.span key={s} className="h-full" style={{ background: STATUS_COLOR[s] }} initial={false} animate={{ width: `${shares[s] * 100}%` }} transition={{ type: 'spring', stiffness: 140, damping: 22 }} />
+          ))}
+        </div>
       )}
+      <ul className="space-y-1" aria-label="Share of Pennsylvanians">
+        {LEGEND_ORDER.map((s) => (
+          <li key={s} className="flex items-center gap-2 text-caption leading-tight text-slate-600" title={STATUS_HINT[s]} data-place-legend={s}>
+            <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: STATUS_COLOR[s] }} />
+            <span className="min-w-0 flex-1">{STATUS_NAME[s]}</span>
+            {shares && <span className="tnum font-semibold text-slate-800">{shareText(shares[s])}</span>}
+          </li>
+        ))}
+      </ul>
+      <p className="text-caption leading-snug text-slate-400" title={HATCH_LINE}>
+        Share of Pennsylvanians{date ? `, ${date}` : ''}. Lighter: not yet checked.
+      </p>
     </div>
   );
 }
@@ -51,8 +49,8 @@ export function PlacesKey() {
 export function PlacesLegend() {
   const show = useTool((s) => placesShown(s));
   const mode = useTool((s) => s.rule);
-  const slot = useLegendSlot((s) => s.el);
-  if (!show || slot) return null;
+  const small = narrow(useMode());
+  if (!show || !small) return null;
   return (
     <div role="group" aria-label="Where to build map key" data-map-legend className="pointer-events-none absolute z-[5] max-w-[236px] glass rounded-2xl px-3 py-1.5" style={{ left: 'var(--attr-left, 12px)', top: 64 }}>
       <ul className="grid grid-cols-2 gap-x-2 gap-y-0.5">
@@ -63,7 +61,7 @@ export function PlacesLegend() {
           </li>
         ))}
       </ul>
-      <p className="mt-0.5 text-[11px] leading-tight text-slate-500">Hatched: not checked against the code{mode === 'hb2186' ? ' · State Bill, not law' : ''}</p>
+      <p className="mt-0.5 text-[11px] leading-tight text-slate-500">Lighter: not yet checked{mode === 'hb2186' ? ' · HB 2186, not law' : ''}</p>
     </div>
   );
 }

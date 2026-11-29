@@ -1,5 +1,5 @@
-// Search an address in Pennsylvania (Photon, OpenStreetMap data) and see whether an ADU would pay off there: the map
-// switches to Does It Pay Off and picks the tract at that address, and Details opens with its answer.
+// Search an address in Pennsylvania (Photon, OpenStreetMap data): the map flies there and picks the spot, on the layer
+// that is on, and Details opens with its answer.
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Search } from 'lucide-react';
 import { cx } from '../lib/cx';
@@ -41,7 +41,7 @@ export default function AddressSearch() {
     setHits(null);
     setText(h.label);
     const { set } = useTool.getState();
-    set({ metric: 'pays', level: 'tract', resultsOpen: true, sheetOpen: true });
+    set({ resultsOpen: true, sheetOpen: true });
     void pickSpot(h.pt, h.label);
   };
 
@@ -86,7 +86,7 @@ export default function AddressSearch() {
           ))}
         </ul>
       )}
-      <p className="mt-1.5 px-0.5 text-caption leading-snug text-slate-500">{note ?? 'See whether a backyard home would pay off there.'}</p>
+      {note && <p className="mt-1.5 px-0.5 text-caption leading-snug text-slate-500">{note}</p>}
     </section>
   );
 }

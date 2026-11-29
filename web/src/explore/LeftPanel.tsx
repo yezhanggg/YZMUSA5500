@@ -1,12 +1,13 @@
-// The left panel: the Explore controls (Boundaries, Data Layers). Same shell as the right panel.
+// The left panel: Home, then the Explore controls (search, Boundaries, Data Layers). Same shell as the right panel.
 // Wide screens: in the left column. Tablet and phone: a drawer from the left (`drawer`), closed with the button or Esc.
 import { motion } from 'motion/react';
 import { PanelLeftClose, X } from 'lucide-react';
 import { SPRING_PANEL } from '../components/primitives';
-import { PANEL, PANEL_BODY, PanelHeader, IconButton } from '../components/Panel';
+import { PANEL, PANEL_BODY, IconButton } from '../components/Panel';
 import { cx } from '../lib/cx';
 import { useTool } from './store';
 import ExploreControls from './ExploreControls';
+import HomeButton from './HomeButton';
 
 export default function LeftPanel({ style, drawer, onClose, column }: { style?: React.CSSProperties; drawer?: boolean; onClose?: () => void; column?: boolean }) {
   const status = useTool((s) => s.status);
@@ -23,9 +24,12 @@ export default function LeftPanel({ style, drawer, onClose, column }: { style?: 
       style={style}
       aria-label="Map controls"
     >
-      <PanelHeader title="Explore" actions={onClose ? drawer ? <IconButton label="Close controls" onClick={onClose}><X className="h-4 w-4" /></IconButton> : <IconButton label="Hide the controls" onClick={onClose}><PanelLeftClose className="h-4 w-4" /></IconButton> : undefined}>
-        {status === 'error' || areas === 'error' ? <p className="text-small text-rose-700">The map data did not load. Refresh the page to try again.</p> : null}
-      </PanelHeader>
+      {/* The header: Home on the left, hide (or close) on the right. */}
+      <div className="flex shrink-0 items-center justify-between gap-2 px-3 pb-2 pt-3">
+        <HomeButton />
+        {onClose && (drawer ? <IconButton label="Close controls" onClick={onClose}><X className="h-4 w-4" /></IconButton> : <IconButton label="Hide the controls" onClick={onClose}><PanelLeftClose className="h-4 w-4" /></IconButton>)}
+      </div>
+      {status === 'error' || areas === 'error' ? <p className="px-4 pb-2 text-small text-rose-700">The map data did not load. Refresh the page to try again.</p> : null}
       {/* A little room at the top so the first card's border is not clipped by the scroll area. */}
       <div className={cx(PANEL_BODY, 'pt-1')}>
         <ExploreControls />
