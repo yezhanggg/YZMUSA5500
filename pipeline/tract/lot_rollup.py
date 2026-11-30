@@ -17,7 +17,7 @@ Also compares the new vector results with the retired raster pilot (lots_pilot.c
 
 Run:  python -m pipeline.tract.lot_rollup
 Saves data/processed/lots_tract_v2.csv, lots_city_v2.csv, lots_county_v2.csv and
-<data root>/processed/5500/lots_compare_pilot.json.
+<data root>/processed/5500/lots_compare_pilot.json and room_terrain_check.json.
 """
 
 from __future__ import annotations
@@ -178,6 +178,34 @@ def scatter(c: pd.DataFrame) -> Figure:
 
 
 # ------------------------------------------------------------------ run
+TERRAIN = ("flood", "steep_slope", "landslide")
+
+
+def terrain_check(places: tuple[str, ...] = PLACES) -> dict[str, dict[str, float]]:
+    """How many lots with room for a 600 sq ft unit (state-reform setbacks) carry a terrain flag.
+
+    Flags come from the lot build (manifest: flood = at least 10% of the lot in the FEMA 1% flood zone,
+    steep_slope and landslide = at least 25% of the lot). A flag does not bar a unit, it makes it harder
+    and costlier. The room model does not screen them out.
+    """
+    out = {}
+    for p in places:
+        d = pd.read_parquet(data_root() / "lots" / p / "index.parquet", columns=["detached_fits_state_reform", "detached_sqft_state_reform", *TERRAIN])
+        room = d[d.detached_fits_state_reform.astype(bool) & (d.detached_sqft_state_reform >= 600)]
+        flags = {c: room[c].fillna(False).astype(bool) for c in TERRAIN}
+        any_flag = flags["flood"] | flags["steep_slope"] | flags["landslide"]
+        out[p] = {
+            "lots": int(len(d)),
+            "room600": int(len(room)),
+            "share_room600": float(len(room) / len(d)),
+            **{f"room_{c}": int(f.sum()) for c, f in flags.items()},
+            "room_any_flag": int(any_flag.sum()),
+            "share_of_room_flagged": float(any_flag.mean()),
+            "share_room600_unflagged": float((len(room) - any_flag.sum()) / len(d)),
+        }
+    return out
+
+
 def run(save: bool = True, figure: bool = True) -> dict[str, Any]:
     lots = load_lots()
     flags = lot_flags(lots)
@@ -197,6 +225,7 @@ def run(save: bool = True, figure: bool = True) -> dict[str, Any]:
         county.to_csv(PROCESSED / "lots_county_v2.csv", index=False)
         c.to_csv(out_dir() / "lots_compare_tracts.csv", index=False)
         write_json({"lots": lot_cmp, "tracts": t_cmp}, out_dir() / "lots_compare_pilot.json")
+        write_json(terrain_check(), out_dir() / "room_terrain_check.json")
     if figure:
         scatter(c)
     return {"tract": tract, "city": city, "county": county, "lot_compare": lot_cmp, "tract_compare": t_cmp, "c": c}

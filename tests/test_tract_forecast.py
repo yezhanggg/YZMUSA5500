@@ -105,3 +105,21 @@ def test_adus_are_capped_at_lots_with_room():
 def test_demand_factor_range():
     d = F.demand_factor(pd.Series([0.3, -0.1, 0.0, 0.1]))
     assert d.min() > 0.5 and d.max() == 1.5 and d.idxmax() == 0
+
+
+def test_ramp_slows_only_what_a_bill_adds():
+    ramp = F.ramp_sum(5)
+    assert 0 < ramp < 5
+    rate = F.lmh("forecast.permits_per_100k")["mid"]
+    tract = pd.DataFrame({"GEOID": ["t1", "t2"], "pop_2024": [1e5, 1e5], "factor": [1.0, 1.0], "lots_cap": [1e6, 1e6]})
+    split = pd.DataFrame({"GEOID": ["t1", "t2"], "town_geoid": ["a", "b"], "share": [1.0, 1.0]})
+    rules = pd.DataFrame(
+        {"town_geoid": ["a", "b"], "name": ["A", "B"], "adu_rule": ["allowed", "not_allowed"], "listed": [True, True]}
+    )
+    p = F.adu_pieces(tract, split, rules, "list").set_index(["rule", "GEOID"])
+    # Already allowed: full pace for 5 years, today and under the bill
+    assert p.loc[("current", "t1"), "adus_mid"] == pytest.approx(rate * 5)
+    assert p.loc[("hb2186", "t1"), "adus_mid"] == pytest.approx(rate * 5)
+    # Opened by the bill: only the ramp's years
+    assert p.loc[("current", "t2"), "adus_mid"] == 0
+    assert p.loc[("hb2186", "t2"), "adus_mid"] == pytest.approx(rate * ramp)

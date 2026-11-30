@@ -20,7 +20,8 @@ Part 3. Intervals, importance, partial dependence
 
 Part 4. ADUs by 2031
     ADUs = people x permit rate x payoff weight x lots index x demand x town rule x 5 years,
-    capped at lots with room (room_tract.csv: measured in Philadelphia and Pittsburgh, modelled elsewhere).
+    where a new state rule ramps up (tract.forecast.ramp): the part of the town rule that a bill adds
+    counts only the ramp's share of each year. Capped at lots with room (room_tract.csv: measured in Philadelphia and Pittsburgh, modelled elsewhere).
     Rules: today (town classes from shared/rules, see legal.py), HB 2186 (every town),
     SB 1346 (every town except Philadelphia and Pittsburgh, which the MPC does not reach).
     This is scenario arithmetic, not a fitted ADU model: Pennsylvania has no ADU permit series
@@ -399,6 +400,13 @@ def rule_factor(
     raise ValueError(rule)
 
 
+def ramp_sum(years: float) -> float:
+    """Years of full-speed permits a new rule gives over the forecast (sum of tract.forecast.ramp)."""
+    shares = table("forecast.ramp")["shares"]
+    assert len(shares) == int(years), "one ramp share per forecast year"
+    return float(sum(shares))
+
+
 def adu_pieces(tract: pd.DataFrame, split: pd.DataFrame, rules: pd.DataFrame, legal: str = "v2") -> pd.DataFrame:
     """Tract x town pieces with ADUs by 2031 for every scenario and level.
 
@@ -407,6 +415,7 @@ def adu_pieces(tract: pd.DataFrame, split: pd.DataFrame, rules: pd.DataFrame, le
     """
     rate = lmh("forecast.permits_per_100k")
     years = value("forecast.years")
+    ramp_years = ramp_sum(years)
     if legal == "v2":
         factors, allowed = table("forecast.legal_class_factor"), "by_right"
     else:
@@ -420,7 +429,9 @@ def adu_pieces(tract: pd.DataFrame, split: pd.DataFrame, rules: pd.DataFrame, le
         r["rule"] = rule
         for lvl in ("low", "mid", "high"):
             rf = rule_factor(rule, r.adu_rule, r.town_geoid, lvl, factors, allowed)
-            est = r["pop"] / 1e5 * rate[lvl] * r.factor * rf * years
+            today = rule_factor("current", r.adu_rule, r.town_geoid, lvl, factors, allowed)
+            # Today's rules already run at full speed. What a bill adds starts slowly.
+            est = r["pop"] / 1e5 * rate[lvl] * r.factor * (today * years + (rf - today).clip(lower=0) * ramp_years)
             r[f"adus_{lvl}"] = np.minimum(est, r.cap)
         out.append(r)
     return pd.concat(out, ignore_index=True)

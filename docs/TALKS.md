@@ -94,12 +94,14 @@ Say once: not legal advice, not a zoning determination.
 
 | Scenario | Low | Mid | High |
 |---|---|---|---|
-| Today's rules | 557 | 1,461 | 2,994 |
-| Like HB 2186 | 6,546 | 13,467 | 20,385 |
-| Like SB 1346 | 6,436 | 13,248 | 20,071 |
+| Today's rules | 257 | 711 | 1,961 |
+| Like HB 2186 | 1,860 | 4,095 | 8,562 |
+| Like SB 1346 | 1,831 | 4,033 | 8,443 |
 
-- This is arithmetic on stated assumptions (payoff, room, legal class, and a permit rate that is an owner assumption from the project proposal, credited to Pew, page not recorded). It is not a fitted forecast. There is no ADU permit series to fit it to.
-- Say it: the total is mostly set by these settings. The analysis mainly decides where. Across the settings tested the HB 2186 mid runs from about 3,800 to 20,400. Failing tracts give 31 % of it. The today vs bill gap comes mostly from the 0.05 factor for towns with no rule file (49 % of people) and for family-only, conversion-only and discretionary towns (27 %).
+- This is arithmetic on stated assumptions (payoff, room, legal class, a permit rate and a slow start). It is not a fitted forecast. There is no ADU permit series to fit it to.
+- The permit rate: 26 per 100,000 a year at full pace (12 to 53). That is Pew's 2025 rate for permissive big cities outside California. The high end is California statewide five years after its law. The first run used 81, Pew's big-city rate with California, which is too high for a whole state.
+- The slow start: what a bill adds counts 25 % of full pace in 2027, up to 85 % in 2031, as in California and Seattle. Without it the bill gives about 6,500.
+- Say it: the total is mostly set by these settings. The analysis mainly decides where. Across the settings tested the HB 2186 mid runs from about 1,100 to 8,600. Failing tracts give 31 % of it. The today vs bill gap comes mostly from the 0.05 factor for towns with no rule file (49 % of people) and for family-only, conversion-only and discretionary towns (27 %).
 - The range shows the assumptions, not statistical error.
 - Figure: `04_forecast_map.png`.
 
@@ -113,18 +115,21 @@ Say once: not legal advice, not a zoning determination.
 - ACS tract data is noisy. Most single-tract changes are inside the margin of error.
 - The room model rests on two cities.
 - The "today" scenario rests on a default for the 49 % of people in towns whose code has not been read (Nov 29 rerun).
+- What the test leaves out, measured: realistic financing halves the payoff count (173). Philadelphia's build cost takes off 28 tracts, septic 10. In the two cities 19 % and 38 % of lots with room are on flood, steep or landslide land.
+- Not modelled: which septic systems can take a unit, owners who cannot borrow, deed and HOA limits.
 
 ### 12. Likely questions
 
 1. **"Is 10.3 % low because you were strict?"** It uses the mid cost and a 1-bedroom rent, which is what a 600 sq ft unit rents for. With all-unit rent it is 20.3 %. With HUD Small Area FMR it is 16.5 %. The sensitivity figure shows cost moves it most in these tests. A 10 % change in cost or in rent moves it by the same amount.
 2. **"Why report a model with R2 0.02 on the backtest?"** Because that is the honest test of predicting forward. The county-held-out error is about 14 % below a constant guess (R2 0.20), so it has some ranking skill. The 2031 numbers do not depend on it predicting well. They are scenario arithmetic.
-3. **"How can you give a statewide room number from two cities?"** With a range, and with a warning: 61 % of modelled tracts are outside the cities' range. The measured numbers are the two cities. The rest is a model.
+3. **"Where does the permit rate come from?"** Pew's 2025 study of big US cities: 26 permits per 100,000 people a year where ADU rules are permissive, outside California. California statewide reached 53 five years after its law. Massachusetts was about 17 in its first by-right year. A whole state, older and slower-growing, should sit at or below the big-city rate.
+4. **"How can you give a statewide room number from two cities?"** With a range, and with a warning: 61 % of modelled tracts are outside the cities' range. The measured numbers are the two cities. The rest is a model.
 
 ---
 
 ## Live demo (about 2 minutes)
 
-1. **Home.** The question and the four numbers: 10.3% of tracts pay off, about 1,500 ADUs by 2031 today in the Nov 29 rerun (check what the Home page shows), about 13,500 with a rule like HB 2186, about 2.9 million lots with room.
+1. **Home.** The question and the four numbers: 10.3% of tracts pay off, about 700 ADUs by 2031 today (check what the Home page shows), about 4,100 with a rule like HB 2186, about 2.9 million lots with room.
 2. **The map, address search.** Search "1818 E Moyamensing Ave, Philadelphia". The map switches to Pays Off and Details opens: Maybe, close to paying off, allowed with limits in Philadelphia. Open the Pays off row: the rent needed, the most it could cost per sq ft, and the highest loan rate.
 3. **Towns by Year.** Pick Towns by Year and press Play: 2010 to 2025, one year a second. Hover a few towns as it plays. Switch to New Homes for permits per 1,000 people. Click a town for its line.
 4. **Today against the bill.** Pick ADU Rules and switch Today to HB 2186. Then ADUs by 2031: Today, HB 2186, SB 1346, and Show: Bill Adds. In the table, sort by Bill adds and click Philadelphia. Say again: neither bill is law.

@@ -199,6 +199,42 @@ def county_table(payoff: pd.DataFrame) -> pd.DataFrame:
     return out.reset_index()
 
 
+# ------------------------------------------------------------------ checks
+PHILADELPHIA_COUNTY = "42101"
+
+
+def extra_checks(rent: pd.Series, county: pd.Series, urban: pd.Series, t: Terms) -> pd.DataFrame:
+    """Tracts that pay off when one thing the headline test leaves out is added. Mid cost, rent_b1.
+
+    philadelphia_cost: Philadelphia build cost scaled by its area cost factor (cost.area_cost_factor).
+    septic: the mid septic upgrade (cost.septic_upgrade) for the share of homes outside urban blocks
+        (sewer.py), a rough stand-in for lots with no public sewer.
+    realistic_financing: running costs at tract.payoff.opex_realistic and the latest weekly 30-year
+        rate (financing.pmms30) instead of the 2026 average.
+    all: the three together.
+    """
+    acf = table("cost.area_cost_factor")
+    philly = np.where(county == PHILADELPHIA_COUNTY, acf["philadelphia"] / acf["reference"], 1.0)
+    septic = (1 - urban.fillna(1)) * lmh("cost.septic_upgrade")["mid"]
+    real = Terms(t.size_sqft, t.psf, t.soft, t.years, value("payoff.opex_realistic"), t.band, float(item("financing.pmms30")["value"]))
+
+    def count(terms: Terms, mult: Any = 1.0, add: Any = 0.0) -> dict[str, int]:
+        cost = terms.size_sqft * terms.psf["mid"] * (1 + terms.soft) * mult + add
+        low = terms.size_sqft * terms.psf["low"] * (1 + terms.soft) * mult + add
+        pay = loan_payment(1.0, terms.rate, terms.years)
+        p = pays_test(rent, cost * pay, low * pay, terms.opex, terms.band)
+        return {k: int((p == k).sum()) for k in ("yes", "maybe", "no")}
+
+    rows = {
+        "headline": count(t),
+        "philadelphia_cost": count(t, mult=philly),
+        "septic": count(t, add=septic),
+        "realistic_financing": count(real),
+        "all": count(real, mult=philly, add=septic),
+    }
+    return pd.DataFrame(rows).T.rename_axis("check").reset_index()
+
+
 # ------------------------------------------------------------------ run
 def run(save: bool = True) -> dict[str, Any]:
     panel = pd.read_csv(PROCESSED / "tract_panel.csv", dtype={"GEOID": str, "county": str})
@@ -225,6 +261,8 @@ def run(save: bool = True) -> dict[str, Any]:
 
     sens = sensitivity(bases, {"2026 average": t.rate, "latest week": t_now.rate}, t)
     bsum = basis_summary(bases)
+    urban = pd.read_csv(PROCESSED / "urban_tract.csv", dtype={"GEOID": str}).set_index("GEOID").urban_home_share
+    checks = extra_checks(bases[basis], bases.county, bases.GEOID.map(urban), t)
     head = shares(payoff.pays)
     summary = {
         "rent_basis": basis,
@@ -244,6 +282,7 @@ def run(save: bool = True) -> dict[str, Any]:
         "share_yes_safmr": shares(payoff.pays_safmr)["yes"],
         "share_yes_rate_now": shares(payoff.pays_rate_now)["yes"],
         "safmr_tract_coverage": float(bases.safmr_1br.notna().mean()),
+        "checks": {r.check: {"yes": int(r.yes), "maybe": int(r.maybe), "no": int(r.no)} for r in checks.itertuples()},
     }
     if save:
         keep_pred = PROCESSED / "payoff_tract.csv"
@@ -254,6 +293,7 @@ def run(save: bool = True) -> dict[str, Any]:
         payoff.drop(columns=["county"]).to_csv(PROCESSED / "payoff_tract.csv", index=False)
         sens.to_csv(out_dir() / "payoff_sensitivity.csv", index=False)
         bsum.to_csv(out_dir() / "payoff_bases.csv", index=False)
+        checks.to_csv(out_dir() / "payoff_checks.csv", index=False)
         county_table(payoff).to_csv(out_dir() / "payoff_county.csv", index=False)
         write_json(summary, out_dir() / "payoff_summary.json")
     return {
@@ -261,6 +301,7 @@ def run(save: bool = True) -> dict[str, Any]:
         "bases": bases,
         "sensitivity": sens,
         "basis_summary": bsum,
+        "checks": checks,
         "summary": summary,
         "terms": t,
     }
@@ -276,6 +317,7 @@ def main() -> None:
         f"  ({s['tracts_with_rent']} tracts)"
     )
     print(r["basis_summary"].round(3).to_string(index=False))
+    print(r["checks"].to_string(index=False))
     sens = r["sensitivity"]
     print(
         sens.pivot_table(index=["rent_basis", "rate_name"], columns="cost_level", values="share_yes")[

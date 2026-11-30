@@ -4,7 +4,7 @@
 import type { Map as MLMap } from 'maplibre-gl';
 import { tractPayoff, tractRoom } from '../lib/adu';
 import { findFeature, type CountyProps, type FC, type LngLat, type TownProps, type TractProps, type ZipProps } from './geo';
-import { FORECAST_LABEL, FYEAR_MAX, WINDOW_LABEL, WINDOW_VAR_LABEL, fshare, yearValue } from './metrics';
+import { FORECAST_LABEL, FYEAR_MAX, WINDOW_LABEL, WINDOW_VAR_LABEL, midBy, yearValue } from './metrics';
 import { STATUS_NAME, countyStatus, shownStatus, usePlaces } from './places';
 import { activeLayer, drawLevel } from './levels';
 import type { MapLevel } from './metrics';
@@ -23,7 +23,7 @@ function gainText(p: Record<string, unknown>, pop: unknown): string {
   const b = p.adus_mid_hb2186;
   if (!isNum(a) || !isNum(b)) return 'No data';
   const k = perK(b - a, pop);
-  return `+${few(b - a)} ADUs (${few(a)} today to ${few(b)})${k != null ? `, ${k.toFixed(1)} per 1,000` : ''}`;
+  return `+${few(b - a)} ADUs (${few(a)} today to ${few(b)})${k != null ? `, ${k.toFixed(k < 1 ? 2 : 1)} per 1,000` : ''}`;
 }
 
 export interface HoverText {
@@ -85,10 +85,10 @@ export function hoverText(pt: LngLat): HoverText | null {
     if (layer === 'forecast') {
       const y = Math.floor(s.fyear + 1e-6);
       const raw = p[`adus_mid_${forecast}`];
-      const mid = isNum(raw) ? raw * fshare(s.fyear) : raw;
+      const mid = isNum(raw) ? midBy(p, forecast, s.fyear) : raw;
       const k = perK(mid, p.pop_2024);
       if (s.billGain) return { title, sub: 'What HB 2186 adds by 2031 (not law)', value: gainText(p, p.pop_2024) };
-      return { title, sub: `ADUs by ${y}, ${FORECAST_LABEL[forecast]}`, value: isNum(mid) ? `${count(mid)} ADUs (${k?.toFixed(1)} per 1,000 people)` : 'No data' };
+      return { title, sub: `ADUs by ${y}, ${FORECAST_LABEL[forecast]}`, value: isNum(mid) ? `${count(mid)} ADUs (${k?.toFixed(k < 1 ? 2 : 1)} per 1,000 people)` : 'No data' };
     }
     if (layer === 'legal') {
       const st = countyStatus(usePlaces.getState().places, s.rule).get(String(p.NAME));
@@ -118,12 +118,12 @@ export function hoverText(pt: LngLat): HoverText | null {
       const lo = p[`adus_low_${forecast}`];
       const hi = p[`adus_high_${forecast}`];
       if (s.fyear < FYEAR_MAX - 0.01) {
-        const mid = isNum(raw) ? raw * fshare(s.fyear) : null;
+        const mid = isNum(raw) ? midBy(p, forecast, s.fyear) : null;
         const k = perK(mid, p.pop_2025);
-        return { title, sub, value: mid != null ? `${few(mid)} ADUs by ${Math.floor(s.fyear + 1e-6)}, ${k?.toFixed(1)} per 1,000` : 'No data' };
+        return { title, sub, value: mid != null ? `${few(mid)} ADUs by ${Math.floor(s.fyear + 1e-6)}, ${k?.toFixed(k < 1 ? 2 : 1)} per 1,000` : 'No data' };
       }
       const k = perK(raw, p.pop_2025);
-      return { title, sub, value: isNum(raw) ? `${few(raw)} ADUs by 2031 (${isNum(lo) ? few(lo) : '?'} to ${isNum(hi) ? few(hi) : '?'}), ${k?.toFixed(1)} per 1,000` : 'No data' };
+      return { title, sub, value: isNum(raw) ? `${few(raw)} ADUs by 2031 (${isNum(lo) ? few(lo) : '?'} to ${isNum(hi) ? few(hi) : '?'}), ${k?.toFixed(k < 1 ? 2 : 1)} per 1,000` : 'No data' };
     }
     if (layer === 'yearly') {
       const v = yearValue(p, s.yearVar, s.year);

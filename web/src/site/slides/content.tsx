@@ -265,7 +265,7 @@ function MethodSlide({ portrait, n, total }: SlideProps) {
 const TILES: { title: string; to: number; decimals?: number; unit?: string; footer: string; color: string }[] = [
   { title: 'Census tracts studied', to: HEADLINE.tracts, footer: 'All of Pennsylvania', color: '#8fd1c0' },
   { title: 'Tracts where an ADU pays', to: 10, unit: '%', footer: 'At $250 per sq ft', color: GOLD },
-  { title: 'ADUs by 2031, a rule like HB 2186', to: 13.5, decimals: 1, unit: 'k', footer: 'Scenario. Set mostly by the assumed permit rate', color: MINT },
+  { title: 'ADUs by 2031, a rule like HB 2186', to: Math.round(HEADLINE.adus_by_2031.hb2186.mid / 100) / 10, decimals: 1, unit: 'k', footer: 'Scenario. A sourced permit rate and a slow start', color: MINT },
   { title: 'House vote for HB 2186', to: 139, footer: '62 voted no', color: ROSE },
 ];
 
@@ -347,7 +347,7 @@ function ByYearSlide({ portrait, n, total }: SlideProps) {
   const [rule, setRule] = useState<RulePick>('hb2186');
   const r = a[rule];
   return (
-    <Frame n={n} total={total} label="ADUs by 2031" title="A rule like the bill: about 9× more" note="Scenario arithmetic, 2027 to 2031. Half of Pennsylvanians live in towns whose code was not read, so much of the jump is an assumption.">
+    <Frame n={n} total={total} label="ADUs by 2031" title="A rule like the bill: about 6× more" note="Scenario arithmetic, 2027 to 2031. 26 permits per 100,000 a year at full pace (Pew), with a slow start. Half of Pennsylvanians live in towns whose code was not read.">
       <div className={cx('grid h-full gap-x-14 gap-y-8', portrait ? 'grid-rows-[auto_1fr]' : 'grid-cols-[0.8fr_1.2fr] items-center')}>
         <div>
           <Pills<RulePick> label="Rules" value={rule} onChange={setRule} options={RULE_PILLS.map((p) => ({ value: p.value, label: p.label }))} />

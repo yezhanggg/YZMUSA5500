@@ -83,7 +83,8 @@ Rent basis. A 600 sq ft unit is a one-bedroom, so the test uses a one-bedroom re
 - Cross-check 2: HUD Small Area Fair Market Rent, FY2026, 1 bedroom, by ZIP. Each tract takes the mean over its ZIPs, weighted by workers who live in each block. A ZIP in two metro areas takes the lower rent. SAFMRs are the 40th percentile of recent movers, so they run higher than ACS medians, which include long-time tenants
 - Cross-check 3: the all-unit tract median (B25064), the basis of the first draft
 - ACS gross rent is top-coded at $3,501, so the richest tracts tie
-- Outputs: `payoff_tract.csv` (the tool reads `rent_est`, `cost_month`, `pays`), and in `processed/5500/`: `payoff_summary.json`, `payoff_sensitivity.csv`, `payoff_bases.csv`, `payoff_county.csv`
+- Checks for what the headline leaves out (`payoff.extra_checks`, not in the headline): Philadelphia's build cost scaled by its area cost factor (1.17 over 1.09), an $18,000 septic upgrade for the share of homes outside 2020 Census urban blocks (`sewer.py`, a stand-in for no public sewer, 24% of PA homes), and realistic financing (35% running costs, from Fannie Mae's 75% rental income rule plus tax and insurance, at the latest weekly rate 7.18%)
+- Outputs: `payoff_tract.csv` (the tool reads `rent_est`, `cost_month`, `pays`), and in `processed/5500/`: `payoff_summary.json`, `payoff_sensitivity.csv`, `payoff_bases.csv`, `payoff_county.csv`, `payoff_checks.csv`
 
 ## 6. Where did housing grow? Model and validation
 
@@ -107,10 +108,11 @@ Rent basis. A 600 sq ft unit is a one-bedroom, so the test uses a one-bedroom re
 
 ## 8. ADUs by 2031
 
-- ADUs = people x permit rate x payoff weight x lots index x demand x town rule x 5 years. Each tract is also capped at its lots with room, but the cap rarely binds (3 tracts, about 2 ADUs in the HB 2186 mid)
-  - Permit rate: 26 / 53.5 / 81 ADU permits per 100,000 people per year (low / mid / high), for cities that allow ADUs by right. This is an owner assumption from the project proposal (credited to Pew, page not recorded)
-  - Payoff weight: yes 1.0, maybe 0.5, no 0.2 (some people build for family, not rent)
-  - Lots index: lots with room for a 600 sq ft unit per home, over the state ratio, capped at 2. From `room_tract.csv` (step 12): measured lot by lot in Philadelphia and Pittsburgh, modelled in every other tract. The same count caps the ADUs in each tract (the cap binds in 3 tracts). The earlier pilot estimate (`lots_tract.csv`) is kept beside it for comparison
+- ADUs = people x permit rate x payoff weight x lots index x demand x (today's town rule x 5 years + what a bill adds x 2.9 years). Each tract is also capped at its lots with room. At these rates the cap does not bind
+  - Permit rate at full pace: 12 / 26 / 53 ADU permits per 100,000 people per year (low / mid / high). Mid: Pew, big cities with permissive ADU rules outside California, 2025. High: California statewide in 2021, five years after its law (HCD Annual Progress Report data). Low: half the mid, near Massachusetts in its first by-right year (about 17). The first run used 26 / 53.5 / 81, which are Pew's big-city figures and too high for a whole state
+  - Ramp: a bill's added permits count 25%, 45%, 60%, 75% and 85% of the full pace in 2027 to 2031 (2.9 years in all, `tract.forecast.ramp`), between California's slow rise and Seattle's fast one. Today's rules run at full pace
+  - Payoff weight: yes 1.0, maybe 0.5, no 0.2 (some people build for family, not rent. 16% to 29% of ADUs house family or friends in California surveys)
+  - Lots index: lots with room for a 600 sq ft unit per home, over the state ratio, capped at 2. From `room_tract.csv` (step 12): measured lot by lot in Philadelphia and Pittsburgh, modelled in every other tract. The same count caps the ADUs in each tract (the cap does not bind at these rates). The earlier pilot estimate (`lots_tract.csv`) is kept beside it for comparison
   - Demand: 0.5 to 1.5 from the rank of predicted 2020-30 growth
 - Scenarios, tied to the town rule files through `town_legal_class.csv` (step 13):
   - Today: each town's legal class sets its factor (`tract.forecast.legal_class_factor`): by right 1.0, discretionary, family-only, conversion-only and unknown 0.02 / 0.05 / 0.10, none 0 / 0.005 / 0.01
@@ -120,7 +122,7 @@ Rent basis. A 600 sq ft unit is a one-bedroom, so the test uses a one-bedroom re
   - SB 1346 scenario, a statewide by-right rule like SB 1346: every town by right except Philadelphia and Pittsburgh, which the Municipalities Planning Code does not reach. They keep today's class
   - HB 2186 passed the House 139 to 62 on June 1, 2026. The Senate never voted on it. It is not law. SB 1346 cleared a Senate committee 10 to 1 on July 12, 2026 and was laid on the table on Nov 17, 2026. It is not law
 - This is scenario arithmetic, not a fitted ADU model. Pennsylvania has no ADU permit series to fit or test it on. The Census permit survey does not split out ADUs, and Philadelphia has about 10 legal ADUs since 2012. The model in step 6 only ranks where housing grows. The low to high range shows the assumptions, not statistical error
-- The total is scenario arithmetic. Its size is mostly set by the permit rate, the payoff weights and the factor for towns with no rule file. Notebook 04 shows the totals under other settings (results, section 6). The analysis mainly decides where the ADUs go
+- The total is scenario arithmetic. Its size is mostly set by the permit rate, the ramp, the payoff weights and the factor for towns with no rule file. Notebook 04 shows the totals under other settings (results, section 6). The analysis mainly decides where the ADUs go
 - Outputs: `forecast_town.csv` (three rows per town: current, hb2186, sb1346. `rule_today` keeps the old words allowed, limited, not_allowed. `legal_class` and `review` are added at the end), `forecast_tract_inputs.csv`, and in `processed/5500/`: `forecast_*.csv`, `forecast_summary.json`, and `forecast_old_vs_new.csv`, which reruns the arithmetic with each mix of old and new inputs so every change can be traced
 
 ## 9. County roll-up and linked view
@@ -145,6 +147,7 @@ The tract model says where demand and payoff are. It does not say what the law o
 - Physical room: `fit600_state_reform`, the 4 ft side and rear setbacks of HB 2186, the loosest any scenario allows. `room600` is the old app field (600 sq ft box after today's setbacks, sheds cleared)
 - Garage candidates: an accessory building of garage size stands on the lot. `garage_conversion_fits`: the conversion test passes today
 - Outputs: `data/processed/lots_tract_v2.csv`, `lots_city_v2.csv`, `lots_county_v2.csv`. Pittsburgh covers the city only, so its county row is part of Allegheny County
+- Terrain check (`terrain_check`, `room_terrain_check.json`): of the lots with room for 600 sq ft under state-reform setbacks, how many carry the lot build's flood flag (at least 10% of the lot in the FEMA 1% flood zone), steep slope flag or landslide flag (at least 25% of the lot). The room model does not screen these out
 - Old vs new: the 26,269 Philadelphia pilot lots are matched to the new lots by nearest centroid (within 15 ft, lot areas within 20%), and the old tract estimate is compared with the new counts for the 385 Philadelphia tracts in both
 
 ## 12. Room for a unit in every tract (measured and modelled)
@@ -174,6 +177,7 @@ The tract model says where demand and payoff are. It does not say what the law o
 - Drafted files are used and flagged (`review`). Index entries still marked todo count as unknown
 - Hempfield township allows family units only in one district (TC-R) and does not address ADUs elsewhere. It is classed family_only with that note
 - `shared/legal_status.csv` is left as it was, because the app still reads it. The forecast now reads the derived table `data/processed/town_legal_class.csv`
+- Local rules beyond the class: each rule file also records owner occupancy (`use.owner_occupancy`), family only (`use.family_only`) and parking (`parking.spaces_required`). Notebook 04 counts how many files that allow some ADU set each one. The forecast does not use them
 
 ## Course requirements met
 

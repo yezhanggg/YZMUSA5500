@@ -373,7 +373,7 @@ export function stateSummary(): Out {
   return {
     tracts: HEADLINE.tracts,
     payoff_base_case: { tracts_yes: HEADLINE.pays_tracts, share_pct: Math.round(HEADLINE.pays_share * 1000) / 10, base_case: `1 BR, 600 sq ft, $${COST_PSF.mid} per sq ft, ${r2(RATE * 100)}% loan`, note: 'Use test_payoff with statewide true for other settings' },
-    adus_by_2031: { today: a.current, hb2186: a.hb2186, sb1346: a.sb1346, note: 'Scenario arithmetic from stated assumptions (a permit rate, payoff weights, rule factors), low, mid and high. Not a fitted forecast' },
+    adus_by_2031: { today: a.current, hb2186: a.hb2186, sb1346: a.sb1346, note: 'Scenario arithmetic from stated assumptions (a permit rate of 26 per 100,000 a year from Pew and California, a slow start for what a bill adds, payoff weights, rule factors), low, mid and high. Not a fitted forecast' },
     trend_groups: { k: HEADLINE.groups_k, silhouette: HEADLINE.groups_silhouette, counts: HEADLINE.groups_counts, note: 'A silhouette near 0.1 means the groups overlap a lot' },
     growth_model: { model: HEADLINE.forecast_model, r2_counties_held_out: HEADLINE.forecast_r2_county_cv, note: 'Housing growth is only a little predictable' },
     lots_with_room_600sqft: { lots: HEADLINE.room.lots_est, low: HEADLINE.room.low, mid: HEADLINE.room.mid, high: HEADLINE.room.high, measured_tracts: HEADLINE.room.measured_tracts, modelled_tracts: HEADLINE.room.modelled_tracts },

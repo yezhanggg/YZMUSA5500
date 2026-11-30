@@ -2,7 +2,7 @@
 // Pays off follows the ADU and payoff controls, so it reads feature-state that MapCanvas recomputes live.
 // Towns and counties are coloured by ADUs by 2031 per 1,000 people, under the forecast scenario.
 import type { ExpressionSpecification } from 'maplibre-gl';
-import { HEADLINE } from '../lib/numbers';
+import { HEADLINE, RAMP } from '../lib/numbers';
 
 export type MetricId = 'legal' | 'jobs_after' | 'jobs_shift' | 'pop_after' | 'units_after' | 'rent_after' | 'group' | 'window' | 'yearly' | 'room' | 'pays';
 export type MapLevel = 'tract' | 'town' | 'county' | 'zip';
@@ -138,20 +138,39 @@ export function colorExpr(metric: MetricId, win: { v: WindowVar; w: Window } = {
 }
 
 /** Towns and counties: ADUs by 2031 (mid) per 1,000 people, for one forecast scenario. */
-export const AREA_STEPS: [number, string][] = [[-Infinity, '#eef5f4'], [0.1, '#7fb2ad'], [0.5, '#2f746f'], [1, '#143c3c']];
-export const AREA_NAMES = ['Under 0.1', '0.1 to 0.5', '0.5 to 1', 'Over 1'];
+export const AREA_STEPS: [number, string][] = [[-Infinity, '#eef5f4'], [0.05, '#7fb2ad'], [0.2, '#2f746f'], [0.5, '#143c3c']];
+export const AREA_NAMES = ['Under 0.05', '0.05 to 0.2', '0.2 to 0.5', 'Over 0.5'];
 
-/** The forecast runs 2027 to 2031 at an even pace (pipeline/tract/forecast.py, per_year = total / 5). */
+/** The forecast runs 2027 to 2031 (pipeline/tract/forecast.py). Today's rules run at an even pace. What a bill adds
+ *  starts slowly (RAMP, tract.forecast.ramp). */
 export const FYEAR_MIN = 2026;
 export const FYEAR_MAX = 2031;
-/** Share of the 2031 total built by the end of `year`. */
+/** Share of today's 2031 total built by the end of `year` (even pace). */
 export const fshare = (year: number) => Math.min(1, Math.max(0, (year - FYEAR_MIN) / (FYEAR_MAX - FYEAR_MIN)));
+/** Share of what a bill adds by 2031 that is built by the end of `year` (the ramp). */
+export function rshare(year: number): number {
+  const e = Math.min(RAMP.length, Math.max(0, year - FYEAR_MIN));
+  const whole = Math.floor(e);
+  const done = RAMP.slice(0, whole).reduce((a, b) => a + b, 0) + (whole < RAMP.length ? (e - whole) * RAMP[whole] : 0);
+  return done / RAMP.reduce((a, b) => a + b, 0);
+}
+/** ADUs (mid) built by the end of `year` in one area: today's part at an even pace, the bill's added part ramped. */
+export function midBy(p: Record<string, unknown>, f: Forecast, year: number): number | null {
+  const n = (k: string) => (typeof p[k] === 'number' && Number.isFinite(p[k] as number) ? (p[k] as number) : null);
+  const total = n(`adus_mid_${f}`);
+  if (total == null) return null;
+  if (f === 'current') return total * fshare(year);
+  const today = Math.min(total, n('adus_mid_current') ?? 0);
+  return today * fshare(year) + (total - today) * rshare(year);
+}
 
-/** Towns or counties by ADUs per 1,000 people. `share` scales the 2031 total to an earlier year (fshare). */
-export function areaColorExpr(f: Forecast, popProp: string, share = 1): ExpressionSpecification {
+/** Towns or counties by ADUs per 1,000 people, built by the end of `year` (midBy). */
+export function areaColorExpr(f: Forecast, popProp: string, year: number = FYEAR_MAX): ExpressionSpecification {
   const mid = ['get', `adus_mid_${f}`];
   const pop = ['get', popProp];
-  const per = ['/', ['*', ['to-number', mid, 0], share], ['max', ['/', ['to-number', pop, 1], 1000], 0.001]];
+  const today = ['min', ['to-number', mid, 0], ['to-number', ['get', 'adus_mid_current'], 0]];
+  const built = f === 'current' ? ['*', ['to-number', mid, 0], fshare(year)] : ['+', ['*', today, fshare(year)], ['*', ['-', ['to-number', mid, 0], today], rshare(year)]];
+  const per = ['/', built, ['max', ['/', ['to-number', pop, 1], 1000], 0.001]];
   const expr: unknown[] = ['step', per, AREA_STEPS[0][1]];
   AREA_STEPS.slice(1).forEach(([brk, col]) => expr.push(brk, col));
   return ['case', ['any', ['==', mid, null], ['==', pop, null]], NO_DATA, expr] as unknown as ExpressionSpecification;
@@ -195,7 +214,7 @@ export function yearColorExpr(v: YearVar, year: number): ExpressionSpecification
 }
 
 /** What HB 2186 adds: the bill's mid minus today's mid, per 1,000 people. Same breaks, a purple scale. */
-export const GAIN_STEPS: [number, string][] = [[-Infinity, '#f5f3ff'], [0.1, '#c4b5fd'], [0.5, '#8b5cf6'], [1, '#4c1d95']];
+export const GAIN_STEPS: [number, string][] = [[-Infinity, '#f5f3ff'], [0.05, '#c4b5fd'], [0.2, '#8b5cf6'], [0.5, '#4c1d95']];
 
 export function areaGainExpr(popProp: string): ExpressionSpecification {
   const bill = ['to-number', ['get', 'adus_mid_hb2186'], 0];

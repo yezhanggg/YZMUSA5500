@@ -115,6 +115,6 @@ Five years ahead, the backtest explains only about 2% of the spread. Housing gro
 
 > people × a permit rate × payoff × lots with room × demand × the town's rule
 
-The permit rate is an owner assumption from the project proposal (credited to Pew, page not recorded).
+The permit rate is 26 per 100,000 people a year at full pace (12 to 53), from Pew's 2025 rate for big cities with permissive ADU rules outside California and California's statewide record. What a bill adds starts slowly: 25% of the full pace in 2027, rising to 85% in 2031, as in California and Seattle.
 
 Each factor has a low, mid and high value. The town's rule changes between today and the bill. The result is a range for every town and county. The total is scenario arithmetic, mostly set by these settings. The analysis mainly decides where the ADUs go. See [Results](results.qmd).

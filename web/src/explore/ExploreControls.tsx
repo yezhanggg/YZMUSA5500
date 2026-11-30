@@ -10,7 +10,7 @@ import { cx } from '../lib/cx';
 import { BED_LABEL, COST_PSF, HEADLINE, NUMBERS, OPEX, RATE, RATE_NOW, ROOM_SENTENCE, SOFT } from '../lib/numbers';
 import type { CostLevel } from '../lib/adu';
 import { fmt } from '../lib/format';
-import { ROOM_SHARE_NAMES, ROOM_SHARE_STEPS, AREA_NAMES, AREA_STEPS, FORECAST_LABEL, FYEAR_MAX, FYEAR_MIN, GAIN_STEPS, GROUP_COLORS, METRICS, NO_DATA, WINDOW_LABEL, WINDOW_VAR_LABEL, YEAR_MAX, YEAR_MIN, YEAR_NAMES, YEAR_STEPS, YEAR_VAR_LABEL, fshare, windowLegend, type Forecast, type MapLevel, type MetricId, type Window, type WindowVar, type YearVar } from './metrics';
+import { ROOM_SHARE_NAMES, ROOM_SHARE_STEPS, AREA_NAMES, AREA_STEPS, FORECAST_LABEL, FYEAR_MAX, FYEAR_MIN, GAIN_STEPS, GROUP_COLORS, METRICS, NO_DATA, WINDOW_LABEL, WINDOW_VAR_LABEL, YEAR_MAX, YEAR_MIN, YEAR_NAMES, YEAR_STEPS, YEAR_VAR_LABEL, fshare, rshare, windowLegend, type Forecast, type MapLevel, type MetricId, type Window, type WindowVar, type YearVar } from './metrics';
 import type { LayerId } from './layerInsight';
 import { PlacesKey } from './PlaceResults';
 import { useTool, type Rule } from './store';
@@ -557,7 +557,8 @@ function ForecastSettings() {
   }, []);
 
   const total = HEADLINE.adus_by_2031[forecast];
-  const k = fshare(fyear);
+  const today = HEADLINE.adus_by_2031.current.mid;
+  const built = forecast === 'current' ? total.mid * fshare(fyear) : Math.min(today, total.mid) * fshare(fyear) + (total.mid - Math.min(today, total.mid)) * rshare(fyear);
   const shown = Math.floor(fyear + 1e-6);
   const pct = ((fyear - FYEAR_MIN) / (FYEAR_MAX - FYEAR_MIN)) * 100;
   return (
@@ -567,7 +568,7 @@ function ForecastSettings() {
       <div className="rounded-2xl bg-white/70 px-3 pb-2.5 pt-2 ring-1 ring-white" data-forecast-counter>
         <div className="flex items-baseline justify-between gap-2">
           <span className="font-display text-[26px] font-semibold leading-none text-violet-900 tnum">
-            <Glide value={total.mid * k} />
+            <Glide value={built} />
           </span>
           <span className="text-caption font-semibold text-slate-500 tnum">by {shown}</span>
         </div>

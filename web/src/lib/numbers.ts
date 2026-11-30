@@ -4,7 +4,7 @@
 import ASSUMPTIONS_JSON from './assumptions.json' with { type: 'json' };
 import HEADLINE from './headline.json' with { type: 'json' };
 
-const items = ASSUMPTIONS_JSON.items as Record<string, { value?: number | null; low?: number | null; mid?: number | null; high?: number | null }>;
+const items = ASSUMPTIONS_JSON.items as Record<string, { value?: number | null; low?: number | null; mid?: number | null; high?: number | null; table?: { shares?: number[] } }>;
 const val = (k: string) => items[k].value as number;
 
 /** 2880242 -> "2.9" */
@@ -46,6 +46,8 @@ export const RATE = val('financing.pmms30_2026_avg');
 /** The latest weekly 30-year rate in shared/assumptions.json (financing.pmms30, week of 2026-11-05, Freddie Mac PMMS). */
 export const RATE_NOW = 0.0718;
 export const YEARS = val('tract.payoff.loan_years');
+/** Share of the full permit pace in each year 2027 to 2031 for what a bill adds (tract.forecast.ramp). */
+export const RAMP: number[] = items['tract.forecast.ramp']?.table?.shares ?? [1, 1, 1, 1, 1];
 /** Share of rent lost to vacancy, repairs, tax and insurance. */
 export const OPEX = val('tract.payoff.opex_share');
 /** "Close" when the rent covers at least this share less than the payment. */

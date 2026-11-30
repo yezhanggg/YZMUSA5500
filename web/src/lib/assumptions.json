@@ -92,6 +92,33 @@
           "date": "2026-11-10"
         }
       ]
+    },
+    "tract.forecast.ramp": {
+      "label": "Share of the steady permit pace in each year after a new state rule",
+      "unit": "share, one per forecast year (2027 to 2031)",
+      "table": {
+        "shares": [
+          0.25,
+          0.45,
+          0.6,
+          0.75,
+          0.85
+        ]
+      },
+      "note": "Permits rise slowly after a law while owners, builders and towns catch up. California reached 28, 41, 41 and 66 percent of its 2024-25 pace in years 2 to 5 (several waves of reform). Seattle reached 52 and 83 percent in years 1 and 2. These shares sit between the two. Applied only to what a bill adds. Today's rules run at full pace. The five shares sum to 2.9 years of full-pace permits instead of 5.",
+      "confidence": "assumption",
+      "sources": [
+        {
+          "title": "California HCD Annual Progress Report data, Table A2 (ADU permits 2018 to 2025)",
+          "url": "https://data.ca.gov/dataset/housing-element-annual-progress-report-apr-data-by-jurisdiction-and-year",
+          "date": "2026-11-29"
+        },
+        {
+          "title": "Seattle OPCD ADU Annual Report 2024",
+          "url": "https://seattle.gov/documents/Departments/OPCD/OngoingInitiatives/EncouragingBackyardCottages/OPCD-ADUAnnualReport2024.pdf",
+          "date": "2025"
+        }
+      ]
     }
   }
 }

@@ -36,7 +36,8 @@ The notebook pages are interactive too: Altair charts with menus and brushing, a
 - **Growth slowed after 2019.** Job growth fell from 0.95% a year to 0.31%. Most single-tract changes sit inside their margin of error.
 - **An ADU pays off in about one tract in ten** (356 tracts, 10.3%), mostly in and around Philadelphia. With rent moved by its margin of error the count runs from 171 to 689. A 10% change in cost or in rent moves the result by the same amount. Cost is the least certain input, so it moves the answer most in the tests here.
 - **Housing growth is only a little predictable.** Gradient boosting has about 14% lower error (MAE) than a constant guess with counties held out. Its R2 is 0.20.
-- **ADUs by 2031:** about 1,500 under today's rules, about 13,500 under a statewide by-right rule like HB 2186. These totals are scenario arithmetic. Owner assumptions set most of their size (across the settings tested, 3,800 to 20,400 for the HB 2186 case). The analysis mainly decides where the ADUs go.
+- **With realistic financing it halves.** At 35% running costs and 7.18%, 173 tracts pass. Philadelphia's higher build cost takes off 28 more and septic costs 10.
+- **ADUs by 2031:** about 700 under today's rules, about 4,100 under a statewide by-right rule like HB 2186, about 6 times as many. The permit rate comes from Pew and California (26 per 100,000 a year at full pace), and a new rule starts slowly. These totals are scenario arithmetic. The settings set most of their size (across the settings tested, 1,100 to 8,600 for the HB 2186 case). The analysis mainly decides where the ADUs go.
 
 HB 2186 passed the House 139 to 62 on June 1, 2026. The Senate never voted on it. It is not law. SB 1346 cleared a Senate committee 10 to 1 on July 12, 2026 and was laid on the table on Nov 17, 2026. It is not law. Estimates, not legal advice.
 

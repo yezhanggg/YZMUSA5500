@@ -301,13 +301,13 @@ export function readLayer(f: Facts): Reading {
       const b = band(f.all, f.perK) ?? 'mid';
       const tail = bill ? ' The bill is not law.' : '';
       return {
-        value: `${f.perK.toFixed(f.perK < 10 ? 1 : 0)} per 1,000 people`,
+        value: `${f.perK.toFixed(f.perK < 1 ? 2 : f.perK < 10 ? 1 : 0)} per 1,000 people`,
         unit,
         color: stepColor(AREA_STEPS, f.perK),
         insight: [...(f.adus != null ? [`About ${f.adus.toLocaleString('en-US', { maximumFractionDigits: f.adus < 10 ? 1 : 0 })} new ADUs here by 2031.`] : []), ...(rank ? [rank] : [])],
         takeaway:
           (b === 'high'
-            ? `More than in most places under ${bill ? 'a rule like the bill' : "today's rules"}, but still about ${f.perK.toFixed(1)} per 1,000 people.`
+            ? `More than in most places under ${bill ? 'a rule like the bill' : "today's rules"}, but still about ${f.perK.toFixed(f.perK < 1 ? 2 : 1)} per 1,000 people.`
             : b === 'low'
               ? `Few backyard units are expected here under ${bill ? 'the bill' : "today's rules"}, so ask the town early about the steps.`
               : `Some backyard units are expected here under ${bill ? 'the bill' : "today's rules"}, about as many as in a typical ${f.kind}.`) + tail,

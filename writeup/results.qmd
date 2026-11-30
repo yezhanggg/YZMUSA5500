@@ -5,8 +5,8 @@ subtitle: "The bill opens the door. The rent decides."
 
 ::: {.big-numbers}
 <div><b>10%</b><span>of tracts where an ADU pays off today (356 of 3,445)</span></div>
-<div><b>~1,500</b><span>ADUs by 2031 under today's rules (557 to 2,994)</span></div>
-<div><b>~13,500</b><span>ADUs by 2031 under a statewide by-right rule like HB 2186 (6,500 to 20,400)</span></div>
+<div><b>~700</b><span>ADUs by 2031 under today's rules (257 to 1,961)</span></div>
+<div><b>~4,100</b><span>ADUs by 2031 under a statewide by-right rule like HB 2186 (1,900 to 8,600)</span></div>
 <div><b>~2.9M</b><span>home lots with room for a unit</span></div>
 :::
 
@@ -22,11 +22,13 @@ subtitle: "The bill opens the door. The rent decides."
 
 **Cost and rent move it the same.** A 10% change in cost or in rent moves the result by the same amount. Cost is the least certain input, so it moves the answer most in the tests here. At $175 per sq ft the share that pays off rises to 36%. At a 7.18% loan rate it falls to 7.3%. Cheaper building may matter as much as the zoning change.
 
+**Realistic financing halves it.** With 35% of rent to running costs (lenders count only 75% of rent) and the latest 7.18% rate, 173 tracts pass. Philadelphia's build cost, 7.3% above the rest of the state, takes off 28. A septic upgrade where homes are off public sewer takes off 10.
+
 ![How the payoff share moves with build cost and loan rate](figures/04_payoff_sensitivity.png){width=85%}
 
 **The limit differs by place.** In Philadelphia the law is the limit: only 1.2% of lots have any legal ADU path, though 73 tracts pass the payoff test. In Pittsburgh every lot has a legal path since Oct 2026, and the yard is the limit. Of the 36 largest other towns, 17 have no ADU text in their code.
 
-**A by-right rule multiplies ADUs about 9 times.** Under today's rules the forecast gives about 1,500 ADUs from 2027 to 2031. Under a statewide by-right rule like HB 2186 it gives about 13,500, about 2,700 a year. That is still only 9% of the homes Pennsylvania permits each year now, because most places fail the payoff test. A rule like SB 1346 gives almost the same total. These totals are scenario arithmetic, mostly set by owner assumptions. Across the settings tested the HB 2186 case runs from about 3,800 to 20,400. The analysis mainly decides where the ADUs go.
+**A by-right rule multiplies ADUs about 6 times.** Under today's rules the forecast gives about 700 ADUs from 2027 to 2031. Under a statewide by-right rule like HB 2186 it gives about 4,100, about 820 a year. That is still only 2.7% of the homes Pennsylvania permits each year now, because most places fail the payoff test and a new rule starts slowly. A rule like SB 1346 gives almost the same total. These totals are scenario arithmetic, mostly set by the settings. Across the settings tested the HB 2186 case runs from about 1,100 to 8,600. The analysis mainly decides where the ADUs go.
 
 ![ADUs by 2031 under a rule like HB 2186](figures/04_forecast_map.png)
 
@@ -37,7 +39,10 @@ subtitle: "The bill opens the door. The rent decides."
 - The payoff test is a screen with one cost and one running cost share.
 - Rent is ACS 2020-24 in 2024 dollars, against 2026 costs. Gross rent includes tenant utilities.
 - The 30-year purchase rate is lower than the home equity rates most owners would pay (Freddie Mac 7.21% in the week of Nov 25, 2026. Home equity loans about 8.75%, Bankrate, Nov 2026).
-- The forecast factors are judgment calls, written down in `shared/assumptions.json`. The permit rate is an owner assumption from the project proposal (credited to Pew, page not recorded). The range shows the assumptions, not statistical error.
+- The forecast factors are judgment calls, written down in `shared/assumptions.json`. The permit rate and the slow start come from big cities and other states (Pew, California, Massachusetts, Seattle), not Pennsylvania. The range shows the assumptions, not statistical error.
+- Not modelled: which septic systems can take a second unit, cheaper rural building, owners who cannot borrow, family use beyond a small weight, and deed or HOA limits.
+- Terrain: in the two measured cities 19% and 38% of lots with room are on flood, steep or landslide land. Lots with room are likely overstated.
+- Local rules: 117 of the 128 town rule files that allow some ADU also ask for owner occupancy, family only or parking. A rule like HB 2186 bars all three.
 - Pennsylvania has no ADU permit records, so the totals cannot be checked against real counts.
 - Job access covers three metros (Harrisburg, Philadelphia and Pittsburgh, 924 tracts). It is context and is not in the model.
 

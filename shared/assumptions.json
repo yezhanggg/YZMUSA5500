@@ -573,6 +573,14 @@
       "confidence": "assumption",
       "sources": [{"title": "Owner setting (MUSA 5500 report)", "url": "", "date": "2026-11-10"}]
     },
+    "tract.payoff.opex_realistic": {
+      "label": "Operating costs in the realistic financing check",
+      "unit": "share of gross rent",
+      "value": 0.35,
+      "note": "Lenders count only 75 percent of rent, leaving 25 percent for vacancy and repairs. Property tax and insurance add about 10 percent more. Used only in the payoff checks, not the headline.",
+      "confidence": "published",
+      "sources": [{"title": "Fannie Mae Selling Guide B3-3.1-08, rental income (75 percent of gross rent)", "url": "https://selling-guide.fanniemae.com/sel/b3-3.1-08/rental-income", "date": "2026-11-29"}]
+    },
     "tract.payoff.close_band": {
       "label": "Band for a 'maybe' in the tract payoff test",
       "unit": "share of the monthly payment",
@@ -598,20 +606,36 @@
       "sources": [{"title": "Owner setting (MUSA 5500 report)", "url": "", "date": "2026-11-10"}]
     },
     "tract.forecast.permits_per_100k": {
-      "label": "ADU permits per 100,000 people per year in cities that allow ADUs by right",
+      "label": "ADU permits per 100,000 people per year once a by-right rule is fully under way",
       "unit": "permits per 100,000 people per year",
-      "low": 26, "mid": 53.5, "high": 81,
-      "note": "Range from the project proposal, credited there to Pew research on permissive cities. The exact page was not recorded. Confirm the source before the report goes out.",
+      "low": 12, "mid": 26, "high": 53,
+      "note": "Steady pace, before the ramp (tract.forecast.ramp). Mid: Pew, big cities with permissive ADU rules outside California, 2025 (26). High: California statewide in 2021, the fifth year after its 2017 law (20,635 permits, 39.2 million people, 53). Low: half the mid, near Massachusetts in its first by-right year (about 17 with partial reporting) and above slow cities like Minneapolis (4 to 9). Pew's 81 is for permissive big cities with California included, years after reform, so it is too high for a whole state. The old range (26 / 53.5 / 81) used Pew's two figures as low and high.",
+      "confidence": "published",
+      "sources": [
+        {"title": "Pew Charitable Trusts: Accessory dwelling units can meaningfully boost housing supply (81 per 100k in permissive cities, 26 outside California, 2025)", "url": "https://www.pew.org/en/research-and-analysis/reports/2026/10/accessory-dwelling-units-can-meaningfully-boost-housing-supply", "date": "2026-10"},
+        {"title": "Governing: How backyard homes can meaningfully increase housing supply (same Pew figures)", "url": "https://www.governing.com/urban/how-backyard-homes-can-meaningfully-increase-housing-supply", "date": "2026-10-26"},
+        {"title": "California HCD Housing Element Annual Progress Report data, Table A2 (ADU permits by year)", "url": "https://data.ca.gov/dataset/housing-element-annual-progress-report-apr-data-by-jurisdiction-and-year", "date": "2026-11-29"},
+        {"title": "Mass.gov: more than 1,200 ADUs approved in the first year", "url": "https://mass.gov/news/governor-healey-announces-more-than-1200-adus-approved-in-first-year-with-more-to-come", "date": "2026"}
+      ]
+    },
+    "tract.forecast.ramp": {
+      "label": "Share of the steady permit pace in each year after a new state rule",
+      "unit": "share, one per forecast year (2027 to 2031)",
+      "table": {"shares": [0.25, 0.45, 0.6, 0.75, 0.85]},
+      "note": "Permits rise slowly after a law while owners, builders and towns catch up. California reached 28, 41, 41 and 66 percent of its 2024-25 pace in years 2 to 5 (several waves of reform). Seattle reached 52 and 83 percent in years 1 and 2. These shares sit between the two. Applied only to what a bill adds. Today's rules run at full pace. The five shares sum to 2.9 years of full-pace permits instead of 5.",
       "confidence": "assumption",
-      "sources": [{"title": "Project proposal figure, credited to The Pew Charitable Trusts (page not recorded)", "url": "", "date": "2026-11-05"}]
+      "sources": [
+        {"title": "California HCD Annual Progress Report data, Table A2 (ADU permits 2018 to 2025)", "url": "https://data.ca.gov/dataset/housing-element-annual-progress-report-apr-data-by-jurisdiction-and-year", "date": "2026-11-29"},
+        {"title": "Seattle OPCD ADU Annual Report 2024", "url": "https://seattle.gov/documents/Departments/OPCD/OngoingInitiatives/EncouragingBackyardCottages/OPCD-ADUAnnualReport2024.pdf", "date": "2025"}
+      ]
     },
     "tract.forecast.pays_weight": {
       "label": "Share of the permit rate by payoff class",
       "unit": "multiplier",
       "table": {"yes": 1.0, "maybe": 0.5, "no": 0.2},
-      "note": "No is not zero: some people build for family, not rent. Tracts with no rent data take the no weight.",
+      "note": "No is not zero: some people build for family, not rent. In California owner surveys 16 to 29 percent of ADUs house family or friends (Terner Center 2021: 16 percent house a relative for free. Santa Barbara 2024: 28 percent family). The no weight of 0.2 sits in that range. Tracts with no rent data take the no weight.",
       "confidence": "assumption",
-      "sources": [{"title": "Owner setting (MUSA 5500 report)", "url": "", "date": "2026-11-10"}]
+      "sources": [{"title": "Owner setting (MUSA 5500 report)", "url": "", "date": "2026-11-10"}, {"title": "Terner Center: California ADU owner survey (16 percent house a relative at no cost)", "url": "https://ternercenter.berkeley.edu/blog/cci-adu-survey", "date": "2021-04-22"}, {"title": "City of Santa Barbara ADU owner survey (28 percent family)", "url": "https://santabarbaraca.gov/sites/default/files/2024-11/Report%20-%20ADU%20Owner%20Survey.pdf", "date": "2024-11"}]
     },
     "tract.forecast.rule_factor": {
       "label": "Share of the permit rate under each town rule",

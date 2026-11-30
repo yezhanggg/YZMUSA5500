@@ -8,7 +8,7 @@ import { tractPayoff, type CostLevel } from '../lib/adu';
 import type { Adu } from '../lib/numbers';
 import { PA_BBOX, type TractProps } from './geo';
 import { TOWN_ONLY, drawLevel } from './levels';
-import { METRICS, PAYS_CODE, areaColorExpr, areaGainExpr, colorExpr, fshare, yearColorExpr, type MetricId } from './metrics';
+import { METRICS, PAYS_CODE, areaColorExpr, areaGainExpr, colorExpr, yearColorExpr, type MetricId } from './metrics';
 import { loadAreas, loadZips } from './areas';
 import { mapRef, useTool } from './store';
 import { mapPadding, pickSpot } from './actions';
@@ -86,10 +86,10 @@ function addAreaLayers(map: MLMap) {
   // Towns and counties: ADUs by 2031 per 1,000 people, under the forecast scenario.
   // By Year: towns coloured by the year on the time slider.
   map.addLayer({ id: 'town-year-fill', type: 'fill', source: 'towns', layout: { visibility: 'none' }, paint: { 'fill-color': yearColorExpr(yearVar, year), 'fill-opacity': fade } }, before);
-  map.addLayer({ id: 'town-fill', type: 'fill', source: 'towns', layout: { visibility: 'none' }, paint: { 'fill-color': areaColorExpr(forecast, 'pop_2025', fshare(fyear)), 'fill-opacity': fade } }, before);
+  map.addLayer({ id: 'town-fill', type: 'fill', source: 'towns', layout: { visibility: 'none' }, paint: { 'fill-color': areaColorExpr(forecast, 'pop_2025', fyear), 'fill-opacity': fade } }, before);
   if (counties) {
     map.addSource('counties', { type: 'geojson', data: counties as unknown as GeoJSON.FeatureCollection, promoteId: 'GEOID' });
-    map.addLayer({ id: 'county-fill', type: 'fill', source: 'counties', layout: { visibility: 'none' }, paint: { 'fill-color': areaColorExpr(forecast, 'pop_2024', fshare(fyear)), 'fill-opacity': fade } }, before);
+    map.addLayer({ id: 'county-fill', type: 'fill', source: 'counties', layout: { visibility: 'none' }, paint: { 'fill-color': areaColorExpr(forecast, 'pop_2024', fyear), 'fill-opacity': fade } }, before);
     map.addLayer({ id: 'county-metric-fill', type: 'fill', source: 'counties', layout: { visibility: 'none' }, paint: { 'fill-color': colorExpr(metric, undefined, 'county'), 'fill-opacity': tractOpacity(metric) } }, before);
     map.addLayer({ id: 'county-year-fill', type: 'fill', source: 'counties', layout: { visibility: 'none' }, paint: { 'fill-color': yearColorExpr(yearVar, year), 'fill-opacity': fade } }, before);
     map.addLayer({ id: 'county-line', type: 'line', source: 'counties', layout: { visibility: 'none' }, paint: { 'line-color': '#334155', 'line-width': 1, 'line-opacity': 0.6 } }, before);
@@ -257,7 +257,7 @@ export default function MapCanvas() {
   useEffect(() => {
     const map = mapRef.current;
     if (status !== 'ready' || areas !== 'ready' || !map?.getLayer('town-fill')) return;
-    const k = fshare(fyear);
+    const k = fyear;
     map.setPaintProperty('town-fill', 'fill-color', billGain ? areaGainExpr('pop_2025') : areaColorExpr(forecast, 'pop_2025', k));
     if (map.getLayer('county-fill')) map.setPaintProperty('county-fill', 'fill-color', billGain ? areaGainExpr('pop_2024') : areaColorExpr(forecast, 'pop_2024', k));
   }, [forecast, billGain, fyear, status, areas]);

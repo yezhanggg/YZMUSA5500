@@ -83,3 +83,16 @@ def test_terms_from_assumptions_read_the_file():
     t = P.Terms.from_assumptions()
     assert t.size_sqft == 600 and t.psf == {"low": 175.0, "mid": 250.0, "high": 300.0}
     assert math.isclose(t.rate, 0.0653) and math.isclose(P.Terms.from_assumptions("financing.pmms30").rate, 0.0718)
+
+
+def test_extra_checks_only_lower_the_yes_count():
+    t = P.Terms.from_assumptions()
+    rent = pd.Series([1500.0, 1700.0, 2000.0, 2500.0, 3000.0, np.nan])
+    county = pd.Series(["42101", "42101", "42003", "42003", "42045", "42045"])
+    urban = pd.Series([1.0, 1.0, 0.0, 0.5, 1.0, 1.0])
+    c = P.extra_checks(rent, county, urban, t).set_index("check")
+    head = c.loc["headline", "yes"]
+    for k in ("philadelphia_cost", "septic", "realistic_financing", "all"):
+        assert c.loc[k, "yes"] <= head
+    assert c.loc["all", "yes"] <= c.loc[["philadelphia_cost", "septic", "realistic_financing"], "yes"].min()
+    assert (c[["yes", "maybe", "no"]].sum(axis=1) == 5).all()  # the blank rent is left out

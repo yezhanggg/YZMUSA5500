@@ -53,6 +53,7 @@ PAYOFF_ITEMS = (
     "tract.payoff.loan_years",
     "tract.payoff.opex_share",
     "tract.payoff.close_band",
+    "tract.forecast.ramp",
 )
 # Built by other modules, read by the map.
 COPIED = ("pa_places.json", "pa_places_meta.json", "tract_towns.json", "zcta.geojson")
