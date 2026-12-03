@@ -6,10 +6,10 @@ import { motion } from 'motion/react';
 import { cx } from '../../lib/cx';
 import { BLUE, Frame, GOLD, MINT, ROSE } from './parts';
 import type { SlideProps } from './content';
+import { asset } from '../config';
 
 const fmt = (v: number) => v.toLocaleString('en-US');
 const GROW = { duration: 0.8, ease: [0.22, 1, 0.36, 1] } as const;
-const GREY = 'rgb(255 255 255 / 0.3)';
 
 /** A small label over a block. */
 function Head({ children }: { children: ReactNode }) {
@@ -35,20 +35,28 @@ function Bars({ rows, max, w = 150 }: { rows: { k: string; v: number; color: str
   );
 }
 
-/** The test results: one or two short lines, each a number and what it means. */
-function Tests({ rows }: { rows: [string, string][] }) {
+/** A figure from the notebook's data (web/build_slide_figs.py writes public/slides/fig), on a white panel. */
+function Figure({ src, alt }: { src: string; alt: string; file?: string }) {
   return (
-    <div>
-      <Head>Test</Head>
-      <ul className="mt-4 space-y-6">
-        {rows.map(([v, k]) => (
-          <li key={k}>
-            <div className="text-[44px] font-semibold leading-none text-white tnum">{v}</div>
-            <div className="mt-2 text-[19px] leading-snug text-white/60">{k}</div>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <figure className="flex h-full min-h-0 flex-col">
+      <div className="min-h-0 flex-1 rounded-[10px] bg-white p-3">
+        <img src={asset(`slides/fig/${src}`)} alt={alt} className="h-full w-full select-none object-contain" draggable={false} />
+      </div>
+    </figure>
+  );
+}
+
+/** Results in one row under a figure: a number and what it means. */
+function Results({ rows }: { rows: [string, string][] }) {
+  return (
+    <ul className="mt-5 flex flex-wrap gap-x-12 gap-y-4">
+      {rows.map(([v, k]) => (
+        <li key={k} className="max-w-[400px]">
+          <div className="text-[34px] font-semibold leading-none text-white tnum">{v}</div>
+          <div className="mt-1.5 text-[17px] leading-snug text-white/60">{k}</div>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -56,32 +64,127 @@ const split = (portrait: boolean, cols = 'grid-cols-[1.4fr_0.6fr]') => cx('grid 
 
 // ------------------------------------------------------------------ Purpose
 
+/** A house and its backyard ADU, small (the title slide draws the large one). */
+function MiniHouse() {
+  return (
+    <svg viewBox="0 0 200 84" className="h-[84px] w-auto" aria-hidden>
+      <line x1="4" y1="81" x2="196" y2="81" stroke="rgb(255 255 255 / 0.35)" strokeWidth="2" />
+      <path d="M12 40 L56 10 L100 40 Z" fill="#e9f1ef" />
+      <rect x="21" y="39" width="70" height="42" fill="#e9f1ef" />
+      <rect x="31" y="50" width="12" height="11" fill="#2b5e5a" />
+      <rect x="69" y="50" width="12" height="11" fill="#2b5e5a" />
+      <rect x="50" y="61" width="12" height="20" fill="#2b5e5a" />
+      <path d="M128 57 L153 40 L178 57 Z" fill={GOLD} />
+      <rect x="134" y="56" width="38" height="25" fill={GOLD} />
+      <rect x="147" y="65" width="11" height="16" fill="#4a3d12" />
+    </svg>
+  );
+}
+
+/** One beat of the story: a label, one picture or number, one bold line, one quiet line. */
+function Beat({ label, visual, line, quiet, first, portrait }: { label: string; visual: ReactNode; line: string; quiet: string; first?: boolean; portrait: boolean }) {
+  return (
+    <section className={cx('flex flex-col', !first && !portrait && 'pl-10')}>
+      <Head>{label}</Head>
+      <div className="mt-4 flex h-[92px] flex-col justify-end">{visual}</div>
+      <p className="mt-4 text-[21px] font-semibold leading-snug text-white">{line}</p>
+      <p className="mt-1 text-[16px] leading-snug text-white/55">{quiet}</p>
+    </section>
+  );
+}
+
 export function PurposeSlide({ portrait, n, total }: SlideProps) {
-  const qs = ['Where is growth happening?', 'Did it change after 2019?', 'Where does an ADU pay off?', 'How many by 2031?'];
   const yes = 139;
   const no = 62;
+  const three = [
+    { k: 'Demand', v: 'People want to live there', c: BLUE },
+    { k: 'Payoff', v: 'The rent pays back the cost', c: GOLD },
+    { k: 'Room', v: 'The yard has space for it', c: MINT },
+  ];
   return (
-    <Frame n={n} total={total} label="Purpose" title="Legal does not mean built" note="Philadelphia has allowed ADUs since 2012 and has about 10.">
-      <div className={split(portrait, 'grid-cols-[1fr_1fr]')}>
-        <div>
-          <Head>Background · House Bill 2186</Head>
-          <p className="mt-3 text-[30px] font-semibold leading-tight text-white">One backyard home (ADU) allowed on every home lot in Pennsylvania</p>
-          <div className="mt-6 flex h-10 w-full overflow-hidden rounded-[4px] text-[18px] font-semibold">
-            <motion.div className="flex items-center pl-3 text-[#0f2b2a]" style={{ background: MINT }} initial={{ width: '0%' }} animate={{ width: `${(yes / (yes + no)) * 100}%` }} transition={{ ...GROW, delay: 0.2 }}>
-              House yes {yes}
-            </motion.div>
-            <div className="flex flex-1 items-center justify-end bg-white/15 pr-3 text-white/70">No {no}</div>
-          </div>
-          <p className="mt-4 text-[21px] text-white/65">Passed the House, June 2026. The Senate never voted. Not law.</p>
+    <Frame n={n} total={total} label="Purpose" title="ADU (Accessory Dwelling Unit)" note="My project checks all three for every one of Pennsylvania’s 3,445 census tracts.">
+      <div className="flex h-full flex-col justify-center gap-9">
+        <div className={cx('grid gap-x-10 gap-y-8', portrait ? 'grid-cols-1' : 'grid-cols-3 divide-x divide-white/10')}>
+          <Beat first portrait={portrait} label="What it is" visual={<MiniHouse />} line="A small second home on a house lot" quiet="A backyard cottage or a garage apartment" />
+          <Beat
+            portrait={portrait}
+            label="The bill"
+            visual={
+              <>
+                <p className="text-[30px] font-semibold leading-none text-white">HB 2186</p>
+                <div className="mt-3 flex h-8 w-full overflow-hidden rounded-[4px] text-[15px] font-semibold">
+                  <motion.div className="flex items-center whitespace-nowrap pl-3 text-[#0f2b2a]" style={{ background: MINT }} initial={{ width: '0%' }} animate={{ width: `${(yes / (yes + no)) * 100}%` }} transition={{ ...GROW, delay: 0.2 }}>
+                    House yes {yes}
+                  </motion.div>
+                  <div className="flex flex-1 items-center justify-end bg-white/15 pr-3 text-white/70">{no}</div>
+                </div>
+              </>
+            }
+            line="One ADU on every home lot"
+            quiet="Passed the House. The Senate never voted. Not law."
+          />
+          <Beat
+            portrait={portrait}
+            label="The catch"
+            visual={<span className="text-[84px] font-semibold leading-[0.85] tracking-[-0.03em] tnum" style={{ color: ROSE }}>~10</span>}
+            line="Legal ADUs in Philadelphia since 2012"
+            quiet="Legal does not mean built"
+          />
         </div>
-        <ol className="space-y-5">
-          {qs.map((q, i) => (
-            <li key={q} className="flex gap-5 text-[28px] leading-tight text-white">
-              <span className="w-8 shrink-0 font-semibold text-[#8fd1c0] tnum">{i + 1}</span>
-              {q}
-            </li>
-          ))}
-        </ol>
+        <div className="rounded-[12px] bg-white/[0.05] px-7 py-5">
+          <Head>So an ADU gets built only where all three are true</Head>
+          <ol className={cx('mt-4 grid gap-6', portrait ? 'grid-cols-1' : 'grid-cols-3')}>
+            {three.map((t) => (
+              <li key={t.k} className="border-l-4 pl-4" style={{ borderColor: t.c }}>
+                <p className="text-[24px] font-semibold leading-tight text-white">{t.k}</p>
+                <p className="mt-1 text-[17px] text-white/65">{t.v}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </Frame>
+  );
+}
+
+// ------------------------------------------------------------------ Data
+
+export function DataSlide({ portrait, n, total }: SlideProps) {
+  const rows = [
+    ['Census ACS', 'Census API', 'People, homes, rent, margins of error'],
+    ['Decennial census', 'Census API', 'Homes in 2010 and 2020'],
+    ['LEHD LODES', 'Download', 'Jobs in each tract'],
+    ['Building permits', 'Download', 'New homes built in each town'],
+    ['IRS migration', 'Download', 'People moving in and out of counties'],
+    ['Freddie Mac', 'Download', 'Mortgage rates'],
+    ['NLCD land cover', 'Raster download', 'Developed land, 2010 to 2025'],
+    ['OpenStreetMap', 'OSMnx', 'Roads, for drive time to jobs'],
+    ['Town zoning codes', 'Scraped', 'Which towns allow ADUs today'],
+  ];
+  return (
+    <Frame n={n} total={total} label="Data" title="Nine free, public sources" note="One script, get_data.py, downloads everything.">
+      <div className="flex h-full items-center">
+        <table className="w-full text-left">
+          <thead>
+            <tr className="border-b border-white/25 text-[15px] uppercase tracking-[0.12em] text-white/50">
+              <th className="pb-2 font-semibold">Data</th>
+              <th className="pb-2 font-semibold">How I got it</th>
+              {!portrait && <th className="pb-2 font-semibold">What it tells me</th>}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-white/10">
+            {rows.map(([d, how, what]) => (
+              <tr key={d}>
+                <td className="py-[7px] pr-6 text-[20px] font-semibold text-white">
+                  {d}
+                  {portrait && <span className="block text-[17px] font-normal text-white/60">{what}</span>}
+                </td>
+                <td className="py-[7px] pr-6 text-[19px] text-[#8fd1c0]">{how}</td>
+                {!portrait && <td className="py-[7px] text-[19px] text-white/75">{what}</td>}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </Frame>
   );
@@ -98,7 +201,7 @@ export function HowSlide({ portrait, n, total }: SlideProps) {
     { k: 'Forecast', tool: 'Gradient boosting', data: 'Homes · permits' },
   ];
   return (
-    <Frame n={n} total={total} label="How" title="3,445 tracts. Five steps." note="9 public sources, one download script. Every number on 2020 census tracts.">
+    <Frame n={n} total={total} label="How" title="3,445 tracts. Five steps." note="Every number is on 2020 census tracts.">
       <ol className={cx('grid h-full content-center gap-x-6 gap-y-10', portrait ? 'grid-cols-2' : 'grid-cols-5')}>
         {steps.map((s, i) => (
           <li key={s.k} className="border-t-2 border-white/30 pt-4">
@@ -115,72 +218,18 @@ export function HowSlide({ portrait, n, total }: SlideProps) {
 
 // ------------------------------------------------------------------ Step 1. Trends
 
-export function TrendsSlide({ portrait, n, total }: SlideProps) {
-  const m = [
-    { k: 'Jobs', before: 0.95, after: 0.31 },
-    { k: 'People', before: 0.05, after: 0.35 },
-    { k: 'Homes', before: 0.41, after: 0.39 },
-    { k: 'Rent', before: 0.76, after: 0.41 },
-  ];
+export function TrendsSlide({ n, total }: SlideProps) {
   return (
-    <Frame n={n} total={total} label="Step 1 · Trends" title="Job growth slowed after 2019" note="Statewide growth a year. Rent after inflation.">
-      <div className={split(portrait)}>
-        <div>
-          <div className="mb-5 flex gap-6 text-[18px] text-white/65">
-            <span className="flex items-center gap-2">
-              <i className="h-3.5 w-3.5 rounded-[2px]" style={{ background: GREY }} /> Before 2019
-            </span>
-            <span className="flex items-center gap-2">
-              <i className="h-3.5 w-3.5 rounded-[2px]" style={{ background: MINT }} /> After
-            </span>
-          </div>
-          <ul className="space-y-6">
-            {m.map((r, i) => (
-              <li key={r.k} className="flex items-center gap-4">
-                <span className="w-[100px] shrink-0 text-[22px] text-white/85">{r.k}</span>
-                <div className="flex-1 space-y-1.5">
-                  {(['before', 'after'] as const).map((p) => (
-                    <div key={p} className="flex items-center gap-3">
-                      <div className="relative h-5 flex-1">
-                        <motion.div className="absolute inset-y-0 left-0 rounded-[3px]" style={{ background: p === 'before' ? GREY : MINT }} initial={{ width: 0 }} animate={{ width: `${r[p] * 100}%` }} transition={{ ...GROW, delay: 0.1 + i * 0.08 }} />
-                      </div>
-                      <span className="w-[70px] text-right text-[18px] font-semibold text-white tnum">{r[p].toFixed(2)}%</span>
-                    </div>
-                  ))}
-                </div>
-              </li>
-            ))}
-          </ul>
+    <Frame n={n} total={total} label="Step 1 · Trends" title="Jobs slowed after 2019. People picked up." how="Census API and LODES, by tract, in pandas. Growth a year, before vs after 2019." note="About the same = within 1 point a year." next="Growth rates go into K-means">
+      <div className="flex h-full flex-col">
+        <div className="min-h-0 flex-1">
+          <Figure src="trend_simple.png" file="trends_tract.csv" alt="Maps of tracts where jobs and people slowed down, stayed about the same, or sped up after 2019" />
         </div>
-        <Tests rows={[['71–85%', 'of tract changes are inside the margin of error']]} />
-      </div>
-    </Frame>
-  );
-}
-
-// ------------------------------------------------------------------ Step 2. Groups
-
-/** The seven K-means groups, added up by their first word (Steady 1001 + 490 + 478 + 404, Growing 265 + 92). */
-const GROUPS = [
-  { k: 'Steady', v: 2373, color: GREY },
-  { k: 'Shrinking', v: 433, color: ROSE },
-  { k: 'Growing', v: 357, color: GOLD },
-];
-
-export function GroupsSlide({ portrait, n, total }: SlideProps) {
-  return (
-    <Frame n={n} total={total} label="Step 2 · Clustering" title="Most tracts are steady" note="K-means, k = 7, shown here in three. Tested k = 2 to 10, and GMM and Ward.">
-      <div className={split(portrait)}>
-        <div>
-          <Head>Tracts</Head>
-          <div className="mt-5">
-            <Bars w={140} max={2373} rows={GROUPS} />
-          </div>
-        </div>
-        <Tests
+        <Results
           rows={[
-            ['0.95', 'stability across runs'],
-            ['0.14', 'silhouette: groups overlap'],
+            ['0.95% → 0.31%', 'Job growth'],
+            ['0.05% → 0.35%', 'People growth'],
+            ['71–85%', 'of tract changes within the margin of error'],
           ]}
         />
       </div>
@@ -188,38 +237,31 @@ export function GroupsSlide({ portrait, n, total }: SlideProps) {
   );
 }
 
-// ------------------------------------------------------------------ Step 3. Land and job access
+// ------------------------------------------------------------------ Step 2. Groups
 
-export function LandSlide({ portrait, n, total }: SlideProps) {
+export function GroupsSlide({ portrait, n, total }: SlideProps) {
+  const rates = ['Jobs', 'People', 'Rent'];
   return (
-    <Frame n={n} total={total} label="Step 3 · Raster and street network" title="Growth is at the suburban edge" note="NLCD land cover rasters. Jobs within 30 minutes by car, OSMnx.">
-      <div className={split(portrait, 'grid-cols-2')}>
-        <div>
-          <Head>Developed land</Head>
-          <div className="mt-5">
-            <Bars
-              w={70}
-              max={16}
-              rows={[
-                { k: '2010', v: 14.42, color: GREY, text: '14.4%' },
-                { k: '2025', v: 15.34, color: MINT, text: '15.3%' },
-              ]}
-            />
-          </div>
-          <p className="mt-5 text-[20px] text-white/65">+1,070 km² since 2010</p>
+    <Frame n={n} total={total} label="Step 2 · Clustering" title="Most places grow at a steady pace" how="scikit-learn KMeans on 6 growth rates." note="K-means found 7 groups, shown here as 3. Tested 2 to 10 groups." next="Next: developed land">
+      <div className={cx('grid h-full gap-x-12 gap-y-6', portrait ? 'grid-rows-[1fr_auto]' : 'grid-cols-[1.15fr_0.85fr] items-center')}>
+        <div className="h-full min-h-0">
+          <Figure src="groups_simple.png" file="trends_tract.csv" alt="Map of Pennsylvania tracts grouped as steady, shrinking or growing" />
         </div>
-        <div>
-          <Head>Jobs in 30 minutes</Head>
-          <div className="mt-5">
-            <Bars
-              w={140}
-              max={1.45}
-              rows={[
-                { k: 'Philadelphia', v: 1.41, color: BLUE, text: '1.4 M' },
-                { k: 'Pittsburgh', v: 0.72, color: BLUE, text: '0.7 M' },
-                { k: 'Harrisburg', v: 0.36, color: BLUE, text: '0.4 M' },
-              ]}
-            />
+        <div className="space-y-9">
+          <div>
+            <Head>6 growth rates, before and after 2019</Head>
+            <ul className="mt-3 space-y-1.5">
+              {rates.map((k) => (
+                <li key={k} className="border-b border-white/10 pb-1.5 text-[22px] font-semibold text-white">
+                  {k}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <Head>Test</Head>
+            <div className="mt-2 text-[44px] font-semibold leading-none text-white tnum">0.95</div>
+            <p className="mt-2 text-[18px] leading-snug text-white/65">Same groups across 20 runs (1 = identical)</p>
           </div>
         </div>
       </div>
@@ -227,22 +269,92 @@ export function LandSlide({ portrait, n, total }: SlideProps) {
   );
 }
 
-// ------------------------------------------------------------------ Step 4. Stress test
+// ------------------------------------------------------------------ Step 3. Land and job access
 
-export function ChecksSlide({ portrait, n, total }: SlideProps) {
+export function LandSlide({ n, total }: SlideProps) {
   return (
-    <Frame n={n} total={total} label="Step 4 · Stress test" title="Realistic costs cut it in half" note="Tracts that pay off. Realistic: 35% running costs and a 7.18% loan.">
-      <div className="flex h-full items-center">
-        <div className="w-full">
-          <Bars
-            w={portrait ? 200 : 260}
-            max={356}
-            rows={[
-              { k: 'Headline test', v: 356, color: MINT },
-              { k: 'Realistic financing', v: 173, color: GOLD },
-              { k: 'All checks', v: 159, color: ROSE },
-            ]}
-          />
+    <Frame n={n} total={total} label="Step 3 · Raster and street network" title="Growth is at the suburban edge" how="Zonal statistics on NLCD rasters. 30 min drive time with OSMnx." note="Jobs: the typical tract in each metro. Context only." next="Developed land feeds room and the model">
+      <div className="flex h-full flex-col">
+        <div className="min-h-0 flex-1">
+          <Figure src="developed_simple.png" file="access_tract.csv" alt="Maps of developed land in 2025 and new developed land since 2010, by tract, from NLCD rasters" />
+        </div>
+        <Results
+          rows={[
+            ['14.4% → 15.3%', 'Developed land, 2010 to 2025'],
+            ['1.4 M jobs', 'Philadelphia, 30 min drive'],
+            ['0.7 M jobs', 'Pittsburgh, 30 min drive'],
+            ['0.4 M jobs', 'Harrisburg, 30 min drive'],
+          ]}
+        />
+      </div>
+    </Frame>
+  );
+}
+
+// ------------------------------------------------------------------ Step 4. Payoff
+
+export function PayoffSlide({ portrait, n, total }: SlideProps) {
+  const steps: [string, string, string][] = [
+    ['Cost to build', '600 sq ft × $250, plus 15% fees', '$172,500'],
+    ['Loan payment', '30 years at 6.53%', '$1,094 / mo'],
+    ['Rent kept', 'Median 1-bedroom rent, minus 30% upkeep', ''],
+    ['Pays off if', 'Rent kept covers the loan', 'rent ≥ $1,562'],
+  ];
+  return (
+    <Frame n={n} total={total} label="Step 4 · Payoff" title="An ADU pays off in about 1 tract in 10" how="Loan payment formula vs each tract’s ACS 1-bedroom rent." note="356 tracts pay off, mostly around Philadelphia." next="Next: is there room?">
+      <div className={cx('grid h-full gap-x-10 gap-y-6', portrait ? 'grid-rows-[1fr_auto]' : 'grid-cols-[1.1fr_0.9fr] items-center')}>
+        <div className="h-full min-h-0">
+          <Figure src="payoff_simple.png" file="payoff_tract.csv" alt="Map of Pennsylvania tracts where a 600 sq ft ADU pays off, comes close, or does not pay" />
+        </div>
+        <div>
+          <Head>The test</Head>
+          <ol className="mt-4 space-y-4">
+            {steps.map(([k, how, v], i) => (
+              <li key={k} className="flex gap-3 border-b border-white/10 pb-3">
+                <span className="w-5 shrink-0 text-[18px] font-semibold text-white/45 tnum">{i + 1}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="text-[20px] font-semibold text-white">{k}</span>
+                    {v && <span className={cx('shrink-0 text-[20px] font-semibold tnum', i === 3 ? 'text-[#e3c25b]' : 'text-[#8fd1c0]')}>{v}</span>}
+                  </div>
+                  <p className="mt-0.5 text-[16px] leading-snug text-white/60">{how}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </Frame>
+  );
+}
+
+// ------------------------------------------------------------------ Step 4. Lots with room
+
+export function RoomSlide({ portrait, n, total }: SlideProps) {
+  return (
+    <Frame n={n} total={total} label="Step 4 · Lots with room" title="The yard also needs space" how="Vector GIS parcel test in 2 cities. Ridge regression for the rest." note="Room = a 600 sq ft unit fits under HB 2186 setbacks." next="Next: where housing grows">
+      <div className={split(portrait, 'grid-cols-[1.1fr_0.9fr]')}>
+        <div>
+          <Head>Lots with room, measured</Head>
+          <div className="mt-5">
+            <Bars
+              w={150}
+              max={50}
+              rows={[
+                { k: 'Philadelphia', v: 7.7, color: BLUE, text: '7.7%' },
+                { k: 'Pittsburgh', v: 46.4, color: MINT, text: '46.4%' },
+              ]}
+            />
+          </div>
+          <div className="mt-8 border-l-4 pl-5" style={{ borderColor: GOLD }}>
+            <div className="text-[44px] font-semibold leading-none text-white tnum">~2.9 M lots</div>
+            <div className="mt-2 text-[18px] text-white/60">with room statewide, estimated (1.5 to 3.6 M)</div>
+          </div>
+        </div>
+        <div>
+          <Head>Test</Head>
+          <p className="mt-3 text-[22px] leading-snug text-white/85">Trained on one city, tested on the other</p>
+          <p className="mt-2 text-[18px] leading-snug text-white/60">Much closer than a simple average</p>
         </div>
       </div>
     </Frame>
@@ -252,29 +364,50 @@ export function ChecksSlide({ portrait, n, total }: SlideProps) {
 // ------------------------------------------------------------------ Step 5. The forecast model
 
 export function ModelSlide({ portrait, n, total }: SlideProps) {
+  /** The 10 variables (pipeline/tract/forecast.py features, base year 2010) and where each comes from. */
+  const vars: [string, string][] = [
+    ['Homes', 'Census'],
+    ['Housing density', 'Census'],
+    ['Jobs located here', 'LODES'],
+    ['Workers living here', 'LODES'],
+    ['Jobs per home', 'LODES'],
+    ['Land area', 'TIGER'],
+    ['Developed land', 'NLCD'],
+    ['Dense developed land', 'NLCD'],
+    ['Longitude', 'Tract center'],
+    ['Latitude', 'Tract center'],
+  ];
   return (
-    <Frame n={n} total={total} label="Step 5 · Machine learning" title="Growth is only a little predictable" note="Error with whole counties held out (MAE). Lower is better.">
-      <div className={split(portrait)}>
-        <div>
-          <Head>Error</Head>
-          <div className="mt-5">
-            <Bars
-              w={220}
-              max={0.12}
-              rows={[
-                { k: 'Constant guess', v: 0.107, color: GREY, text: '0.107' },
-                { k: 'Random forest', v: 0.1, color: GREY, text: '0.100' },
-                { k: 'Gradient boosting', v: 0.092, color: GOLD, text: '0.092' },
-              ]}
-            />
+    <Frame n={n} total={total} label="Step 5 · Machine learning" title="Where will housing grow?" how="scikit-learn. Trained on 80% of counties, tested on the 20% it never saw (GroupKFold)." note="No ADU permit data exists, so the model predicts housing growth." next="Next: the model’s map">
+      <div className={cx('grid h-full gap-x-8 gap-y-6', portrait ? 'grid-rows-[1fr_auto]' : 'grid-cols-[1.05fr_0.95fr] items-center')}>
+        <div className="h-full min-h-0">
+          <Figure src="model_simple.png" alt="Four models ranked by average error with whole counties held out: gradient boosting, random forest, simple guess, ridge" />
+        </div>
+        <div className="space-y-5">
+          <div>
+            <Head>10 variables per tract, from 2010</Head>
+            <ol className="mt-3 grid grid-cols-2 gap-1.5">
+              {vars.map(([k, src]) => (
+                <li key={k} className="flex items-baseline justify-between gap-2 rounded-[6px] bg-white/[0.07] px-3 py-1.5">
+                  <span className="truncate text-[15px] font-semibold text-white">{k}</span>
+                  <span className="shrink-0 text-[12px] text-white/45">{src}</span>
+                </li>
+              ))}
+            </ol>
           </div>
         </div>
-        <Tests
-          rows={[
-            ['−14%', 'error vs a guess'],
-            ['0.20', 'R²'],
-          ]}
-        />
+      </div>
+    </Frame>
+  );
+}
+
+// ------------------------------------------------------------------ Step 5. The model's map
+
+export function GrowthMapSlide({ n, total }: SlideProps) {
+  return (
+    <Frame n={n} total={total} label="Step 5 · The model’s answer" title="Housing is expected to grow in the southeast" how="Gradient boosting predictions for all 3,445 tracts." note="Green: fast growth expected. Red: shrinking." next="Next: where all three meet">
+      <div className="h-full min-h-0">
+        <Figure src="growth_simple.png" alt="Map of predicted 10-year growth in homes for every Pennsylvania tract: fast in the southeast and around Pittsburgh, shrinking in most rural tracts" />
       </div>
     </Frame>
   );
@@ -284,21 +417,42 @@ export function ModelSlide({ portrait, n, total }: SlideProps) {
 
 export function FindingsSlide({ portrait, n, total }: SlideProps) {
   const f = [
-    { v: '0.95% → 0.31%', k: 'Job growth a year, before and after 2019', c: BLUE },
-    { v: '1 in 10', k: 'Tracts where an ADU pays off', c: GOLD },
-    { v: '93', k: 'Tracts with demand, payoff and room', c: MINT },
-    { v: '700 → 4,100', k: 'ADUs by 2031, today vs HB 2186', c: ROSE },
+    { v: '0.95% → 0.31%', k: 'Demand is slowing', why: 'Job growth a year fell by two thirds after 2019.', c: BLUE },
+    { v: '1 in 10', k: 'Rent decides where it pays', why: '356 tracts, mostly around Philadelphia.', c: GOLD },
+    { v: '93 tracts', k: 'All three line up in few places', why: 'Demand, payoff and room meet mostly in the Philadelphia suburbs.', c: MINT },
+    { v: '~700 → ~4,100', k: 'A statewide rule helps a lot', why: 'About 6 times more ADUs by 2031 under a rule like HB 2186.', c: ROSE },
+  ];
+  const limits = [
+    'Build cost is a guess, and it moves the answer most',
+    'Tract survey numbers are noisy',
+    'Room is measured in only 2 cities',
+    'The model explains only part of growth',
+    'ADUs by 2031 is a scenario, not a forecast',
   ];
   return (
-    <Frame n={n} total={total} label="Conclusion" title="Rent and cost decide, not the law" note="Estimates, not legal advice. Build cost is the least certain input.">
-      <ul className={cx('grid h-full content-center gap-x-12 gap-y-10', portrait ? 'grid-cols-1' : 'grid-cols-2')}>
-        {f.map((x) => (
-          <li key={x.k} className="border-l-4 pl-6" style={{ borderColor: x.c }}>
-            <p className="text-[48px] font-semibold leading-none text-white tnum">{x.v}</p>
-            <p className="mt-2 text-[20px] text-white/60">{x.k}</p>
-          </li>
-        ))}
-      </ul>
+    <Frame n={n} total={total} label="Conclusion" title="Legal is not enough: rent and cost decide" note="Estimates, not legal advice. HB 2186 is not law.">
+      <div className={cx('grid h-full gap-x-12 gap-y-6', portrait ? 'content-start' : 'grid-cols-[1.45fr_0.55fr] items-center')}>
+        <ul className={cx('grid gap-x-10 gap-y-7', portrait ? 'grid-cols-1' : 'grid-cols-2')}>
+          {f.map((x) => (
+            <li key={x.k} className="border-l-4 pl-5" style={{ borderColor: x.c }}>
+              <p className="text-[34px] font-semibold leading-none text-white tnum">{x.v}</p>
+              <p className="mt-2 text-[19px] font-semibold text-white">{x.k}</p>
+              <p className="mt-1 text-[16px] leading-snug text-white/65">{x.why}</p>
+            </li>
+          ))}
+        </ul>
+        <div className="rounded-[10px] bg-white/[0.06] px-5 py-4">
+          <Head>Limitations</Head>
+          <ul className="mt-3 space-y-2.5">
+            {limits.map((t) => (
+              <li key={t} className="flex gap-2 text-[16px] leading-snug text-white/80">
+                <span className="text-[#e3c25b]">•</span>
+                {t}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
     </Frame>
   );
 }

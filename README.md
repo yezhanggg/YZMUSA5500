@@ -32,11 +32,12 @@ House Bill 2186 would allow a small backyard home (an ADU) on every home lot in 
 - Growth slowed after 2019. Job growth fell from 0.95% a year to 0.31%.
 - An ADU pays off in about 1 tract in 10 (356 tracts), mostly around Philadelphia.
 - With realistic financing, that drops to 173 tracts.
+- Demand, payoff and room all line up in only 93 tracts, mostly in the Philadelphia suburbs.
 - By 2031: about 700 ADUs under today's rules, about 4,100 under HB 2186.
 
 ## Data
 
-Free public data, downloaded through APIs by `get_data.py`: Census ACS and decennial counts, LEHD LODES jobs, Census building permits, IRS migration, Freddie Mac mortgage rates, NLCD land cover rasters and OpenStreetMap streets. Town ADU rules were read by hand from town codes (`shared/rules/`).
+Free public data, downloaded through APIs by `get_data.py`: Census ACS and decennial counts, LEHD LODES jobs, Census building permits, IRS migration, Freddie Mac mortgage rates, NLCD land cover rasters and OpenStreetMap streets. Town ADU rules were scraped from online town codes such as eCode360 (`shared/rules/`).
 
 The processed tables and results are in [`datasets/`](datasets). The raw downloads are 4.5 GB, too big for GitHub.
 
@@ -79,6 +80,7 @@ python -m pytest tests -q
 Website (Node 22+):
 
 ```bash
+python web/build_slide_figs.py   # the slide maps and charts, after the notebook
 cd web
 npm install
 npm run dev               # opens at http://localhost:5191

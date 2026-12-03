@@ -7,11 +7,11 @@ import { motion } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
 import { cx } from '../../lib/cx';
 import { HEADLINE } from '../../lib/numbers';
+import RESULTS from '../../lib/results.json' with { type: 'json' };
 import { href } from '../route';
 import { asset } from '../config';
-import { CountyRace, PaySwarm } from './charts';
-import { BG, BLUE, Count, ENTER, Frame, GOLD, Key, MINT, Pills } from './parts';
-import { ChecksSlide, FindingsSlide, GroupsSlide, HowSlide, LandSlide, ModelSlide, PurposeSlide, TrendsSlide } from './study';
+import { BG, BLUE, ENTER, Frame, GOLD, MINT } from './parts';
+import { DataSlide, FindingsSlide, GroupsSlide, GrowthMapSlide, HowSlide, PayoffSlide, RoomSlide, LandSlide, ModelSlide, PurposeSlide, TrendsSlide } from './study';
 
 /** Where the bills stand: the Senate never voted on HB 2186, so it is not law (the 2025-26 session ended Nov 30, 2026). */
 export const SENATE_STATUS = 'Senate: no vote. Not law';
@@ -66,17 +66,16 @@ function TitleSlide({ portrait }: SlideProps) {
         <br />
         <span style={{ color: GOLD }}>Pennsylvania?</span>
       </motion.h1>
-      <p className="mt-6 text-[26px] text-white/70">Where would an ADU actually get built?</p>
-      <p className="mt-12 text-[20px] font-medium text-white/50">Ye Zhang · MUSA 5500 · Fall 2026</p>
+      <p className="mt-10 text-[20px] font-medium text-white/50">Ye Zhang · MUSA 5500 · Fall 2026</p>
     </div>
   );
 }
 
 // ------------------------------------------------------------------ 4. The test (three circles)
 
-/** Tract counts from web/public/data/tracts.geojson (3,445 tracts), recounted Nov 29, 2026. Demand counts any growth
+/** Tract counts from web/public/data/tracts.geojson (3,445 tracts), recounted Dec 2, 2026 (web/build_slide_figs.py three_pass). Demand counts any growth
  *  above zero. Only 319 of the 942 have population growth beyond the margin of error (39 of the 93 that pass all three). */
-const VENN = { demand: 942, payoff: 356, room: 2253, dp: 148, dr: 624, pr: 220, all: 93 };
+const VENN = { demand: 942, payoff: 356, room: 2272, dp: 148, dr: 631, pr: 221, all: 93 };
 
 const CIRCLES = [
   { k: 'Demand', sub: 'People and jobs grew', n: VENN.demand, cx: 222, cy: 214, lx: 160, ly: 170, color: MINT, how: 'People and jobs both grew after 2019. Census population and LEHD jobs, on 2020 tracts.' },
@@ -87,7 +86,6 @@ const R = 152;
 
 function TestSlide({ portrait, n, total }: SlideProps) {
   const [on, setOn] = useState<string | null>(null);
-  const pick = CIRCLES.find((c) => c.k === on);
   const dim = (k: string) => (on && on !== k ? 0.3 : 1);
   const f = portrait ? 1.2 : 1;
   const venn = (
@@ -141,30 +139,18 @@ function TestSlide({ portrait, n, total }: SlideProps) {
       </g>
     </svg>
   );
-  const list = (
-    <div>
-      <ul className={cx('mt-5 divide-y divide-white/10 border-y border-white/10', portrait && 'mt-4')}>
-        {CIRCLES.map((c) => (
-          <li key={c.k} className={cx('flex items-center gap-4 py-2.5 transition-opacity', on && on !== c.k && 'opacity-40')}>
-            <i className="h-4 w-4 shrink-0 rounded-[3px]" style={{ background: c.color }} />
-            <span className="flex-1 text-[24px] font-semibold text-white">{c.k}</span>
-            <span className="text-[24px] font-semibold text-white tnum">{c.n.toLocaleString('en-US')}</span>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-4 min-h-[56px] text-[18px] leading-snug text-white/65 [.portrait_&]:min-h-[78px] [.portrait_&]:text-[19px]">{pick?.how ?? ''}</p>
-    </div>
-  );
   return (
-    <Frame n={n} total={total} label="Result" title="All three meet in 93 tracts" note="Counts are census tracts. A screen, not a forecast.">
+    <Frame n={n} total={total} label="Result" title="All three meet in 93 tracts" note="Demand: people and jobs grew. Payoff: rent ≥ $1,562. Room: half the lots fit a unit.">
       {portrait ? (
-        <div className="flex h-full flex-col">
-          <div className="flex min-h-0 flex-1 items-center justify-center">{venn}</div>
-          {list}
+        <div className="flex h-full flex-col gap-4">
+          <div className="min-h-0 flex-1">{venn}</div>
+          <img src={asset('slides/fig/three_pass.png')} alt="Map of the 93 tracts that pass all three tests, mostly in the Philadelphia suburbs" className="w-full rounded-[10px] bg-white p-2" />
         </div>
       ) : (
-        <div className="grid h-full grid-cols-[1fr_1fr] items-center gap-12">
-          {list}
+        <div className="grid h-full grid-cols-[2.4fr_1fr] items-center gap-6">
+          <div className="rounded-[10px] bg-white p-3">
+            <img src={asset('slides/fig/three_pass.png')} alt="Map of the 93 tracts that pass all three tests, mostly in the Philadelphia suburbs" className="w-full select-none" draggable={false} />
+          </div>
           <div className="flex h-full min-h-0 justify-center">{venn}</div>
         </div>
       )}
@@ -172,78 +158,47 @@ function TestSlide({ portrait, n, total }: SlideProps) {
   );
 }
 
-// ------------------------------------------------------------------ 7. Payoff
+// ------------------------------------------------------------------ 8. By 2031
 
-const COSTS = [
-  { value: 'low', label: '$175', share: 36.4 },
-  { value: 'mid', label: '$250', share: 10.3 },
-  { value: 'high', label: '$300', share: 4.0 },
-] as const;
-type Cost = (typeof COSTS)[number]['value'];
+/** ADUs by 2031 in the counties with the most under a rule like HB 2186: today's rules next to HB 2186 (mid estimates). */
+const TOP_COUNTIES = [...(RESULTS.counties as { name: string; mid_current: number; mid_hb2186: number }[])].sort((x, y) => y.mid_hb2186 - x.mid_hb2186).slice(0, 6);
 
-function PayoffSlide({ portrait, n, total }: SlideProps) {
-  const [cost, setCost] = useState<Cost>('mid');
-  const share = COSTS.find((c) => c.value === cost)!.share;
+function ByYearSlide({ n, total }: SlideProps) {
+  const times = Math.round(a.hb2186.mid / a.current.mid);
+  const max = Math.max(...TOP_COUNTIES.map((c) => c.mid_hb2186));
   return (
     <Frame
       n={n}
       total={total}
-      label="Step 4 · Payoff"
-      title={
-        <>
-          <Count to={share} decimals={1} suffix="%" /> of tracts pay off
-        </>
-      }
-      note="Each dot is a tract. 600 sq ft unit, 30-year loan at 6.53%. Rent must reach $1,562."
+      label="Result · By 2031"
+      title={`A rule like HB 2186: about ${times}× more ADUs`}
+      how="Scenario math: people × permit rate × payoff × room × demand × town rule."
+      note={`Statewide: about ${a.current.mid.toLocaleString('en-US')} under today’s rules, about ${a.hb2186.mid.toLocaleString('en-US')} under a rule like HB 2186. Middle estimates. HB 2186 is not law.`}
     >
-      <div className="flex h-full flex-col">
-        <div className={cx('flex gap-x-8 gap-y-3', portrait ? 'flex-col' : 'items-center justify-between')}>
-          <div className="flex items-center gap-4">
-            <span className="text-[19px] font-semibold text-white/70 [.portrait_&]:text-[20px]">Build cost per sq ft</span>
-            <Pills<Cost> label="Build cost" value={cost} onChange={setCost} options={COSTS.map((c) => ({ value: c.value, label: c.label }))} />
-          </div>
-          <div className="flex flex-wrap gap-x-6 gap-y-1 text-[18px] text-white/75 [.portrait_&]:text-[19px]">
-            <Key color={MINT}>Pays</Key>
-            <Key color={GOLD}>Close</Key>
-            <Key color="rgb(255 255 255 / 0.3)">Does not</Key>
-          </div>
+      <div className="flex h-full flex-col justify-center">
+        <div className="mb-3 flex items-center gap-6 text-[17px] text-white/75">
+          <span className="text-[15px] font-semibold uppercase tracking-[0.12em] text-white/50">Top 6 counties, ADUs by 2031</span>
+          <span className="ml-auto flex items-center gap-2"><i className="h-3.5 w-3.5 rounded-[2px]" style={{ background: BLUE }} /> Today’s rules</span>
+          <span className="flex items-center gap-2"><i className="h-3.5 w-3.5 rounded-[2px]" style={{ background: GOLD }} /> A rule like HB 2186</span>
         </div>
-        <div className={portrait ? 'mt-12' : 'mt-auto'}>
-          <PaySwarm level={cost} width={portrait ? 512 : 1056} height={portrait ? 360 : 200} />
-        </div>
-      </div>
-    </Frame>
-  );
-}
-
-// ------------------------------------------------------------------ 8. By 2031
-
-const RULE_PILLS = [
-  { value: 'current', label: 'Today' },
-  { value: 'hb2186', label: 'HB 2186' },
-  { value: 'sb1346', label: 'SB 1346' },
-] as const;
-type RulePick = (typeof RULE_PILLS)[number]['value'];
-
-function ByYearSlide({ portrait, n, total }: SlideProps) {
-  const [rule, setRule] = useState<RulePick>('hb2186');
-  const r = a[rule];
-  return (
-    <Frame n={n} total={total} label="Result · By 2031" title="A rule like the bill: about 6× more" note="Scenario, not a forecast. Bills are not law.">
-      <div className={cx('grid h-full gap-x-14 gap-y-8', portrait ? 'grid-rows-[auto_1fr]' : 'grid-cols-[0.8fr_1.2fr] items-center')}>
-        <div>
-          <Pills<RulePick> label="Rules" value={rule} onChange={setRule} options={RULE_PILLS.map((p) => ({ value: p.value, label: p.label }))} />
-          <p className="mt-8 text-[88px] font-semibold leading-none tracking-[-0.03em] text-white">
-            <Count to={r.mid} />
-          </p>
-          <p className="mt-3 text-[21px] leading-snug text-white/70 tnum [.portrait_&]:text-[22px]">
-            ADUs statewide by 2031
-          </p>
-        </div>
-        <div>
-          <p className="mb-4 text-[17px] font-semibold uppercase tracking-[0.12em] text-white/55">Top counties</p>
-          <CountyRace rule={rule} top={portrait ? 7 : 8} />
-        </div>
+        <ul className="space-y-2">
+          {TOP_COUNTIES.map((c, i) => (
+            <li key={c.name} className="flex items-center gap-4">
+              <span className="w-[150px] shrink-0 text-[19px] font-semibold text-white">{c.name}</span>
+              <div className="flex-1 space-y-1">
+                {[
+                  { v: c.mid_current, color: BLUE },
+                  { v: c.mid_hb2186, color: GOLD },
+                ].map((b, k) => (
+                  <div key={k} className="flex items-center gap-2">
+                    <motion.div className="h-[13px] rounded-[2px]" style={{ background: b.color }} initial={{ width: 0 }} animate={{ width: `${(b.v / max) * 88}%` }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.1 + i * 0.04 }} />
+                    <span className="text-[15px] font-semibold text-white/85 tnum">{b.v.toLocaleString('en-US')}</span>
+                  </div>
+                ))}
+              </div>
+            </li>
+          ))}
+        </ul>
       </div>
     </Frame>
   );
@@ -302,13 +257,15 @@ function TryItSlide({ portrait, n, total }: SlideProps) {
 export const SLIDES: SlideDef[] = [
   { label: 'Backyard homes for Pennsylvania?', Body: TitleSlide },
   { label: 'Purpose', Body: PurposeSlide },
+  { label: 'Data', Body: DataSlide },
   { label: 'How', Body: HowSlide },
   { label: 'Step 1: Trends', Body: TrendsSlide },
   { label: 'Step 2: Groups', Body: GroupsSlide },
   { label: 'Step 3: Land and access', Body: LandSlide },
   { label: 'Step 4: Payoff', Body: PayoffSlide },
-  { label: 'Step 4: Stress test', Body: ChecksSlide },
+  { label: 'Step 4: Lots with room', Body: RoomSlide },
   { label: 'Step 5: Model', Body: ModelSlide },
+  { label: 'Step 5: The model’s map', Body: GrowthMapSlide },
   { label: 'Where all three pass', Body: TestSlide },
   { label: 'By 2031', Body: ByYearSlide },
   { label: 'Conclusion', Body: FindingsSlide },

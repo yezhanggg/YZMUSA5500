@@ -17,21 +17,29 @@ export const ENTER = { duration: 0.35, ease: [0.22, 1, 0.36, 1] } as const;
 
 /**
  * The slide template: a small label, the title and an optional subtitle at the top left, the content below, and a
- * footer with a thin rule, a short note on the left and the slide number on the right.
+ * footer with a thin rule, a short note on the left, what this step hands to the next (`next`), and the slide number.
+ * `how`: one line under the title naming the tool or technique behind the result.
  */
-export function Frame({ n, total, label, title, sub, note, children }: { n: number; total: number; label?: string; title: ReactNode; sub?: ReactNode; note?: ReactNode; children: ReactNode }) {
+export function Frame({ n, total, label, title, sub, how, note, next, children }: { n: number; total: number; label?: string; title: ReactNode; sub?: ReactNode; how?: string; note?: ReactNode; next?: string; children: ReactNode }) {
   return (
     <div className="flex h-full flex-col">
       <motion.header initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={ENTER}>
         {label && <p className="text-[15px] font-semibold uppercase tracking-[0.14em] text-[#8fd1c0] [.portrait_&]:text-[17px]">{label}</p>}
         <h2 className="mt-2 text-[54px] font-semibold leading-[1.08] tracking-[-0.02em] text-white [.portrait_&]:text-[48px]">{title}</h2>
         {sub && <p className="mt-3 text-[22px] leading-snug text-white/70 [.portrait_&]:text-[23px]">{sub}</p>}
+        {how && (
+          <p className="mt-2.5 text-[17px] leading-snug text-white/65 [.portrait_&]:text-[18px]">
+            <span className="font-semibold text-[#8fd1c0]">How: </span>
+            {how}
+          </p>
+        )}
       </motion.header>
       <motion.div className="relative mt-8 min-h-0 flex-1" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ ...ENTER, delay: 0.08 }}>
         {children}
       </motion.div>
       <footer className="mt-6 flex items-end justify-between gap-6 border-t border-white/15 pt-4 text-[15px] leading-snug text-white/50 [.portrait_&]:text-[17px]">
         <span>{note}</span>
+        {next && <span className="ml-auto shrink-0 font-semibold text-[#8fd1c0]">→ {next}</span>}
         <span className="shrink-0 tnum">
           {n} / {total}
         </span>

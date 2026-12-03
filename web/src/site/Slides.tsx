@@ -5,7 +5,7 @@
 // hash (#/slides/3). The slides themselves are in slides/content.tsx.
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { AnimatePresence, MotionConfig, animate, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from 'motion/react';
-import { ArrowLeft, ArrowRight, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Maximize2, Minimize2, X } from 'lucide-react';
 import { cx } from '../lib/cx';
 import { href } from './route';
 import { BG, SLIDES, type SlideDef } from './slides/content';
@@ -44,13 +44,14 @@ function pose(q: number, w: number, persp: number) {
 /** Inside these, a drag is the element's own (none today, kept for embeds). */
 const noSwipe = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.('[data-no-swipe]');
 
-function Card({ i, def, progress, active, W, H, portrait, onPick }: { i: number; def: SlideDef; progress: MotionValue<number>; active: boolean; W: number; H: number; portrait: boolean; onPick: () => void }) {
+function Card({ i, def, progress, active, W, H, portrait, full, onPick }: { i: number; def: SlideDef; progress: MotionValue<number>; active: boolean; W: number; H: number; portrait: boolean; full: boolean; onPick: () => void }) {
   const canvas = portrait ? PORT : LAND;
   const k = W / canvas.w;
   const persp = W * 1.5;
   const q = useTransform(progress, (p) => i - p);
   const transform = useTransform(q, (v) => pose(v, W, persp));
-  const opacity = useTransform(q, (v) => Math.max(0, Math.min(1, 2.3 - Math.abs(v))));
+  // Present: the turn still plays, but a card fades out as it leaves the front, so nothing waits at the edges.
+  const opacity = useTransform(q, (v) => Math.max(0, Math.min(1, full ? 1 - Math.abs(v) * 1.4 : 2.3 - Math.abs(v))));
   const zIndex = useTransform(q, (v) => 100 - Math.round(Math.abs(v) * 10));
   const visibility = useTransform(q, (v) => (Math.abs(v) < 2.3 ? 'visible' : 'hidden'));
   const shade = useTransform(q, (v) => Math.min(0.42, Math.abs(v) * 0.42));
@@ -106,9 +107,20 @@ export default function Slides({ sub }: { sub: string | null }) {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  // Present: the browser's full screen, no controls, the slide as large as the screen allows (F or the button).
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    const on = () => setFull(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', on);
+    return () => document.removeEventListener('fullscreenchange', on);
+  }, []);
+  const toggleFull = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void document.documentElement.requestFullscreen?.().catch(() => setFull((f) => !f));
+  };
   const portrait = size.h > size.w * 1.1;
   const canvas = portrait ? PORT : LAND;
-  const W = Math.max(0, Math.min(size.w * (portrait ? 0.9 : 0.76), (size.h - (portrait ? 24 : 44)) * (canvas.w / canvas.h)));
+  const W = Math.max(0, Math.min(size.w * (full ? 0.99 : portrait ? 0.92 : 0.86), (size.h - (full ? 8 : portrait ? 24 : 28)) * (canvas.w / canvas.h)));
   const H = (W * canvas.h) / canvas.w;
 
   // The slide asked for last. Quick presses build on it, not on the slide still on screen, so none is lost.
@@ -125,6 +137,8 @@ export default function Slides({ sub }: { sub: string | null }) {
   const step = (d: number) => go(target.current + d);
   const goRef = useRef({ go, step });
   goRef.current = { go, step };
+  const toggleRef = useRef(toggleFull);
+  toggleRef.current = toggleFull;
 
   // Turn the ring to the slide in the hash. With reduced motion it jumps.
   const dragging = useRef(false);
@@ -145,7 +159,11 @@ export default function Slides({ sub }: { sub: string | null }) {
       else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) st(-1);
       else if (e.key === 'Home') g(0);
       else if (e.key === 'End') g(N - 1);
-      else if (e.key === 'Escape') window.location.hash = href('home');
+      else if (e.key === 'f' || e.key === 'F') toggleRef.current();
+      else if (e.key === 'Escape') {
+        if (document.fullscreenElement) void document.exitFullscreen();
+        else window.location.hash = href('home');
+      }
       else return;
       e.preventDefault();
     };
@@ -207,31 +225,41 @@ export default function Slides({ sub }: { sub: string | null }) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative flex h-dvh flex-col overflow-hidden">
-        <div className="absolute inset-x-0 top-0 z-[200] h-1 bg-white/30">
+      <div className={cx('relative flex h-dvh flex-col overflow-hidden', full && 'bg-[#0b1f1e]')}>
+        <div className={cx('absolute inset-x-0 top-0 z-[200] h-1 bg-white/30', full && 'hidden')}>
           <motion.div className="h-full rounded-r-full bg-gradient-to-r from-violet-700 to-[#c9b458]" initial={false} animate={{ width: `${((at + 1) / N) * 100}%` }} transition={SPRING} />
         </div>
-        <header className="relative z-[200] flex h-16 shrink-0 items-center justify-between px-4 sm:px-8">
+        <header className={cx('relative z-[200] flex h-16 shrink-0 items-center justify-between px-4 sm:px-8', full && 'hidden')}>
           <a href={href('home')} className="glass tap inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-small font-semibold text-slate-700 hover:text-slate-900">
             <X className="h-4 w-4" /> Close
           </a>
-          <span className="glass rounded-full px-4 py-2 text-small font-semibold text-slate-600 tnum" aria-live="polite">
-            {at + 1} / {N}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="glass rounded-full px-4 py-2 text-small font-semibold text-slate-600 tnum" aria-live="polite">
+              {at + 1} / {N}
+            </span>
+            <button type="button" onClick={toggleFull} title="Present full screen (F)" className="glass tap inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-small font-semibold text-slate-700 hover:text-slate-900">
+              <Maximize2 className="h-4 w-4" /> Present
+            </button>
+          </div>
         </header>
+        {full && (
+          <button type="button" onClick={toggleFull} title="Exit full screen (F or Esc)" aria-label="Exit full screen" className="absolute right-3 top-3 z-[300] grid h-9 w-9 place-items-center rounded-full bg-black/30 text-white/80 opacity-0 transition-opacity hover:opacity-100 focus:opacity-100">
+            <Minimize2 className="h-4 w-4" />
+          </button>
+        )}
 
         <main ref={stageRef} className="relative min-h-0 flex-1 select-none" style={{ touchAction: 'pan-y' }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} aria-roledescription="carousel" aria-label="Slides">
           {W > 0 && (
             // The deck fades in once, as one piece.
             <motion.div className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}>
               {SLIDES.map((s, i) => (
-                <Card key={i} i={i} def={s} progress={progress} active={i === at} W={W} H={H} portrait={portrait} onPick={() => go(i)} />
+                <Card key={i} i={i} def={s} progress={progress} active={i === at} W={W} H={H} portrait={portrait} full={full} onPick={() => go(i)} />
               ))}
             </motion.div>
           )}
         </main>
 
-        <footer className="relative z-[200] flex h-20 shrink-0 items-center justify-center px-4 pb-2">
+        <footer className={cx('relative z-[200] flex h-20 shrink-0 items-center justify-center px-4 pb-2', full && 'hidden')}>
           <div className="glass flex items-center gap-3 rounded-full p-1.5">
             <button type="button" onClick={() => step(-1)} disabled={at === 0} aria-label="Previous slide" className="tap grid h-11 w-11 place-items-center rounded-full bg-white/70 text-slate-700 hover:bg-white disabled:opacity-30">
               <ArrowLeft className="h-5 w-5" />
