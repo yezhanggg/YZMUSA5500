@@ -1,7 +1,7 @@
-// Explore, left panel, like a simple GIS layer list: Boundaries first, then one Data
-// Layers card with every map layer as a row in three groups (ADU, Trends, Prediction). One layer is on the map at a
-// time. The row that is on shows its legend right under it, and the few settings that change that layer (the rules
-// for Where to Build, the rules and Play for ADUs by 2031, the time slider for the two Over Time layers).
+// Explore, left panel, like a simple GIS layer list: one Data Layers card first, then Boundaries. Data Layers has with every map layer
+// every map layer as a row in three groups. One layer is on the map at a time. Every control lives here: the row that is on opens its
+// settings right under it (the ADU, build cost and loan rate for Pays Off, the rules, the time sliders and Play).
+// The legend is only a legend: on desktop and laptop it sits in a card at the bottom right, with no buttons.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pause, Play, RotateCcw } from 'lucide-react';
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
@@ -18,6 +18,7 @@ import { TOWN_ONLY, activeLayer, drawLevel } from './levels';
 import { useLegendSlot } from './layout';
 import { createPortal } from 'react-dom';
 import AddressSearch from './AddressSearch';
+import AduSamples from './AduSamples';
 import BoundariesCard from './ui/BoundariesCard';
 import FoldCard from './ui/FoldCard';
 
@@ -67,15 +68,15 @@ export default function ExploreControls({ search = true }: { search?: boolean })
   return (
     <div className="space-y-4">
       {search && <AddressSearch />}
-      <BoundariesCard />
       <DataLayers />
+      <BoundariesCard />
     </div>
   );
 }
 
-/** One card, every layer a row. The layer on the map shows its settings and legend in a card at the bottom right, on
- *  top of the map buttons (desktop and laptop). On tablet and phone, where that corner holds the sheet, they open
- *  under the row in the drawer. */
+/** One card, every layer a row. The layer on the map opens its settings under its row. Its legend goes in a card at
+ *  the bottom right, on top of the map buttons (desktop and laptop). On tablet and phone, where that corner holds the
+ *  sheet, the legend opens under the row too. */
 function DataLayers() {
   const active = useActiveLayer();
   const slot = useLegendSlot((s) => s.el);
@@ -110,12 +111,12 @@ function DataLayers() {
                       <span className={cx('min-w-0 flex-1 truncate text-small font-semibold', on ? 'text-violet-900' : 'text-slate-800')}>{l.name}</span>
                     </button>
                     <AnimatePresence initial={false}>
-                      {on && !slot && (
+                      {on && (
                         <motion.div key="detail" className="relative overflow-hidden" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={SPRING_FOLD}>
                           <div className="space-y-2.5 px-2.5 pb-2.5 pt-0.5" data-layer-detail={l.id}>
                             <LevelNote id={active} />
                             <LayerSettings id={active} />
-                            <LegendHere id={active} />
+                            {!slot && <LegendHere id={active} />}
                           </div>
                         </motion.div>
                       )}
@@ -150,12 +151,13 @@ function LevelNote({ id }: { id: LayerId }) {
   return note ? <p className="text-caption leading-snug text-slate-500">{note}</p> : null;
 }
 
-/** The layer on the map, bottom right: its name, the settings that change it, and its legend. */
+/** The legend of the layer on the map, bottom right: its name and its colour key. No buttons: the settings are in the
+ *  left panel. */
 function LayerCard({ id }: { id: LayerId }) {
   return (
     <motion.section
       key={id}
-      aria-label={`${LAYER_NAME[id]} settings and legend`}
+      aria-label={`${LAYER_NAME[id]} legend`}
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={SPRING_FOLD}
@@ -166,11 +168,7 @@ function LayerCard({ id }: { id: LayerId }) {
         <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-violet-600 shadow-[0_0_0_3px_rgb(79_145_139/0.2)]" />
         <h3 className="min-w-0 flex-1 truncate text-small font-bold text-slate-900">{LAYER_NAME[id]}</h3>
       </div>
-      <div className="space-y-2.5">
-        <LevelNote id={id} />
-        <LayerSettings id={id} />
-        <LegendHere id={id} />
-      </div>
+      <LegendHere id={id} />
     </motion.section>
   );
 }
@@ -292,7 +290,17 @@ function LayerLegend({ id }: { id: LayerId }) {
 }
 
 // ------------------------------------------------------------------ settings of the layer that is on
-/** The compact block under a legend with the settings that change this layer only. */
+/** One setting: a small label over its control. */
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="space-y-1">
+      <div className="text-caption font-semibold text-slate-600">{label}</div>
+      {children}
+    </div>
+  );
+}
+
+/** The block under the active row with the settings that change this layer only. */
 function Settings({ children }: { children: ReactNode }) {
   return (
     <section aria-label="Layer settings" className="space-y-2.5 [&_[role=radio]]:whitespace-nowrap [&_[role=radio]]:px-1.5">
@@ -336,6 +344,7 @@ function JobsPick() {
   const metric = useTool((s) => s.metric);
   const set = useTool((s) => s.set);
   return (
+    <Field label="Show">
     <Segmented<MetricId>
       full
       label="Jobs"
@@ -347,10 +356,11 @@ function JobsPick() {
         { value: 'jobs_shift', label: 'After vs before', hint: 'Growth a year after 2019 minus growth a year 2010 to 2019, in points' },
       ]}
     />
+    </Field>
   );
 }
 
-/** Pays Off: the build cost per sq ft and the loan rate. The ADU itself is picked under "Pick an ADU" in Details. */
+/** Pays Off: the ADU, the build cost per sq ft and the loan rate. */
 const RATES: { value: string; rate: number; label: string; hint: string }[] = [
   { value: 'avg', rate: RATE, label: `${(RATE * 100).toFixed(2)}%`, hint: '30-year fixed, 2026 average (Freddie Mac PMMS). The rate behind the headline numbers' },
   { value: 'now', rate: RATE_NOW, label: `${(RATE_NOW * 100).toFixed(2)}%`, hint: '30-year fixed, latest week in the assumptions file (Freddie Mac PMMS)' },
@@ -363,15 +373,16 @@ function PaysPick() {
   const set = useTool((s) => s.set);
   const rate = RATES.find((r) => Math.abs(r.rate - payRate) < 1e-6)?.value ?? 'avg';
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-caption font-semibold text-slate-600">Build cost</span>
-        <Segmented<CostLevel> label="Build cost per sq ft" value={costLevel} onChange={(v) => set({ costLevel: v })} options={(['low', 'mid', 'high'] as CostLevel[]).map((l) => ({ value: l, label: `$${COST_PSF[l]}` }))} className="bg-white/70" />
-      </div>
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-caption font-semibold text-slate-600">Loan rate</span>
-        <Segmented<string> label="Loan rate" value={rate} onChange={(v) => set({ payRate: RATES.find((r) => r.value === v)!.rate })} options={RATES.map((r) => ({ value: r.value, label: r.label, hint: r.hint }))} className="bg-white/70" />
-      </div>
+    <div className="space-y-2.5">
+      <Field label="Pick an ADU">
+        <AduSamples bare compact />
+      </Field>
+      <Field label="Build cost per sq ft">
+        <Segmented<CostLevel> full label="Build cost per sq ft" value={costLevel} onChange={(v) => set({ costLevel: v })} options={(['low', 'mid', 'high'] as CostLevel[]).map((l) => ({ value: l, label: `$${COST_PSF[l]}` }))} className="bg-white/70" />
+      </Field>
+      <Field label="Loan rate">
+        <Segmented<string> full label="Loan rate" value={rate} onChange={(v) => set({ payRate: RATES.find((r) => r.value === v)!.rate })} options={RATES.map((r) => ({ value: r.value, label: r.label, hint: r.hint }))} className="bg-white/70" />
+      </Field>
       <p className="text-caption leading-snug text-slate-500">
         {BED_LABEL[adu.bed]}, {adu.size.toLocaleString('en-US')} sq ft, plus {Math.round(SOFT * 100)}% soft costs, 30-year loan. Pays off when the tract rent, less {Math.round(OPEX * 100)}% for running costs, covers the payment.
       </p>
@@ -385,6 +396,7 @@ function RulesPick() {
   const set = useTool((s) => s.set);
   return (
     <div className="space-y-1.5">
+      <div className="text-caption font-semibold text-slate-600">Rules</div>
       <Segmented<Rule> full label="Rules" value={rule} onChange={(v) => set({ rule: v })} className="bg-white/70" options={[{ value: 'current', label: 'Today', hint: "Each town's rule today" }, { value: 'hb2186', label: 'HB 2186', hint: 'A statewide rule like HB 2186: one ADU allowed on every home lot. HB 2186 passed the House only. It is not law.' }]} />
       <AnimatePresence initial={false}>
         {rule === 'hb2186' && (
@@ -427,6 +439,7 @@ function WindowPick() {
   const set = useTool((s) => s.set);
   return (
     <Settings>
+      <div className="text-caption font-semibold text-slate-600">Measure</div>
       <Segmented<WindowVar> full label="Measure" value={winVar} onChange={(v) => set({ winVar: v })} className="bg-white/70" options={(Object.keys(WINDOW_VAR_LABEL) as WindowVar[]).map((v) => ({ value: v, label: WINDOW_VAR_LABEL[v] }))} />
       <TimeSlider value={win} onChange={(v) => set({ win: v })} />
     </Settings>
@@ -471,7 +484,9 @@ function YearPick() {
   const pct = ((year - YEAR_MIN) / (YEAR_MAX - YEAR_MIN)) * 100;
   return (
     <Settings>
+      <Field label="Measure">
       <Segmented<YearVar> full label="Measure" value={yearVar} onChange={(v) => set({ yearVar: v })} className="bg-white/70" options={(Object.keys(YEAR_VAR_LABEL) as YearVar[]).map((v) => ({ value: v, label: YEAR_VAR_LABEL[v], hint: v === 'pop' ? 'Change in people since 2010' : 'Homes permitted that year per 1,000 people' }))} />
+      </Field>
       <div>
         <div className="flex items-center justify-between gap-2">
           <label htmlFor="year-slider" className="text-caption font-semibold text-slate-600">
@@ -563,6 +578,7 @@ function ForecastSettings() {
   const pct = ((fyear - FYEAR_MIN) / (FYEAR_MAX - FYEAR_MIN)) * 100;
   return (
     <>
+      <div className="text-caption font-semibold text-slate-600">Rules</div>
       <Segmented<Forecast> full label="Rules" value={forecast} onChange={(v) => set({ forecast: v, billGain: false })} options={FORECASTS.map((f) => ({ value: f, label: FORECAST_LABEL[f], hint: FORECAST_HINT[f] }))} className="bg-white/70" />
 
       <div className="rounded-2xl bg-white/70 px-3 pb-2.5 pt-2 ring-1 ring-white" data-forecast-counter>

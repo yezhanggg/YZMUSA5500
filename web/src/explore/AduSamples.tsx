@@ -7,9 +7,9 @@ import { useTool } from './store';
 const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
 
 /** Line drawings, one per sample: a ground line, the unit, a door and windows. */
-function Drawing({ id }: { id: string }) {
+function Drawing({ id, small }: { id: string; small?: boolean }) {
   return (
-    <svg viewBox="0 0 64 40" className="h-10 w-16" aria-hidden>
+    <svg viewBox="0 0 64 40" className={small ? 'h-6 w-10' : 'h-10 w-16'} aria-hidden>
       <path d="M2 36h60" {...S} strokeOpacity={0.35} />
       {id === 'studio' && (
         <>
@@ -53,19 +53,20 @@ function Drawing({ id }: { id: string }) {
   );
 }
 
-function Card({ id, name, line, on, onClick }: { id: string; name: string; line: string; on: boolean; onClick?: () => void }) {
+function Card({ id, name, line, on, onClick, small }: { id: string; name: string; line: string; on: boolean; onClick?: () => void; small?: boolean }) {
   // The picked card is marked in place (no sliding highlight: it flew in from odd places when the fold opened).
   return (
-    <button type="button" onClick={onClick} aria-pressed={on} disabled={!onClick} className={cx('tap flex min-w-0 flex-col items-start rounded-2xl p-2.5 text-left transition-[background-color,box-shadow,color] duration-200', on ? 'bg-violet-50 text-violet-900 shadow-[inset_0_0_0_2px_rgb(79_145_139)]' : 'bg-white/90 text-slate-700 shadow-[inset_0_0_0_1px_rgb(231_229_228)] hover:shadow-[inset_0_0_0_1px_rgb(127_178_173)]', !onClick && 'cursor-default')}>
-      <Drawing id={id} />
+    <button type="button" onClick={onClick} aria-pressed={on} disabled={!onClick} className={cx('tap flex min-w-0 flex-col items-start rounded-2xl text-left', small ? 'p-2' : 'p-2.5', ' transition-[background-color,box-shadow,color] duration-200', on ? 'bg-violet-50 text-violet-900 shadow-[inset_0_0_0_2px_rgb(79_145_139)]' : 'bg-white/90 text-slate-700 shadow-[inset_0_0_0_1px_rgb(231_229_228)] hover:shadow-[inset_0_0_0_1px_rgb(127_178_173)]', !onClick && 'cursor-default')}>
+      <Drawing id={id} small={small} />
       <span className="mt-1 text-small font-semibold leading-tight">{name}</span>
       <span className="text-[11px] leading-tight text-slate-500">{line}</span>
     </button>
   );
 }
 
-/** `bare`: without its own heading, inside a Fold that already says "Pick an ADU". */
-export default function AduSamples({ bare }: { bare?: boolean }) {
+/** `bare`: without its own heading, inside a block that already says "Pick an ADU". `compact`: small cards with the
+ *  size only, for the left panel. */
+export default function AduSamples({ bare, compact }: { bare?: boolean; compact?: boolean }) {
   const adu = useTool((s) => s.adu);
   const setAdu = useTool((s) => s.setAdu);
   const current = sampleOf(adu);
@@ -74,9 +75,9 @@ export default function AduSamples({ bare }: { bare?: boolean }) {
       {!bare && <h3 className="mb-2 text-caption font-semibold uppercase tracking-[0.12em] text-slate-500">Pick an ADU</h3>}
       <div className="grid grid-cols-2 gap-2">
         {SAMPLES.map((s) => (
-          <Card key={s.id} id={s.id} name={s.name} line={`${s.adu.size} sq ft · ${s.adu.stories} ${s.adu.stories === 2 ? 'stories' : 'story'}${s.adu.stories === 2 ? ` (${footprint(s.adu)} footprint)` : ''}`} on={current?.id === s.id} onClick={() => setAdu(s.adu)} />
+          <Card key={s.id} small={compact} id={s.id} name={s.name} line={compact ? `${s.adu.size} sq ft${s.adu.stories === 2 ? ', 2 stories' : ''}` : `${s.adu.size} sq ft · ${s.adu.stories} ${s.adu.stories === 2 ? 'stories' : 'story'}${s.adu.stories === 2 ? ` (${footprint(s.adu)} footprint)` : ''}`} on={current?.id === s.id} onClick={() => setAdu(s.adu)} />
         ))}
-        {!current && <Card id="custom" name="Custom" line={`${BED_LABEL[adu.bed]} · ${adu.size} sq ft · ${adu.stories} ${adu.stories === 2 ? 'stories' : 'story'}`} on />}
+        {!current && <Card small={compact} id="custom" name="Custom" line={`${BED_LABEL[adu.bed]} · ${adu.size} sq ft · ${adu.stories} ${adu.stories === 2 ? 'stories' : 'story'}`} on />}
       </div>
     </section>
   );

@@ -9,7 +9,6 @@ import { COST_PSF } from '../lib/numbers';
 import { fmt, isNum, money } from '../lib/format';
 import { ruleFor, ruleWarnings } from '../lib/rules';
 import type { RowState } from './ui/types';
-import AduSamples from './AduSamples';
 import TractTownsNote from './TractTownsNote';
 import CountyTable from './CountyTable';
 import { areaAnswer, placeRule } from './areaAnswer';
@@ -188,7 +187,7 @@ export function AreaRows({ spot, skipRule }: { spot: Spot; skipRule?: boolean })
   );
 }
 
-/** Everything else, closed: the ADU samples, the tract's jobs, people and rent, and the county table. */
+/** Everything else, closed: the tract's jobs, people and rent, and the county table. */
 export function AreaFolds({ spot, counties }: { spot: Spot | null; counties?: boolean }) {
   return (
     <Folds>
@@ -197,9 +196,6 @@ export function AreaFolds({ spot, counties }: { spot: Spot | null; counties?: bo
           <CountyTable bare />
         </Fold>
       )}
-      <Fold title="Pick an ADU">
-        <AduSamples bare />
-      </Fold>
       {spot && (
         <Fold title="Jobs, people and rent">
           <DemandCard spot={spot} bare />

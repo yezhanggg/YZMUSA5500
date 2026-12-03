@@ -43,13 +43,6 @@ One row is one census tract (`GEOID`), unless the file name says town or county.
 
 Summary tables and model checks from the notebook. For example `payoff_summary.json`, `payoff_sensitivity.csv`, `groups_k_metrics.csv`, `forecast_cv.csv`, `forecast_totals.csv` and `forecast_importance.csv`.
 
-## Run the notebook on these files
+## How to rebuild them
 
-The notebook reads `data/processed/`. Point it at this folder:
-
-```bash
-ln -s datasets data
-export ADU_DATA_DIR="$PWD/datasets"
-```
-
-Most of the notebook runs on these tables alone. The raster and street network steps in Part 3 need the raw downloads.
+These are copies of what the notebook writes. To make them again from scratch, run `python get_data.py`, then run `notebooks/adu_analysis.ipynb` top to bottom. The notebook writes to `data/processed/`.
