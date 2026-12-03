@@ -1,8 +1,8 @@
-// The menu on every page but the slides (Home, the Tool, Code), with a link to the Quarto write-up (Report), as the lot tool has it (MUSA 6950): one floating glass pill, centred at the top.
+// The menu on every page but the slides (Home, the Tool, Code), as the lot tool has it (MUSA 6950): one floating glass pill, centred at the top.
 // On the Tool page it shows its labels at first and folds to icons once the map is in use. Hover or keyboard focus
 // opens it again. Home keeps its labels. The other pages keep the left bar (site/Nav.tsx).
 import { useEffect, useRef, useState } from 'react';
-import { BookOpen, Code2, Home as HomeIcon, Map as MapIcon, Presentation } from 'lucide-react';
+import { Code2, Home as HomeIcon, Map as MapIcon, Presentation } from 'lucide-react';
 import { cx } from '../lib/cx';
 import { href, type Page } from './route';
 
@@ -64,11 +64,6 @@ export default function ToolNav({ active = 'map', mini = false, fold = true }: {
             </a>
           ),
         )}
-        {/* The write-up: the multi-page Quarto site (writeup/, rendered into public/writeup). */}
-        <a className="m5500-pb" href={`${import.meta.env.BASE_URL}writeup/index.html`} title="Report: the write-up, page by page">
-          <BookOpen className="h-[15px] w-[15px] shrink-0" aria-hidden />
-          <span className="lbl">Report</span>
-        </a>
       </nav>
     </div>
   );
