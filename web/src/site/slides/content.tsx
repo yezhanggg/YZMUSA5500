@@ -32,25 +32,40 @@ export interface SlideDef {
 
 // ------------------------------------------------------------------ 1. Title
 
-function House() {
+/** A simple axonometric drawing: a lot with the main house in front and the ADU in the backyard. */
+type P3 = [number, number, number];
+const iso = ([x, y, z]: P3): [number, number] => [(x - y) * 0.866, (x + y) * 0.5 - z];
+const pts = (ps: P3[]) => ps.map((q) => iso(q).map((v) => v.toFixed(1)).join(',')).join(' ');
+
+/** A gabled box from (x0, y0) to (x1, y1), walls h high, ridge along y at height r. Visible faces only, back to front. */
+function Gable({ x0, x1, y0, y1, h, r, wall, side, roof, roofDark }: { x0: number; x1: number; y0: number; y1: number; h: number; r: number; wall: string; side: string; roof: string; roofDark: string }) {
+  const m = (x0 + x1) / 2;
   return (
-    <svg viewBox="0 0 360 180" className="w-full" aria-hidden>
-      <line x1="10" y1="158" x2="350" y2="158" stroke="rgb(255 255 255 / 0.4)" strokeWidth="2" />
-      <g>
-        <path d="M40 86 L110 36 L180 86 Z" fill="#e9f1ef" />
-        <rect x="52" y="84" width="116" height="74" fill="#e9f1ef" />
-        <rect x="70" y="102" width="22" height="20" fill="#2b5e5a" />
-        <rect x="128" y="102" width="22" height="20" fill="#2b5e5a" />
-        <rect x="100" y="122" width="20" height="36" fill="#2b5e5a" />
-      </g>
-      <motion.g initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ ...ENTER, delay: 0.35 }}>
-        <path d="M230 116 L270 90 L310 116 Z" fill={GOLD} />
-        <rect x="238" y="114" width="64" height="44" fill={GOLD} />
-        <rect x="262" y="130" width="16" height="28" fill="#4a3d12" />
-        <text x="270" y="78" textAnchor="middle" fontSize="15" fontWeight="700" letterSpacing="2" fill={GOLD} fontFamily="inherit">
-          ADU
-        </text>
+    <g strokeLinejoin="round">
+      <polygon points={pts([[x0, y0, h], [m, y0, r], [m, y1, r], [x0, y1, h]])} fill={roofDark} />
+      <polygon points={pts([[x0, y1, 0], [x1, y1, 0], [x1, y1, h], [m, y1, r], [x0, y1, h]])} fill={wall} />
+      <polygon points={pts([[x1, y0, 0], [x1, y1, 0], [x1, y1, h], [x1, y0, h]])} fill={side} />
+      <polygon points={pts([[x1, y0, h], [m, y0, r], [m, y1, r], [x1, y1, h]])} fill={roof} />
+    </g>
+  );
+}
+
+function House() {
+  // The lot: x across, y from the back yard (0) to the street (170), so the street side is nearest the viewer.
+  const lot: P3[] = [[0, 0, 0], [110, 0, 0], [110, 170, 0], [0, 170, 0]];
+  const all = [...lot, [50, 18, 28], [12, 95, 52]].map((q) => iso(q as P3));
+  const xs = all.map((q) => q[0]);
+  const ys = all.map((q) => q[1]);
+  const pad = 6;
+  const vb = `${Math.min(...xs) - pad} ${Math.min(...ys) - pad} ${Math.max(...xs) - Math.min(...xs) + pad * 2} ${Math.max(...ys) - Math.min(...ys) + pad * 2}`;
+  return (
+    <svg viewBox={vb} className="w-full" aria-hidden>
+      <polygon points={pts(lot)} fill="#1f4a45" stroke="rgb(255 255 255 / 0.35)" strokeWidth="1" />
+      {/* The ADU in the backyard (drawn first: it sits behind the house). */}
+      <motion.g initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ ...ENTER, delay: 0.35 }}>
+        <Gable x0={50} x1={88} y0={18} y1={48} h={16} r={28} wall={GOLD} side="#c9a43f" roof="#b38b2e" roofDark="#8f6f22" />
       </motion.g>
+      <Gable x0={12} x1={82} y0={95} y1={150} h={30} r={52} wall="#e9f1ef" side="#c7d6d2" roof="#7fa39d" roofDark="#5e8580" />
     </svg>
   );
 }

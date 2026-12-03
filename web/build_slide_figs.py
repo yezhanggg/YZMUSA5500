@@ -1,7 +1,7 @@
 """Simple versions of seven notebook figures for the slides, written to web/public/slides/fig/.
 
   trend_simple.png    jobs and people: did growth slow down or speed up after 2019? (3 plain classes)
-  developed_simple.png  NLCD developed land in 2025 and its growth since 2010, by tract
+  developed_simple.png  NLCD developed land in 2025, by tract
   groups_simple.png   the seven K-means groups, shown as Steady, Shrinking and Growing
   payoff_simple.png   does a 600 sq ft ADU pay off? (yes, close, no) by tract
   growth_simple.png   the model's output: predicted 10-year growth in homes by tract
@@ -71,7 +71,7 @@ def trend_simple(g: gpd.GeoDataFrame) -> None:
 
 
 def developed_simple(g: gpd.GeoDataFrame) -> None:
-    """NLCD developed land by tract: how much is developed in 2025, and how much it grew since 2010 (plain classes)."""
+    """NLCD developed land by tract in 2025 (plain classes)."""
     a = pd.read_csv(DATA / "access_tract.csv", dtype={"GEOID": str}, usecols=["GEOID", "dev_2025", "dev_change_10_25"])
     x = g.merge(a, on="GEOID", how="left")
     share_names = ["Under 25%", "25 to 50%", "50 to 90%", "Over 90%"]
@@ -80,21 +80,12 @@ def developed_simple(g: gpd.GeoDataFrame) -> None:
     gain_names = ["Under 1%", "1 to 5%", "5 to 10%", "Over 10%"]  # share of the tract's land newly developed
     gain_cols = dict(zip(gain_names, ["#f4eee9", "#f0b9a6", "#d9694f", "#9e2a1c"]))
     x["gain"] = pd.cut(x.dev_change_10_25, [-1, 0.01, 0.05, 0.10, 2], labels=gain_names).astype(str)
-    fig, axes = plt.subplots(1, 2, figsize=(16, 5.6))
-    for ax, col, names, cols, title in [
-        (axes[0], "share", share_names, share_cols, "Developed land, 2025"),
-        (axes[1], "gain", gain_names, gain_cols, "Land newly developed since 2010"),
-    ]:
-        x.plot(ax=ax, color=x[col].map(cols).fillna(NONE), linewidth=0)
-        ax.set_axis_off()
-        ax.set_gid(title)
-        ax.legend(handles=[Patch(color=cols[k], label=k) for k in names], loc="upper center", bbox_to_anchor=(0.5, 0.0),
-                  ncol=4, frameon=False, fontsize=15, handlelength=1.1, columnspacing=1.0)
-    fig.tight_layout(w_pad=1, rect=(0, 0, 1, 0.9))
-    top = max(ax.get_position().y1 for ax in axes)
-    for ax in axes:  # both titles on one line, centred over their map
-        pos = ax.get_position()
-        fig.text((pos.x0 + pos.x1) / 2, top + 0.04, ax.get_gid(), ha="center", fontsize=22, fontweight="bold")
+    fig, ax = plt.subplots(figsize=(12, 7.0))
+    x.plot(ax=ax, color=x["share"].map(share_cols).fillna(NONE), linewidth=0)
+    ax.set_axis_off()
+    ax.legend(handles=[Patch(color=share_cols[k], label=k) for k in share_names], loc="upper center", bbox_to_anchor=(0.5, 0.0),
+              ncol=4, frameon=False, fontsize=17, handlelength=1.1, title="Share of each tract's land that is developed, 2025", title_fontsize=17)
+    fig.tight_layout()
     fig.savefig(OUT / "developed_simple.png", dpi=110, bbox_inches="tight", facecolor="white")
     plt.close(fig)
 

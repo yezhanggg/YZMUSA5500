@@ -273,21 +273,27 @@ export function GroupsSlide({ portrait, n, total }: SlideProps) {
 
 // ------------------------------------------------------------------ Step 3. Land and job access
 
-export function LandSlide({ n, total }: SlideProps) {
+export function LandSlide({ portrait, n, total }: SlideProps) {
+  const nums: [string, string][] = [
+    ['14.4% → 15.3%', 'Developed land, 2010 to 2025'],
+    ['1.4 M jobs', 'Philadelphia, 30 min drive'],
+    ['0.7 M jobs', 'Pittsburgh, 30 min drive'],
+    ['0.4 M jobs', 'Harrisburg, 30 min drive'],
+  ];
   return (
     <Frame n={n} total={total} label="Step 3 · Raster and street network" title="Growth is at the suburban edge" how="Zonal statistics on NLCD rasters. 30 min drive time with OSMnx." note="Jobs: the typical tract in each metro. Context only." next="Developed land feeds room and the model">
-      <div className="flex h-full flex-col">
-        <div className="min-h-0 flex-1">
-          <Figure src="developed_simple.png" file="access_tract.csv" alt="Maps of developed land in 2025 and new developed land since 2010, by tract, from NLCD rasters" />
+      <div className={cx('grid h-full gap-x-10 gap-y-6', portrait ? 'grid-rows-[1fr_auto]' : 'grid-cols-[1.45fr_0.55fr] items-center')}>
+        <div className="h-full min-h-0">
+          <Figure src="developed_simple.png" alt="Map of developed land in 2025 by tract, from NLCD rasters" />
         </div>
-        <Results
-          rows={[
-            ['14.4% → 15.3%', 'Developed land, 2010 to 2025'],
-            ['1.4 M jobs', 'Philadelphia, 30 min drive'],
-            ['0.7 M jobs', 'Pittsburgh, 30 min drive'],
-            ['0.4 M jobs', 'Harrisburg, 30 min drive'],
-          ]}
-        />
+        <ul className="space-y-6">
+          {nums.map(([v, k], i) => (
+            <li key={k} className={cx(i === 1 && 'border-t border-white/15 pt-6')}>
+              <div className="text-[34px] font-semibold leading-none text-white tnum">{v}</div>
+              <div className="mt-1.5 text-[17px] text-white/60">{k}</div>
+            </li>
+          ))}
+        </ul>
       </div>
     </Frame>
   );
