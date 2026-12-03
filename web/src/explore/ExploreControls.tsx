@@ -1,4 +1,4 @@
-// Explore, left panel, like a simple GIS layer list: one Data Layers card first, then Boundaries. Data Layers has with every map layer
+// Explore, left panel, like a simple GIS layer list: Boundaries first, then one Data Layers card. Data Layers has with every map layer
 // every map layer as a row in three groups. One layer is on the map at a time. Every control lives here: the row that is on opens its
 // settings right under it (the ADU, build cost and loan rate for Pays Off, the rules, the time sliders and Play).
 // The legend is only a legend: on desktop and laptop it sits in a card at the bottom right, with no buttons.
@@ -68,8 +68,8 @@ export default function ExploreControls({ search = true }: { search?: boolean })
   return (
     <div className="space-y-4">
       {search && <AddressSearch />}
-      <DataLayers />
       <BoundariesCard />
+      <DataLayers />
     </div>
   );
 }

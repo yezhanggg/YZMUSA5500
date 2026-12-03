@@ -1,6 +1,6 @@
 """Builds public/home/pa_map.json: the interactive map on the home page (site/HomeMap.tsx).
 
-Every census tract as a small SVG path in a Pennsylvania-centred conic projection, scaled to a 1000-wide box, with
+Every census tract as a small SVG path in a Web Mercator projection, scaled to a 1000-wide box, with
 what the page needs to run the payoff test itself at any build cost (lib/adu.ts payoff):
   tracts:   d (path), c (county index), r (1-bedroom rent, 0 when missing), t (the main town), n (tract number)
   counties: name, d (outline), adus by 2031 (mid) today and under HB 2186
@@ -21,8 +21,8 @@ warnings.simplefilter("ignore", RuntimeWarning)  # shapely warns on a few tract 
 HERE = Path(__file__).parent
 DATA = HERE / "public" / "data"
 OUT = HERE / "public" / "home" / "pa_map.json"
-# The same projection as the slide map (build_slide_map.py), so the state is not stretched.
-CRS = "+proj=lcc +lat_1=40 +lat_2=42 +lat_0=39 +lon_0=-77.75 +datum=NAD83 +units=m"
+# Web Mercator, as on the Tool map: the northern border (42 N) is a straight line, not a curve.
+CRS = "EPSG:3857"
 W = 1000
 TOL = 100  # metres
 
