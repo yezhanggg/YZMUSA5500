@@ -2,7 +2,7 @@
 
 Ye Zhang. MUSA 5500 Geospatial Data Science in Python, Fall 2026.
 
-**Website:** https://yezhanggg.github.io/YZMUSA5500/
+**Website:** https://musa5500.vercel.app/
 
 ![The website home page: a map of every Pennsylvania census tract, colored by whether a backyard home pays off](docs/images/home.png)
 
@@ -10,7 +10,7 @@ Ye Zhang. MUSA 5500 Geospatial Data Science in Python, Fall 2026.
 
 | What | Where |
 |---|---|
-| Website | https://yezhanggg.github.io/YZMUSA5500/ |
+| Website | https://musa5500.vercel.app/ |
 | Notebook | [`notebooks/adu_analysis.ipynb`](notebooks/adu_analysis.ipynb) |
 | Data collection code | [`get_data.py`](get_data.py) |
 | Analysis code | [`pipeline/`](pipeline) |
