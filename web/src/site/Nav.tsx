@@ -9,7 +9,7 @@ export const NAV: { page: Page; label: string }[] = [
   { page: 'home', label: 'Home' },
   { page: 'slides', label: 'Slides' },
   { page: 'map', label: 'Tool' },
-  { page: 'notebooks', label: 'Code' },
+  { page: 'notebooks', label: 'Code & GitHub' },
 ];
 
 /** The house mark: a home and the small backyard home beside it. */

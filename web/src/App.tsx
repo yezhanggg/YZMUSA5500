@@ -17,7 +17,7 @@ const TITLE: Record<Page, string> = {
   home: 'Backyard homes for Pennsylvania',
   slides: 'Slides',
   map: 'Tool',
-  notebooks: 'Code',
+  notebooks: 'Code & GitHub',
   report: 'Report',
 };
 

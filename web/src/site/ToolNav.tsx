@@ -9,7 +9,7 @@ import { href, type Page } from './route';
 /** Where the pill sits: centred, this far from the top. Its height, and its width with labels, for keeping panels clear. */
 export const NAV_TOP = 12;
 export const NAV_H = 52;
-export const NAV_W = 520;
+export const NAV_W = 550;
 
 /** Where a panel must start so the pill does not cover it: under the pill when the panel reaches its columns. */
 export function clearOfNav(left: number, right: number, viewport: number, top: number): number {
@@ -22,7 +22,7 @@ const LINKS: { page: Page; label: string; Icon: typeof HomeIcon }[] = [
   { page: 'home', label: 'Home', Icon: HomeIcon },
   { page: 'slides', label: 'Slides', Icon: Presentation },
   { page: 'map', label: 'Tool', Icon: MapIcon },
-  { page: 'notebooks', label: 'Code', Icon: Code2 },
+  { page: 'notebooks', label: 'Code & GitHub', Icon: Code2 },
 ];
 
 /** True from the first use of the page outside `ref` (a click, a key, a wheel or a touch scroll). */

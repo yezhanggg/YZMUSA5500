@@ -688,11 +688,11 @@ a.tap:active {
 .m5500-pb:active { transform: translateY(0) scale(0.97); }
 .m5500-pb:focus-visible { outline: 2px solid #2f746f; outline-offset: 2px; }
 .m5500-pb.on { background: #143c3c; color: #fff; }
-.m5500-pb .lbl { display: inline-block; overflow: hidden; max-width: 90px; transition: max-width 0.3s ease, opacity 0.25s ease; }
+.m5500-pb .lbl { display: inline-block; overflow: hidden; max-width: 120px; white-space: nowrap; transition: max-width 0.3s ease, opacity 0.25s ease; }
 .m5500-pill.mini .m5500-pb { padding: 0 13px; gap: 0; }
 .m5500-pill.mini .m5500-pb .lbl { max-width: 0; opacity: 0; }
 .m5500-pill.mini:hover .m5500-pb, .m5500-pill.mini:focus-within .m5500-pb { padding: 0 17px; gap: 7px; }
-.m5500-pill.mini:hover .m5500-pb .lbl, .m5500-pill.mini:focus-within .m5500-pb .lbl { max-width: 90px; opacity: 1; }
+.m5500-pill.mini:hover .m5500-pb .lbl, .m5500-pill.mini:focus-within .m5500-pb .lbl { max-width: 120px; opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .m5500-pb, .m5500-pb .lbl { transition: none; } }
 /* Too narrow for four labels (phones): icons only. */
 @media (max-width: 479px) {
