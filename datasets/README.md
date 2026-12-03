@@ -35,13 +35,14 @@ One row is one census tract (`GEOID`), unless the file name says town or county.
 | `room_tract.csv` | Estimated lots with room in every tract |
 | `payoff_tract.csv` | Does a new ADU pay for itself here? Rent against monthly cost |
 | `forecast_tract_inputs.csv` | Inputs to the ADUs by 2031 forecast |
+| `permit_forecast_tract.csv` | Building permit model: predicted new homes a year per 1,000 homes, 2025-29, with a range |
 | `forecast_town.csv` | ADUs by 2031 per town, low, middle and high |
 | `county_rollup.csv` | County totals the website shows |
 | `places/pa_places.csv` | ADU rule status for every town, with how sure it is |
 
 ## `processed/5500/` (results)
 
-Summary tables and model checks from the notebook. For example `payoff_summary.json`, `payoff_sensitivity.csv`, `groups_k_metrics.csv`, `forecast_cv.csv`, `forecast_totals.csv` and `forecast_importance.csv`.
+Summary tables and model checks from the notebook. For example `payoff_summary.json`, `payoff_sensitivity.csv`, `groups_k_metrics.csv`, `forecast_cv.csv`, `forecast_totals.csv` and `forecast_importance.csv`. The building permit model writes `permit_model_trials.csv` (all 30 trials), `permit_model_robust.csv`, `permit_model_importance.csv` and `permit_model_summary.json`.
 
 ## How to rebuild them
 

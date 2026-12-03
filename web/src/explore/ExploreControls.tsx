@@ -50,7 +50,7 @@ export const LAYER_GROUPS: { title: string; layers: { id: LayerId; name: string;
   },
   {
     title: 'By 2031',
-    layers: [{ id: 'forecast', name: 'ADUs by 2031', hint: 'New ADUs per 1,000 people under each rule, by town or county. Scenario arithmetic' }],
+    layers: [{ id: 'forecast', name: 'ADUs by 2031', hint: 'New ADUs per 1,000 people under each rule, by town or county. Spread by the permit model' }],
   },
 ];
 /** Names of every layer the map can draw, the rows above and the ones only Ask or older links can reach. */
@@ -227,7 +227,7 @@ function LayerLegend({ id }: { id: LayerId }) {
       <Key
         label="ADUs by 2031 legend"
         cols={2}
-        hint="Mid case. Scenario arithmetic, not a fitted forecast. Bills are not law."
+        hint="Mid case. Spread by the building permit model. Bills are not law."
         items={[...AREA_STEPS.map(([, c], i) => ({ name: AREA_NAMES[i], color: c })), { name: 'No data', color: NO_DATA }]}
         note={<>ADUs per 1,000 people, {FORECAST_LABEL[forecast]}. Estimate.</>}
       />

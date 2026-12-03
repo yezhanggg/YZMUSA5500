@@ -187,7 +187,7 @@ function ByYearSlide({ n, total }: SlideProps) {
       total={total}
       label="Result · By 2031"
       title={`A rule like HB 2186: about ${times}× more ADUs`}
-      how="Scenario math: people × permit rate × payoff × room × demand × town rule."
+      how="Where: the permit model’s predicted new homes. How many: ADU permit rate × payoff × room × town rule."
       note={`Statewide: about ${a.current.mid.toLocaleString('en-US')} under today’s rules, about ${a.hb2186.mid.toLocaleString('en-US')} under a rule like HB 2186. Middle estimates. HB 2186 is not law.`}
     >
       <div className="flex h-full flex-col justify-center">

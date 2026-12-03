@@ -260,7 +260,7 @@ export function TownCard({ spot, bare }: { spot: Spot; bare?: boolean }) {
       <p className="mt-2 text-small text-slate-600">
         Today's rule in the forecast: <span className="font-semibold text-slate-900">{LEGAL_CLASS_TEXT[String(w.legal_class ?? 'unknown')] ?? LEGAL_CLASS_TEXT.unknown}</span>
       </p>
-      <p className="mt-2 text-caption leading-snug text-slate-500">Scenario arithmetic from stated assumptions, not a fitted forecast. HB 2186 passed the House only and SB 1346 never left the Senate, so neither is law. SB 1346 would not cover Philadelphia or Pittsburgh.</p>
+      <p className="mt-2 text-caption leading-snug text-slate-500">Where comes from the building permit model (predicted new homes). How many comes from a stated ADU permit rate, payoff, room and the town rule. HB 2186 passed the House only and SB 1346 never left the Senate, so neither is law. SB 1346 would not cover Philadelphia or Pittsburgh.</p>
     </Card>
   );
 }

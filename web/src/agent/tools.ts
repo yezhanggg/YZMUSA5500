@@ -171,7 +171,7 @@ function townFacts(f: Feature<TownProps>, d: AskData): Out {
     people: { y2010: r0(t.pop_2010), y2019: r0(t.pop_2019), y2025: r0(t.pop_2025), change_2010_2025_pct: pctChange(t.pop_2010, t.pop_2025), source: 'Census population estimates' },
     homes_permitted_per_year: { y2010_2019: r1(t.permits_yr_before), y2020_2025: r1(t.permits_yr_after), source: 'Census Building Permits Survey' },
     adu_rule: ruleOut(t.GEOID, d),
-    adus_by_2031: { today: adus('current'), hb2186: adus('hb2186'), sb1346: adus('sb1346'), note: 'Scenario arithmetic from stated assumptions, new ADUs built 2027 to 2031. Not a fitted forecast' },
+    adus_by_2031: { today: adus('current'), hb2186: adus('hb2186'), sb1346: adus('sb1346'), note: 'New ADUs built 2027 to 2031. Where: the building permit model. How many: a stated ADU permit rate, payoff, room and town rule' },
   };
 }
 
@@ -187,7 +187,7 @@ function countyFacts(f: Feature<CountyProps>): Out {
     median_tract_rent_1br: r0(c.median_tract_rent_1br),
     largest_trend_group: c.largest_trend_group ?? null,
     lots_with_room_600sqft: { mid: r0(c.lots_room_mid), low: r0(c.lots_room_low), high: r0(c.lots_room_high), of_lots: r0(c.lots_est), tracts_measured: r0(c.tracts_room_measured) },
-    adus_by_2031: { today: adus('current'), hb2186: adus('hb2186'), sb1346: adus('sb1346'), note: 'Scenario arithmetic from stated assumptions, new ADUs built 2027 to 2031. Not a fitted forecast' },
+    adus_by_2031: { today: adus('current'), hb2186: adus('hb2186'), sb1346: adus('sb1346'), note: 'New ADUs built 2027 to 2031. Where: the building permit model. How many: a stated ADU permit rate, payoff, room and town rule' },
   };
 }
 
@@ -373,9 +373,10 @@ export function stateSummary(): Out {
   return {
     tracts: HEADLINE.tracts,
     payoff_base_case: { tracts_yes: HEADLINE.pays_tracts, share_pct: Math.round(HEADLINE.pays_share * 1000) / 10, base_case: `1 BR, 600 sq ft, $${COST_PSF.mid} per sq ft, ${r2(RATE * 100)}% loan`, note: 'Use test_payoff with statewide true for other settings' },
-    adus_by_2031: { today: a.current, hb2186: a.hb2186, sb1346: a.sb1346, note: 'Scenario arithmetic from stated assumptions (a permit rate of 26 per 100,000 a year from Pew and California, a slow start for what a bill adds, payoff weights, rule factors), low, mid and high. Not a fitted forecast' },
+    adus_by_2031: { today: a.current, hb2186: a.hb2186, sb1346: a.sb1346, note: 'A statewide ADU permit rate (26 per 100,000 a year, from Pew and California) spread by the building permit model (where new homes are predicted), then payoff weights, room, rule factors and a slow start for what a bill adds. Low, mid and high' },
     trend_groups: { k: HEADLINE.groups_k, silhouette: HEADLINE.groups_silhouette, counts: HEADLINE.groups_counts, note: 'A silhouette near 0.1 means the groups overlap a lot' },
-    growth_model: { model: HEADLINE.forecast_model, r2_counties_held_out: HEADLINE.forecast_r2_county_cv, note: 'Housing growth is only a little predictable' },
+    building_permit_model: { ...(HEADLINE.permit_model ?? {}), note: 'Predicts homes permitted per 1,000 homes a year. Trained on 2015-19 permits, scored on 2020-24 by town. Most of the skill is past permits' },
+    old_growth_model: { model: HEADLINE.forecast_model, r2_counties_held_out: HEADLINE.forecast_r2_county_cv, note: 'Predicted ACS change in homes. Kept for comparison' },
     lots_with_room_600sqft: { lots: HEADLINE.room.lots_est, low: HEADLINE.room.low, mid: HEADLINE.room.mid, high: HEADLINE.room.high, measured_tracts: HEADLINE.room.measured_tracts, modelled_tracts: HEADLINE.room.modelled_tracts },
     bills: { hb2186: { would_do: HB2186.rule, status: HB2186.status }, sb1346: HB2186.sb1346, not_law: true },
   };

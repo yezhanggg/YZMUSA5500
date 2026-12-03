@@ -199,7 +199,28 @@ def headline(results):
         "groups_counts": dict(sorted(groups["counts"].items(), key=lambda kv: -kv[1])),
         "forecast_model": fc["model"],
         "forecast_r2_county_cv": r2,
+        "permit_model": permit_headline(fc),
         "room": room_headline(results),
+    }
+
+
+def permit_headline(fc):
+    """The building permit model (pipeline/tract/permit_model.py): its forward test and its forecast."""
+    pm = fc.get("permit_model")
+    if not pm:
+        return None
+    return {
+        "model": pm["chosen_model"],
+        "features": pm["chosen_features"],
+        "n_features": pm["n_features"],
+        "trials": pm["trials"],
+        "test_town_r2": round(pm["test_town_r2"], 2),
+        "test_town_spearman": round(pm["test_town_spearman"], 2),
+        "test_towns": pm["test_towns"],
+        "baseline_town_r2": round(pm["baseline_past_permits_town_r2"], 2),
+        "old_features_town_r2": round(pm["old_features_town_r2"], 2),
+        "new_homes_per_year": round(pm["forecast_new_homes_per_year"], -2),
+        "actual_new_homes_per_year_2020_24": round(pm["actual_new_homes_per_year_2020_24"], -2),
     }
 
 

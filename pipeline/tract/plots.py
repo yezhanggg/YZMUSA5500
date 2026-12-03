@@ -272,3 +272,45 @@ def migration_map(periods: pd.DataFrame) -> Any:
     fig.tight_layout()
     _save(fig, "04_migration_map.png")
     return fig
+
+
+def permit_trials(trials: pd.DataFrame, chosen: tuple[str, str]) -> Any:
+    """Building permit model: training-period CV R2 against forward-test town R2 for every trial."""
+    t = trials[trials.features != "baseline"]
+    base = trials[trials.features == "baseline"].set_index("model")
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.2))
+    sets = list(dict.fromkeys(t.features))
+    for i, fs in enumerate(sets):
+        g = t[t.features == fs]
+        axes[0].scatter(g.cv_r2, g.town_r2, s=36, color=GROUP_COLORS[i], label=fs)
+    c = t[(t.features == chosen[0]) & (t.model == chosen[1])].iloc[0]
+    axes[0].scatter([c.cv_r2], [c.town_r2], s=160, facecolors="none", edgecolors="k", lw=1.4, label="chosen")
+    axes[0].axhline(base.loc["past permits only", "town_r2"], color="k", lw=0.8, ls="--")
+    axes[0].text(-0.25, base.loc["past permits only", "town_r2"] + 0.01, "past permits only", fontsize=8)
+    axes[0].set_xlabel("R2, training period, whole counties held out (used to pick)")
+    axes[0].set_ylabel("R2 by town, forward test 2020-24")
+    axes[0].legend(frameon=False, fontsize=7, loc="lower right")
+    best = t.groupby("features").town_r2.max().reindex(sets)
+    axes[1].barh(sets[::-1], best.values[::-1], color="#4c72b0")
+    axes[1].axvline(base.loc["past permits only", "town_r2"], color="k", lw=0.8, ls="--")
+    axes[1].set_xlabel("Best forward-test R2 by town in each variable set")
+    fig.suptitle("Building permit model: 30 trials, picked on the training period only")
+    fig.tight_layout()
+    _save(fig, "04_permit_trials.png")
+    return fig
+
+
+def permit_map(fc: pd.DataFrame) -> Any:
+    """Predicted homes permitted per 1,000 homes a year, 2025-29, by tract."""
+    g = tracts_gdf().merge(fc[["GEOID", "pred_permit_rate"]], on="GEOID", how="left")
+    fig, ax = plt.subplots(figsize=(9, 5.4))
+    g.plot(
+        column="pred_permit_rate", ax=ax, cmap="YlGn", linewidth=0, legend=True,
+        scheme="user_defined", classification_kwds={"bins": [2, 5, 10, 1000]},
+        legend_kwds={"title": "Per 1,000 homes a year", "fontsize": 8, "loc": "upper left", "bbox_to_anchor": (1.0, 0.9),
+                     "labels": ["under 2", "2 to 5", "5 to 10", "over 10"]},
+    )
+    ax.set_axis_off()
+    ax.set_title("Predicted new homes permitted, 2025-29 (building permit model)")
+    _save(fig, "04_permit_map.png")
+    return fig

@@ -107,13 +107,36 @@ search.fit(X, y, groups=county)
 
 ![What drives predicted growth](figures/04_importance_pdp.png)
 
-Five years ahead, the backtest explains only about 2% of the spread. Housing growth can be ranked a little better than chance, but not forecast well. The 90% intervals are wide on purpose.
+Five years ahead, the backtest explains only about 2% of the spread. That turned out to be a problem with the target, not the model.
+
+### The building permit model
+
+The growth model's backtest target was the ACS change in homes from 2015-19 to 2020-24. 89% of its variance is the Census correcting its estimates to the 2020 count, not new homes. No model can predict that. Building permits are real counts, filed by every town every year. So a second model predicts homes permitted per 1,000 existing homes a year over the next 5 years.
+
+- **Honest design.** Train on 2014 (permits 2015-19). Test once on 2019 (permits 2020-24). Variables only use years up to the base year.
+- **30 trials.** 6 variable sets (the old variables, ACS, past permits, momentum, place) x 5 models (ridge, random forest, two gradient boosting set-ups, their average).
+- **Picked on the training years only**, by county-held-out CV. The test plays no part in the choice.
+- **Baseline to beat.** Each town keeps its last 5-year permit rate.
+
+The rule picks a random forest on 10 permit and place variables. On the forward test by town (1,784 towns) its R² is 0.49 (Spearman 0.70). Past permits alone score 0.44, the old variables 0.34. It holds across seeds, without 2021 (0.47), on 2021-25 (0.45) and in a town bootstrap (0.44 to 0.52). Most of its skill is past permits: places that built keep building.
+
+```python
+def pick(trials):
+    """Highest county-held-out CV R2 on the training period. Test scores play no part."""
+    t = trials[trials.features != "baseline"]
+    best = t.loc[t.cv_r2.idxmax()]
+    return best.features, best.model
+```
+
+![30 trials, picked on the training period only](figures/04_permit_trials.png)
+
+![Predicted new homes, 2025-29](figures/04_permit_map.png)
 
 ## 7. ADUs by 2031 {#forecast}
 
-*Notebook 04.* The ADU count is scenario arithmetic, not a fitted model, because Pennsylvania has no ADU permit records to train on:
+*Notebook 04.* Pennsylvania has no ADU permit records to train on. So the permit model decides where ADUs go, and stated settings decide how many:
 
-> people × a permit rate × payoff × lots with room × demand × the town's rule
+> an ADU permit rate × people, spread by the permit model's new homes × payoff × lots with room × the town's rule
 
 The permit rate is 26 per 100,000 people a year at full pace (12 to 53), from Pew's 2025 rate for big cities with permissive ADU rules outside California and California's statewide record. What a bill adds starts slowly: 25% of the full pace in 2027, rising to 85% in 2031, as in California and Seattle.
 

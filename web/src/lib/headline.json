@@ -5,19 +5,19 @@
   "rate": 0.0653,
   "adus_by_2031": {
     "current": {
-      "low": 257,
-      "mid": 711,
-      "high": 1961
+      "low": 316,
+      "mid": 844,
+      "high": 2257
     },
     "hb2186": {
-      "low": 1860,
-      "mid": 4095,
-      "high": 8562
+      "low": 1914,
+      "mid": 4213,
+      "high": 8814
     },
     "sb1346": {
-      "low": 1831,
-      "mid": 4033,
-      "high": 8443
+      "low": 1872,
+      "mid": 4126,
+      "high": 8646
     }
   },
   "groups_k": 7,
@@ -105,5 +105,18 @@
         "fit_600": 0.45
       }
     }
+  },
+  "permit_model": {
+    "model": "random_forest",
+    "features": "T5 permits + place only",
+    "n_features": 10,
+    "trials": 30,
+    "test_town_r2": 0.49,
+    "test_town_spearman": 0.7,
+    "test_towns": 1784,
+    "baseline_town_r2": 0.44,
+    "old_features_town_r2": 0.34,
+    "new_homes_per_year": 31500.0,
+    "actual_new_homes_per_year_2020_24": 30400.0
   }
 }

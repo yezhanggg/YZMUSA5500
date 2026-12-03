@@ -55,6 +55,7 @@ Say once: not legal advice, not a zoning determination.
 - Temporal backtest (train 2014 to 2019, test 2019 to 2024): R2 0.021 for gradient boosting. Last period's rate scores -0.086. Five-year ACS changes per tract are mostly noise.
 - Conformal 90 % intervals cover 85 % to 95 % of tracts by held-out county.
 - So the model ranks places a little. It does not predict a tract's growth well.
+- **Update, Dec 3, after the talk.** Why the backtest failed: 89 % of the variance of the ACS change from 2015-19 to 2020-24 is the Census correcting its estimates to the 2020 count. A new building permit model (`permit_model.py`) predicts permits per 1,000 homes, which are real counts. 30 trials, picked on 2015-19 with whole counties held out, tested once on 2020-24: town R2 0.49, Spearman 0.70. Past permits alone: 0.44. It now decides where ADUs go.
 - Figures: `04_model_compare.png`, `04_backtest.png`, `04_importance_pdp.png`.
 
 ### 6. Measured room in two cities against the old estimate (1.5 min)
@@ -94,14 +95,16 @@ Say once: not legal advice, not a zoning determination.
 
 | Scenario | Low | Mid | High |
 |---|---|---|---|
-| Today's rules | 257 | 711 | 1,961 |
-| Like HB 2186 | 1,860 | 4,095 | 8,562 |
-| Like SB 1346 | 1,831 | 4,033 | 8,443 |
+| Today's rules | 316 | 844 | 2,257 |
+| Like HB 2186 | 1,914 | 4,213 | 8,814 |
+| Like SB 1346 | 1,872 | 4,126 | 8,646 |
+
+(Dec 3 rerun with the building permit model. The talk used 711 and 4,095.)
 
 - This is arithmetic on stated assumptions (payoff, room, legal class, a permit rate and a slow start). It is not a fitted forecast. There is no ADU permit series to fit it to.
 - The permit rate: 26 per 100,000 a year at full pace (12 to 53). That is Pew's 2025 rate for permissive big cities outside California. The high end is California statewide five years after its law. The first run used 81, Pew's big-city rate with California, which is too high for a whole state.
-- The slow start: what a bill adds counts 25 % of full pace in 2027, up to 85 % in 2031, as in California and Seattle. Without it the bill gives about 6,500.
-- Say it: the total is mostly set by these settings. The analysis mainly decides where. Across the settings tested the HB 2186 mid runs from about 1,100 to 8,600. Failing tracts give 31 % of it. The today vs bill gap comes mostly from the 0.05 factor for towns with no rule file (49 % of people) and for family-only, conversion-only and discretionary towns (27 %).
+- The slow start: what a bill adds counts 25 % of full pace in 2027, up to 85 % in 2031, as in California and Seattle. Without it the bill gives about 6,650 (Dec 3 rerun).
+- Say it: the total is mostly set by these settings. The analysis mainly decides where. Across the settings tested the HB 2186 mid runs from about 1,100 to 8,800. Failing tracts give 26 % of it (Dec 3 rerun). The today vs bill gap comes mostly from the 0.05 factor for towns with no rule file (49 % of people) and for family-only, conversion-only and discretionary towns (27 %).
 - The range shows the assumptions, not statistical error.
 - Figure: `04_forecast_map.png`.
 
@@ -121,7 +124,7 @@ Say once: not legal advice, not a zoning determination.
 ### 12. Likely questions
 
 1. **"Is 10.3 % low because you were strict?"** It uses the mid cost and a 1-bedroom rent, which is what a 600 sq ft unit rents for. With all-unit rent it is 20.3 %. With HUD Small Area FMR it is 16.5 %. The sensitivity figure shows cost moves it most in these tests. A 10 % change in cost or in rent moves it by the same amount.
-2. **"Why report a model with R2 0.02 on the backtest?"** Because that is the honest test of predicting forward. The county-held-out error is about 14 % below a constant guess (R2 0.20), so it has some ranking skill. The 2031 numbers do not depend on it predicting well. They are scenario arithmetic.
+2. **"Why report a model with R2 0.02 on the backtest?"** Because that is the honest test of predicting forward. Since Dec 3 the answer is better: that target was mostly the Census correcting its estimates to the 2020 count. The building permit model, tested the same honest way, scores R2 0.49 by town (past permits alone 0.44). It decides where the 2031 ADUs go. How many still rests on the stated settings.
 3. **"Where does the permit rate come from?"** Pew's 2025 study of big US cities: 26 permits per 100,000 people a year where ADU rules are permissive, outside California. California statewide reached 53 five years after its law. Massachusetts was about 17 in its first by-right year. A whole state, older and slower-growing, should sit at or below the big-city rate.
 4. **"How can you give a statewide room number from two cities?"** With a range, and with a warning: 61 % of modelled tracts are outside the cities' range. The measured numbers are the two cities. The rest is a model.
 

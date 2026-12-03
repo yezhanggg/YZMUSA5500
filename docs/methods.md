@@ -14,7 +14,8 @@ The logic lives in Python modules in `pipeline/tract/`. The notebooks in `notebo
 | Lot results to tract, city and county | `lot_rollup.py` | 04 | `python -m pipeline.tract.lot_rollup` |
 | Room for a unit in every tract | `room.py` | 04 | `python -m pipeline.tract.room` |
 | Town legal classes from the rule files | `legal.py` | 04 | `python -m pipeline.tract.legal` |
-| Housing growth model, ADUs by 2031 | `forecast.py`, `migration.py` | 04 | `python -m pipeline.tract.forecast` |
+| Building permit model | `permit_model.py` | 04 | `python -m pipeline.tract.permit_model` |
+| Housing growth model (comparison), ADUs by 2031 | `forecast.py`, `migration.py` | 04 | `python -m pipeline.tract.forecast` (runs the permit model too) |
 | County roll-up | `rollup.py` | 04 | `python -m pipeline.tract.rollup` |
 | Linked view | `viz.py` | 04 | `python -m pipeline.tract.viz` |
 
@@ -86,7 +87,7 @@ Rent basis. A 600 sq ft unit is a one-bedroom, so the test uses a one-bedroom re
 - Checks for what the headline leaves out (`payoff.extra_checks`, not in the headline): Philadelphia's build cost scaled by its area cost factor (1.17 over 1.09), an $18,000 septic upgrade for the share of homes outside 2020 Census urban blocks (`sewer.py`, a stand-in for no public sewer, 24% of PA homes), and realistic financing (35% running costs, from Fannie Mae's 75% rental income rule plus tax and insurance, at the latest weekly rate 7.18%)
 - Outputs: `payoff_tract.csv` (the tool reads `rent_est`, `cost_month`, `pays`), and in `processed/5500/`: `payoff_summary.json`, `payoff_sensitivity.csv`, `payoff_bases.csv`, `payoff_county.csv`, `payoff_checks.csv`
 
-## 6. Where did housing grow? Model and validation
+## 6. Where did housing grow? Model and validation (kept for comparison)
 
 - Target: log(decennial homes 2020 / decennial homes 2010) per 2020 tract, crosswalked. Tracts with under 100 homes in 2010 are left out (3,394 tracts remain)
 - Features, all from 2010: decennial homes, homes per km2, LODES jobs and workers living in the tract, jobs per home, NLCD developed and high-intensity shares, land area, tract center (x, y)
@@ -100,6 +101,22 @@ Rent basis. A 600 sq ft unit is a one-bedroom, so the test uses a one-bedroom re
 - Feature importance: permutation importance (drop in R2) on held-out counties, averaged over folds. Partial dependence for the top 4 features
 - The fitted model is fed 2020 values (decennial 2020 homes, LODES 2019, NLCD 2019) to predict 2020-30 growth, with the conformal interval
 
+## 6b. Where will new homes be built? Building permit model
+
+- Why: the step 6 backtest scores R2 0.02. The ACS change in homes from 2015-19 to 2020-24 is mostly the Census correcting its estimate to the 2020 count. That correction explains 89% of the variance of the target. ACS sampling error explains about 12%. No model can predict it
+- Target: homes permitted per 1,000 existing homes a year over the 5 years after the base year, log(1 + rate). Census Building Permits Survey, every town, 2010 to 2025. Permits are by town, so a tract gets its town's rate, mixed by homes when it crosses towns. Tracts with under 100 homes are left out of training
+- Train: variables at 2014 and permits 2010-14, predict permits 2015-19. Test: variables at 2019 and permits 2015-19, predict 2020-24. Final: fit on both periods, predict 2025-29 from 2024. Variables use only years up to the base year (developed land for 2024 is from 2019)
+- Variable groups: core (the step 6 variables), ACS (renter share, single-family share, vacancy, rent, home value, income), permits (town permits for all, 1-unit and 5+ unit homes, county permits, past 5 years), momentum (permit trend, job and worker growth, town population growth, county net migration), place (neighbors' past permits from the 8 nearest tracts, urban share of homes, distance to Philadelphia or Pittsburgh)
+- 30 trials: 6 variable sets x 5 models (ridge, random forest, gradient boosting with squared loss, gradient boosting with absolute loss, and the average of ridge, forest and boosting)
+- Rule: the highest county-held-out CV R2 on the training period. The test plays no part. It is scored once for every trial and saved (`permit_model_trials.csv`)
+- Scored by town (1,784 towns with 500+ homes). Tracts in one town share a target, so the tract score flatters
+- Chosen: random forest on 10 variables (past permits for all, 1-unit and 5+ unit homes, county permits, neighbors' permits, urban share, distance to a big city, homes, x, y). CV R2 0.54. Forward test by town: R2 0.49, Spearman 0.70. Last period's permits alone: 0.44 and 0.70. The step 6 variables with the permit target: 0.34
+- Most of the skill is past permits. The model beats the baseline on level, not on rank
+- Robustness (`permit_model_robust.csv`): 5 seeds 0.483 to 0.485. Test without 2021 (a one-year spike, mostly Philadelphia before its tax abatement changed) 0.47. Test window 2021-25 0.45. Town bootstrap, 90% range 0.44 to 0.52
+- Scale: a log model predicts close to a median, so its sum undercounts. One factor (1.37) from out-of-fold predictions of the final model, whole counties held out, fixes the total: about 31,500 new homes a year for 2025-29 against 30,400 a year in 2020-24
+- Intervals: split conformal from the test errors, 90%. Half-width 0.96 log points (coverage 90% on the test). That is wide
+- Outputs: `permit_forecast_tract.csv` (rate, interval, new homes a year, past rate) and in `processed/5500/`: `permit_model_trials.csv`, `permit_model_robust.csv`, `permit_model_importance.csv`, `permit_model_summary.json`. Figures: `04_permit_trials.png`, `04_permit_map.png`
+
 ## 7. IRS migration
 
 - County inflow and outflow files from IRS Statistics of Income, 2010-11 to 2022-23. People = exemptions on returns that moved
@@ -108,12 +125,12 @@ Rent basis. A 600 sq ft unit is a one-bedroom, so the test uses a one-bedroom re
 
 ## 8. ADUs by 2031
 
-- ADUs = people x permit rate x payoff weight x lots index x demand x (today's town rule x 5 years + what a bill adds x 2.9 years). Each tract is also capped at its lots with room. At these rates the cap does not bind
+- ADUs = ADU permit rate x people, spread by each tract's share of the new homes the building permit model predicts (step 6b), x payoff weight x lots index x (today's town rule x 5 years + what a bill adds x 2.9 years). Each tract is also capped at its lots with room. At these rates the cap does not bind. The model decides where. The ADU rate decides how many
   - Permit rate at full pace: 12 / 26 / 53 ADU permits per 100,000 people per year (low / mid / high). Mid: Pew, big cities with permissive ADU rules outside California, 2025. High: California statewide in 2021, five years after its law (HCD Annual Progress Report data). Low: half the mid, near Massachusetts in its first by-right year (about 17). The first run used 26 / 53.5 / 81, which are Pew's big-city figures and too high for a whole state
   - Ramp: a bill's added permits count 25%, 45%, 60%, 75% and 85% of the full pace in 2027 to 2031 (2.9 years in all, `tract.forecast.ramp`), between California's slow rise and Seattle's fast one. Today's rules run at full pace
   - Payoff weight: yes 1.0, maybe 0.5, no 0.2 (some people build for family, not rent. 16% to 29% of ADUs house family or friends in California surveys)
   - Lots index: lots with room for a 600 sq ft unit per home, over the state ratio, capped at 2. From `room_tract.csv` (step 12): measured lot by lot in Philadelphia and Pittsburgh, modelled in every other tract. The same count caps the ADUs in each tract (the cap does not bind at these rates). The earlier pilot estimate (`lots_tract.csv`) is kept beside it for comparison
-  - Demand: 0.5 to 1.5 from the rank of predicted 2020-30 growth
+  - Where: the permit model's predicted new homes, 2025-29 (`driver_pop` in `forecast_tract_inputs.csv`). This replaced a demand factor of 0.5 to 1.5 from the rank of the step 6 model's predicted growth
 - Scenarios, tied to the town rule files through `town_legal_class.csv` (step 13):
   - Today: each town's legal class sets its factor (`tract.forecast.legal_class_factor`): by right 1.0, discretionary, family-only, conversion-only and unknown 0.02 / 0.05 / 0.10, none 0 / 0.005 / 0.01
   - Today, Pittsburgh is by_right: internal and attached units are by right there. A detached unit needs an Administrator's Exception, so Pittsburgh's "today" ADUs count internal and attached units as by right
@@ -121,7 +138,7 @@ Rent basis. A 600 sq ft unit is a one-bedroom, so the test uses a one-bedroom re
   - HB 2186 scenario, a statewide by-right rule like HB 2186: every town by right, Philadelphia and Pittsburgh included
   - SB 1346 scenario, a statewide by-right rule like SB 1346: every town by right except Philadelphia and Pittsburgh, which the Municipalities Planning Code does not reach. They keep today's class
   - HB 2186 passed the House 139 to 62 on June 1, 2026. The Senate never voted on it. It is not law. SB 1346 cleared a Senate committee 10 to 1 on July 12, 2026 and was laid on the table on Nov 17, 2026. It is not law
-- This is scenario arithmetic, not a fitted ADU model. Pennsylvania has no ADU permit series to fit or test it on. The Census permit survey does not split out ADUs, and Philadelphia has about 10 legal ADUs since 2012. The model in step 6 only ranks where housing grows. The low to high range shows the assumptions, not statistical error
+- This is scenario arithmetic, not a fitted ADU model. Pennsylvania has no ADU permit series to fit or test it on. The Census permit survey does not split out ADUs, and Philadelphia has about 10 legal ADUs since 2012. The permit model (step 6b) predicts all new homes, not ADUs. It decides where ADUs go. The low to high range shows the assumptions, not statistical error
 - The total is scenario arithmetic. Its size is mostly set by the permit rate, the ramp, the payoff weights and the factor for towns with no rule file. Notebook 04 shows the totals under other settings (results, section 6). The analysis mainly decides where the ADUs go
 - Outputs: `forecast_town.csv` (three rows per town: current, hb2186, sb1346. `rule_today` keeps the old words allowed, limited, not_allowed. `legal_class` and `review` are added at the end), `forecast_tract_inputs.csv`, and in `processed/5500/`: `forecast_*.csv`, `forecast_summary.json`, and `forecast_old_vs_new.csv`, which reruns the arithmetic with each mix of old and new inputs so every change can be traced
 

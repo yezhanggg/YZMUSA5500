@@ -14,6 +14,7 @@ Run after the notebook:  python web/build_slide_figs.py
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -22,6 +23,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+
 import pandas as pd
 from matplotlib.patches import Patch
 
@@ -127,12 +129,12 @@ def payoff_simple(g: gpd.GeoDataFrame) -> None:
 
 
 def growth_simple(g: gpd.GeoDataFrame) -> None:
-    """The model's output: predicted 10-year growth in homes for every tract, in four plain classes."""
-    f = pd.read_csv(DATA / "forecast_tract_inputs.csv", dtype={"GEOID": str}, usecols=["GEOID", "pred_growth"])
-    bins = [-10, 0, 0.02, 0.04, 100]
-    names = ["Shrinking (below 0%)", "Slow (0 to 2%)", "Moderate (2 to 4%)", "Fast (over 4%)"]
-    colors = dict(zip(names, ["#c8553d", "#e4e1da", "#7fb8a8", "#1f6f5c"]))
-    f["cls"] = pd.cut(f.pred_growth, bins=bins, labels=names).astype(str)
+    """The model's output: predicted homes permitted per 1,000 homes a year, 2025-29 (permit_model.py), in four plain classes."""
+    f = pd.read_csv(DATA / "forecast_tract_inputs.csv", dtype={"GEOID": str}, usecols=["GEOID", "pred_permit_rate"])
+    bins = [-1, 2, 5, 10, 1e9]
+    names = ["Little (under 2)", "Some (2 to 5)", "Moderate (5 to 10)", "Fast (over 10)"]
+    colors = dict(zip(names, ["#e4e1da", "#b5d6cc", "#5fa592", "#1f6f5c"]))
+    f["cls"] = pd.cut(f.pred_permit_rate, bins=bins, labels=names).astype(str)
     x = g.merge(f, on="GEOID", how="left")
     x["color"] = x.cls.map(colors).fillna(NONE)
     fig, ax = plt.subplots(figsize=(12, 7.6))
@@ -142,7 +144,7 @@ def growth_simple(g: gpd.GeoDataFrame) -> None:
     ax.legend(
         handles=[Patch(color=colors[k], label=f"{k}  {n.get(k, 0):,}") for k in names],
         loc="upper center", bbox_to_anchor=(0.5, 0.02), ncol=2, frameon=False, fontsize=16, handlelength=1.2,
-        title="Predicted growth in homes over 10 years  (tracts)", title_fontsize=16,
+        title="New homes a year per 1,000 homes, 2025-29  (tracts)", title_fontsize=16,
     )
     fig.tight_layout()
     fig.savefig(OUT / "growth_simple.png", dpi=110, bbox_inches="tight", facecolor="white")
@@ -183,22 +185,27 @@ def three_pass(g: gpd.GeoDataFrame) -> None:
 
 
 def model_simple() -> None:
-    cv = pd.read_csv(processed_dir("5500") / "forecast_cv.csv")
-    cv = cv[cv.scheme == "county_blocks"].sort_values("mae")  # ranked: lowest error (best) first
-    names = {"median_baseline": "Simple guess (no model)", "ridge": "Ridge model", "random_forest": "Random forest model", "gradient_boosting": "Gradient boosting model"}
-    labels = [f"#{i + 1}  {names[m]}".replace(" (no model)", "\n(no model)") for i, m in enumerate(cv.model)]
-    colors = ["#d9a521" if m == "gradient_boosting" else "#b9b6ae" for m in cv.model]
+    """Forward test of the building permit model (permit_model.py): trained on 2015-19 permits, scored on 2020-24, by town."""
+    o = processed_dir("5500")
+    pm = json.loads((o / "permit_model_summary.json").read_text())
+    bt = pd.read_csv(o / "forecast_backtest.csv").set_index("model")
+    rows = [
+        ("Old model\n(ACS change in homes)", max(0.0, float(bt.loc["gradient_boosting", "r2"])), "#b9b6ae"),
+        ("Old variables,\npermit target", pm["old_features_town_r2"], "#b9b6ae"),
+        ("Past permits only\n(no model)", pm["baseline_past_permits_town_r2"], "#b9b6ae"),
+        ("New model", pm["test_town_r2"], "#d9a521"),
+    ]
     fig, ax = plt.subplots(figsize=(10, 6.2))
-    bars = ax.barh(labels, cv.mae, color=colors, height=0.6)
+    bars = ax.barh([r[0] for r in rows], [r[1] for r in rows], color=[r[2] for r in rows], height=0.6)
     ax.invert_yaxis()
-    for b, v in zip(bars, cv.mae):
-        ax.text(v + 0.002, b.get_y() + b.get_height() / 2, f"{v:.3f}", va="center", fontsize=20)
-    ax.set_xlim(0, 0.14)
-    ax.set_xlabel("Average error (lower is better)", fontsize=18)
-    ax.set_title("Ranked best to worst", fontsize=22, loc="left", pad=12)
+    for b_, (_, v, _) in zip(bars, rows):
+        ax.text(v + 0.01, b_.get_y() + b_.get_height() / 2, f"{v:.2f}", va="center", fontsize=20)
+    ax.set_xlim(0, 0.62)
+    ax.set_xlabel("R\u00b2 on later years it never saw (higher is better)", fontsize=18)
+    ax.set_title(f"Forward test, {pm['test_towns']:,} towns", fontsize=22, loc="left", pad=12)
     for s_ in ["top", "right", "left"]:
         ax.spines[s_].set_visible(False)
-    ax.tick_params(axis="y", length=0, labelsize=19)
+    ax.tick_params(axis="y", length=0, labelsize=18)
     ax.tick_params(axis="x", labelsize=15)
     fig.tight_layout()
     fig.savefig(OUT / "model_simple.png", dpi=110, bbox_inches="tight", facecolor="white")

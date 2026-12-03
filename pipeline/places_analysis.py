@@ -199,7 +199,8 @@ def forecast_tract() -> pd.DataFrame:
     room = F.room_lots()
     t = t.merge(panel, on="GEOID", how="left").merge(room[["GEOID", "lots_fit"]], on="GEOID", how="left")
     t["lots_cap"] = t.lots_fit.where(t.lots_fit.notna(), t.single_family_detached_2024)
-    return t[["GEOID", "pop_2024", "factor", "lots_cap"]]
+    keep = ["GEOID", "pop_2024", "factor", "lots_cap"] + (["driver_pop"] if "driver_pop" in t else [])
+    return t[keep]
 
 
 def forecast_compare(t: pd.DataFrame, split: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, Any]]:

@@ -34,33 +34,33 @@
     }
   },
   "mid_by_2031_current_rules": {
-    "saved": 710.630419772093,
-    "places_table": 935.766725712668
+    "saved": 843.9585053168786,
+    "places_table": 1155.583222715026
   },
   "mid_by_class_current_rules_places_table": {
-    "by_right": 696.9,
-    "conversion_only": 10.4,
-    "discretionary": 9.1,
-    "family_only": 63.9,
-    "none": 6.0,
-    "unknown": 149.6
+    "by_right": 909.4,
+    "conversion_only": 16.2,
+    "discretionary": 13.2,
+    "family_only": 70.2,
+    "none": 4.6,
+    "unknown": 141.9
   },
   "mid_by_class_current_rules_rebuilt": {
-    "by_right": 458.7,
-    "conversion_only": 10.0,
-    "discretionary": 7.7,
-    "family_only": 62.8,
-    "none": 5.8,
-    "unknown": 165.6
+    "by_right": 580.8,
+    "conversion_only": 15.8,
+    "discretionary": 11.6,
+    "family_only": 71.9,
+    "none": 4.5,
+    "unknown": 159.4
   },
   "classes_places_table": {
     "unknown": 1791,
-    "by_right": 566,
-    "none": 98,
+    "by_right": 567,
+    "none": 97,
     "family_only": 85,
     "discretionary": 26,
     "conversion_only": 6
   },
-  "mid_by_2031_current_rules_no_zoning_only": 928.5146138441103,
+  "mid_by_2031_current_rules_no_zoning_only": 1147.4621206248903,
   "note_no_zoning_only": "Rule files plus the no-zoning places only (inventory statuses left unknown), to split the difference between the two sources"
 }

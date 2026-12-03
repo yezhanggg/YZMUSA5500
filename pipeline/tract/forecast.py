@@ -19,7 +19,9 @@ Part 3. Intervals, importance, partial dependence
     Permutation importance on held-out counties. Partial dependence for the top 4 features.
 
 Part 4. ADUs by 2031
-    ADUs = people x permit rate x payoff weight x lots index x demand x town rule x 5 years,
+    The building permit model (permit_model.py) predicts new homes per tract for 2025-29.
+    ADUs = statewide ADU permit rate x the tract's share of predicted new homes x payoff weight
+    x lots index x town rule x 5 years,
     where a new state rule ramps up (tract.forecast.ramp): the part of the town rule that a bill adds
     counts only the ramp's share of each year. Capped at lots with room (room_tract.csv: measured in Philadelphia and Pittsburgh, modelled elsewhere).
     Rules: today (town classes from shared/rules, see legal.py), HB 2186 (every town),
@@ -420,8 +422,12 @@ def adu_pieces(tract: pd.DataFrame, split: pd.DataFrame, rules: pd.DataFrame, le
         factors, allowed = table("forecast.legal_class_factor"), "by_right"
     else:
         factors, allowed = table("forecast.rule_factor"), "allowed"
-    p = split.merge(tract[["GEOID", "pop_2024", "factor", "lots_cap"]], on="GEOID").merge(rules, on="town_geoid")
+    # driver_pop: people, re-spread so each tract's share follows the permit model's new homes.
+    # Without it (tests, old runs), ADUs follow people.
+    keep = ["GEOID", "pop_2024", "factor", "lots_cap"] + (["driver_pop"] if "driver_pop" in tract else [])
+    p = split.merge(tract[keep], on="GEOID").merge(rules, on="town_geoid")
     p["pop"] = p.pop_2024 * p.share
+    p["drive"] = (p.driver_pop if "driver_pop" in p else p.pop_2024) * p.share
     p["cap"] = p.lots_cap.fillna(0) * p.share
     out = []
     for rule in RULES:
@@ -431,7 +437,7 @@ def adu_pieces(tract: pd.DataFrame, split: pd.DataFrame, rules: pd.DataFrame, le
             rf = rule_factor(rule, r.adu_rule, r.town_geoid, lvl, factors, allowed)
             today = rule_factor("current", r.adu_rule, r.town_geoid, lvl, factors, allowed)
             # Today's rules already run at full speed. What a bill adds starts slowly.
-            est = r["pop"] / 1e5 * rate[lvl] * r.factor * (today * years + (rf - today).clip(lower=0) * ramp_years)
+            est = r["drive"] / 1e5 * rate[lvl] * r.factor * (today * years + (rf - today).clip(lower=0) * ramp_years)
             r[f"adus_{lvl}"] = np.minimum(est, r.cap)
         out.append(r)
     return pd.concat(out, ignore_index=True)
@@ -569,7 +575,17 @@ def _run(save: bool, pays: pd.Series | None) -> dict[str, Any]:
     tract["pred_growth"] = np.expm1(logp)
     tract["pred_growth_lo"] = np.expm1(logp - half)
     tract["pred_growth_hi"] = np.expm1(logp + half)
-    tract["demand_factor"] = demand_factor(tract.pred_growth)
+    tract["demand_factor"] = demand_factor(tract.pred_growth)  # old model, kept for comparison
+
+    # Building permit model: where new homes will be built (permit_model.py)
+    from pipeline.tract import permit_model  # imports this module, so load it here
+
+    pm = permit_model.run(save=save)
+    fc = pm["forecast"]
+    tract = tract.merge(fc, on="GEOID", how="left")
+    tract["pred_new_homes_yr"] = tract.pred_new_homes_yr.fillna(0)
+    # Same people statewide, spread by the model's predicted new homes
+    tract["driver_pop"] = tract.pop_2024.sum() * tract.pred_new_homes_yr / tract.pred_new_homes_yr.sum()
 
     # Part 4: ADUs by 2031
     if pays is None:
@@ -591,7 +607,7 @@ def _run(save: bool, pays: pd.Series | None) -> dict[str, Any]:
     variants: dict[tuple[str, str], tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]] = {}
     for room_key, legal_key in [("pilot", "list"), ("v2", "list"), ("pilot", "v2"), ("v2", "v2")]:
         t = tract.merge(lots_index(d, rooms[room_key], value("forecast.lots_index_cap")), on="GEOID")
-        t["factor"] = t.pays_weight * t.lots_index * t.demand_factor
+        t["factor"] = t.pays_weight * t.lots_index  # where: driver_pop (permit model)
         pc = adu_pieces(t, split, rules[legal_key], legal_key)
         variants[(room_key, legal_key)] = (t, pc, scenario_totals(pc, pop_pa, years))
     tract, pieces, totals = variants[("v2", "v2")]
@@ -616,6 +632,7 @@ def _run(save: bool, pays: pd.Series | None) -> dict[str, Any]:
         "conformal_coverage_min": float(cover.coverage.min()),
         "quantile_gb": qgb,
         "top4": top4,
+        "permit_model": pm["summary"],
         "totals": {r: {f"{a}.{b}": float(v) for (a, b), v in totals.loc[r].items()} for r in totals.index},
         "pa_pop_2024": float(d.pop_2024.sum()),
         "room_source": "room_tract.csv (measured in Philadelphia and Pittsburgh, modelled elsewhere)",
@@ -640,6 +657,7 @@ def _run(save: bool, pays: pd.Series | None) -> dict[str, Any]:
         "legal_coverage": legal_cov,
         "adus_tract": adus_tract.reset_index(),
         "summary": summary,
+        "permit": pm,
         "X": Xfit,
         "y": y,
         "model_fit": model,
@@ -678,6 +696,12 @@ def save_outputs(r: dict[str, Any]) -> None:
             "pred_growth",
             "pred_growth_lo",
             "pred_growth_hi",
+            "pred_permit_rate",
+            "pred_permit_rate_lo",
+            "pred_permit_rate_hi",
+            "pred_new_homes_yr",
+            "past_permit_rate",
+            "driver_pop",
         ]
     ].to_csv(PROCESSED / "forecast_tract_inputs.csv", index=False)
     pay = pd.read_csv(PROCESSED / "payoff_tract.csv", dtype={"GEOID": str}).drop(

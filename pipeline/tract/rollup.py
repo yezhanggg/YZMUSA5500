@@ -84,6 +84,11 @@ def run(save: bool = True) -> pd.DataFrame:
     room_file = PROCESSED / "room_tract.csv"
     room = pd.read_csv(room_file, dtype={"GEOID": str}) if room_file.exists() else None
     out = rollup(panel, payoff, trends, adus, lots, names, mig, room)
+    pm_file = PROCESSED / "permit_forecast_tract.csv"
+    if pm_file.exists():  # building permit model (permit_model.py), added at the end
+        pm = pd.read_csv(pm_file, dtype={"GEOID": str}).assign(county_geoid=lambda x: x.GEOID.str[:5])
+        homes = pm.groupby("county_geoid").pred_new_homes_yr.sum()
+        out["pred_new_homes_yr"] = out.county_geoid.map(homes).round(1)
     if save:
         path = PROCESSED / "county_rollup.csv"
         out.round(4).to_csv(path, index=False)

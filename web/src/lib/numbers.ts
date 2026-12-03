@@ -27,8 +27,12 @@ export const NUMBERS = {
   /** Trend groups (K-means) and how clear they are. */
   groups: String(HEADLINE.groups_k),
   groupsSilhouette: HEADLINE.groups_silhouette.toFixed(2),
-  /** Forecast model fit on held-out counties. */
+  /** Old housing growth model fit on held-out counties (kept for comparison). */
   forecastR2: HEADLINE.forecast_r2_county_cv === null ? 'not computed' : HEADLINE.forecast_r2_county_cv.toFixed(2),
+  /** Building permit model: forward test R2 by town (trained 2015-19, scored 2020-24). */
+  permitR2: HEADLINE.permit_model ? HEADLINE.permit_model.test_town_r2.toFixed(2) : 'not computed',
+  /** Same test, last period's permits alone. */
+  permitBaselineR2: HEADLINE.permit_model ? HEADLINE.permit_model.baseline_town_r2.toFixed(2) : 'not computed',
   /** Statewide lots with room for a 600 sq ft unit (state-reform setbacks), mid and range: "about 2.9 million (1.5 to 3.6 million)". */
   roomState: `about ${millions(HEADLINE.room.mid)} million (${millions(HEADLINE.room.low)} to ${millions(HEADLINE.room.high)} million)`,
   roomMid: `${millions(HEADLINE.room.mid)} million`,

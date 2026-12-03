@@ -22,6 +22,7 @@ Every number below comes from the modules in `pipeline/tract/` as run by the exe
 - **One payoff number.** The first draft priced a 600 sq ft unit with the all-unit tract median rent and found 20.3% of tracts pay. The tool used a 1-bedroom rent and showed 10.3%. A 600 sq ft unit is a 1-bedroom, so the 1-bedroom rent is the honest basis. The report now uses the tool's column. The answer is 10.3% of tracts. The all-unit number is kept as a cross-check
 - **Trend groups.** The first draft used K-means with k = 5. Rerun with 20 seeds, k = 5 gives different groups each time (adjusted Rand 0.38). The new rule picks k = 7, which is stable (0.95). All k have weak structure, so the groups are now called a description, not a finding
 - **Forecast.** The model is compared with a baseline, ridge, a random forest and gradient boosting, under county and grid block cross-validation, with a temporal backtest and 90% intervals. Gradient boosting has the lowest held-out error and replaces the random forest. The ADU totals fall because fewer tracts pass the payoff test
+- **Building permit model (Dec 3).** The growth model's forward backtest scored R2 0.02, because its target is mostly the Census correcting its estimates to the 2020 count. A new model predicts building permits, which are real counts. 30 trials, picked on the training years only. Forward test by town: R2 0.49 (past permits alone 0.44). It now decides where ADUs go (section 5b)
 - **ACS windows.** "Before" and "after" now say which 5-year windows they compare. Tract changes smaller than their margin of error are flagged
 - **IRS migration** was downloaded but unused. It is now tested as a model feature (no gain, so not kept) and shown as a context map
 - **Lots with room.** The forecast used the retired raster pilot: one fit rate per area type times ACS single-family homes. It now uses the lot tool's vector results in Philadelphia and Pittsburgh (measured, every 1 to 4 unit lot) and a model trained on them everywhere else, with a range (section 9)
@@ -36,7 +37,7 @@ Full detail is in [methods](methods.md). In short:
 - Growth: ACS 2010-14, 2015-19 and 2020-24 on 2020 tracts (block crosswalk), dollars in 2024 terms (CPI-U), margins of error from the Census summary files. Jobs from LODES
 - Groups: six growth rates, standardized. k from 2 to 10 scored by silhouette, Davies-Bouldin, gap and stability. K-means vs Gaussian mixture vs Ward
 - Payoff: 600 sq ft 1-bedroom unit, $175 / $250 / $300 per sq ft plus 15%, all borrowed for 30 years at 6.53%, 30% of rent to running costs
-- Forecast: housing growth 2010-20 by tract, models scored with spatial block CV and a temporal backtest. ADUs by 2031 = people x permit rate x payoff x lots x demand x town rule, with a slow start for what a bill adds
+- Forecast: housing growth 2010-20 by tract, models scored with spatial block CV and a temporal backtest (kept for comparison). Building permits per 1,000 homes, 30 trials, picked on 2015-19 and tested on 2020-24. ADUs by 2031 = ADU permit rate x people, spread by the permit model's new homes, x payoff x lots x town rule, with a slow start for what a bill adds
 
 ## Results
 
@@ -348,6 +349,74 @@ IRS migration:
 
 ![IRS county net migration](figures/04_migration_map.png)
 
+### 5b. Where will new homes be built? The building permit model
+
+<!-- source: ~/musa-drive/processed/5500/permit_model_trials.csv, permit_model_robust.csv, permit_model_summary.json -->
+
+**Why a new model.** The backtest above scores 0.02. The ACS change in homes from 2015-19 to 2020-24 has two parts: the 2015-19 estimate to the 2020 census count (variance 0.048) and the 2020 count to 2020-24 (variance 0.006). The first part is the Census correcting its estimate. It explains 89% of the variance of the target. ACS sampling error explains about 12%. No model can predict a correction.
+
+**The target.** Homes permitted per 1,000 existing homes a year, over the 5 years after the base year (Census Building Permits Survey, every town, 2010 to 2025). Real counts. Permits are by town, so a tract gets its town's rate. Train on 2014 (permits 2015-19), test on 2019 (permits 2020-24), forecast from 2024 (permits 2025-29). The winner is picked by county-held-out CV on the training period only. The test is scored once for every trial.
+
+30 trials and 2 baselines. Town scores use the 1,784 towns with 500+ homes:
+
+| Variable set | Model | CV R2 (used to pick) | Test R2, towns | Test Spearman, towns | Test R2, tracts |
+|---|---|---|---|---|---|
+| baseline | state median |  | -0.037 | 0.026 | -0.011 |
+| baseline | past permits only |  | 0.437 | 0.703 | 0.531 |
+| T0 old features | ridge | -0.157 | 0.080 | 0.340 | 0.116 |
+| T0 old features | random forest | -0.159 | 0.387 | 0.639 | 0.498 |
+| T0 old features | gradient boosting | -0.160 | 0.285 | 0.534 | 0.401 |
+| T0 old features | gb absolute | -0.249 | 0.336 | 0.581 | 0.463 |
+| T0 old features | average of 3 | -0.105 | 0.294 | 0.585 | 0.388 |
+| T1 + ACS | ridge | -0.083 | 0.166 | 0.445 | 0.197 |
+| T1 + ACS | random forest | -0.028 | 0.375 | 0.614 | 0.479 |
+| T1 + ACS | gradient boosting | -0.084 | 0.327 | 0.564 | 0.429 |
+| T1 + ACS | gb absolute | -0.118 | 0.348 | 0.592 | 0.475 |
+| T1 + ACS | average of 3 | -0.017 | 0.323 | 0.582 | 0.410 |
+| T2 + past permits | ridge | 0.355 | 0.489 | 0.706 | 0.564 |
+| T2 + past permits | random forest | 0.417 | 0.497 | 0.711 | 0.509 |
+| T2 + past permits | gradient boosting | 0.402 | 0.488 | 0.703 | 0.550 |
+| T2 + past permits | gb absolute | 0.423 | 0.481 | 0.707 | 0.478 |
+| T2 + past permits | average of 3 | 0.414 | 0.505 | 0.714 | 0.560 |
+| T3 + momentum | ridge | 0.391 | 0.487 | 0.700 | 0.588 |
+| T3 + momentum | random forest | 0.480 | 0.518 | 0.722 | 0.481 |
+| T3 + momentum | gradient boosting | 0.488 | 0.506 | 0.713 | 0.538 |
+| T3 + momentum | gb absolute | 0.441 | 0.499 | 0.717 | 0.434 |
+| T3 + momentum | average of 3 | 0.475 | 0.521 | 0.723 | 0.558 |
+| T4 + place | ridge | 0.461 | 0.501 | 0.711 | 0.606 |
+| T4 + place | random forest | 0.522 | 0.516 | 0.721 | 0.495 |
+| T4 + place | gradient boosting | 0.495 | 0.501 | 0.709 | 0.544 |
+| T4 + place | gb absolute | 0.494 | 0.496 | 0.714 | 0.464 |
+| T4 + place | average of 3 | 0.514 | 0.521 | 0.723 | 0.570 |
+| T5 permits + place only | ridge | 0.515 | 0.487 | 0.705 | 0.589 |
+| T5 permits + place only | random forest | 0.538 | 0.485 | 0.703 | 0.527 |
+| T5 permits + place only | gradient boosting | 0.475 | 0.481 | 0.698 | 0.581 |
+| T5 permits + place only | gb absolute | 0.471 | 0.471 | 0.702 | 0.536 |
+| T5 permits + place only | average of 3 | 0.535 | 0.500 | 0.713 | 0.585 |
+
+- Past permits are the big step. CV R2 goes from about 0 to 0.42 when they are added. Momentum and place add a little more
+- Chosen by the rule: random forest on 10 variables (T5). CV R2 0.54. Test by town: R2 0.49, Spearman 0.70. The T3 and T4 averages score 0.52 on the test, but picking on the test would be cheating, and the gap is inside the bootstrap range
+- The step 5 variables with the permit target reach 0.34. Last period's permits alone reach 0.44 (Spearman 0.70)
+- **Most of the skill is past permits.** The model beats the baseline on level, not on rank. Places that built keep building
+- The tract R2 (0.53) flatters, because tracts in one town share a target
+
+Robustness of the chosen model (town R2):
+
+| Check | R2 | Spearman |
+|---|---|---|
+| Seeds 0 to 4 | 0.483 to 0.485 | 0.701 to 0.703 |
+| Test without 2021 (a one-year spike, mostly Philadelphia) | 0.466 | 0.692 |
+| Test window 2021-25 | 0.448 | 0.686 |
+| Town bootstrap, 500 draws, 90% range | 0.44 to 0.52 | |
+
+- Top variables (permutation importance on the test): past permits, past 1-unit permits, neighbors' past permits, county permits, latitude
+- Scale: a log model predicts close to a median. One factor (1.37) from out-of-fold predictions of the final model fixes the total. Forecast: about 31,500 new homes a year for 2025-29, against 30,400 a year in 2020-24 and 23,100 in 2015-19
+- Intervals: split conformal from the test errors, half-width 0.96 log points, 90% coverage on the test. Wide
+
+![Building permit model trials](figures/04_permit_trials.png)
+
+![Predicted new homes, 2025-29](figures/04_permit_map.png)
+
 ### 6. ADUs by 2031
 
 - Lots with room: `room_tract.csv`, all 3,445 tracts. Measured lot by lot in Philadelphia and Pittsburgh (77,993 lots with room), modelled elsewhere (section 9). The old pilot estimate (2,586,637 lots) is kept beside it
@@ -364,80 +433,83 @@ Statewide ADUs, 2027 to 2031:
 <!-- source: ~/musa-drive/processed/5500/forecast_summary.json, forecast_totals.csv -->
 | Scenario | Low | Mid | High | Mid per year | Mid per 100k people per year |
 |---|---|---|---|---|---|
-| Today's rules | 257 | 711 | 1,961 | 142 | 1.1 |
-| Like HB 2186 | 1,860 | 4,095 | 8,562 | 819 | 6.3 |
-| Like SB 1346 | 1,831 | 4,033 | 8,443 | 807 | 6.2 |
+| Today's rules | 316 | 844 | 2,257 | 169 | 1.3 |
+| Like HB 2186 | 1,914 | 4,213 | 8,814 | 843 | 6.5 |
+| Like SB 1346 | 1,872 | 4,126 | 8,646 | 825 | 6.3 |
 
-**The total is scenario arithmetic, mostly set by the settings below. The analysis mainly decides where the ADUs go.** One setting at a time from the central case (mid permit rate, ramp on, no-weight 0.2, limited factor 0.05, demand on). Mid ADUs by 2031:
+The Dec 3 rerun spreads ADUs by the permit model's predicted new homes (section 5b), not by people times a growth rank. Before: today 711, HB 2186 4,095, SB 1346 4,033.
+
+**The total is scenario arithmetic, mostly set by the settings below. The analysis mainly decides where the ADUs go.** One setting at a time from the central case (mid permit rate, ramp on, no-weight 0.2, limited factor 0.05, permit model on). Mid ADUs by 2031:
 
 <!-- source: notebooks/04_payoff_forecast.ipynb (adu-sensitivity cell), from forecast.run() tract inputs -->
 | Setting | HB 2186 mid | Today mid | Today / HB 2186 |
 |---|---|---|---|
-| Central | 4,095 | 711 | 17.4% |
-| Permit rate low (12) | 1,890 | 328 | 17.4% |
-| Permit rate high (53) | 8,346 | 1,447 | 17.3% |
-| No ramp (full pace from 2027) | 6,546 | 711 | 10.9% |
-| No-weight 0 | 2,822 | 517 | 18.3% |
-| No-weight 0.1 | 3,458 | 614 | 17.8% |
-| Limited factor 0.02 | 4,033 | 563 | 14.0% |
-| Limited factor 0.10 | 4,198 | 957 | 22.8% |
-| Demand factor off | 3,817 | 657 | 17.2% |
+| Central | 4,213 | 844 | 20.0% |
+| Permit rate low (12) | 1,944 | 390 | 20.0% |
+| Permit rate high (53) | 8,588 | 1,720 | 20.0% |
+| No ramp (full pace from 2027) | 6,653 | 844 | 12.7% |
+| No-weight 0 | 3,120 | 683 | 21.9% |
+| No-weight 0.1 | 3,666 | 763 | 20.8% |
+| Limited factor 0.02 | 4,148 | 689 | 16.6% |
+| Limited factor 0.10 | 4,322 | 1,103 | 25.5% |
+| Permit model off (spread by people) | 3,817 | 657 | 17.2% |
 
-- No-weight is the payoff weight for tracts that fail the test. Tracts that fail give 31% of the HB 2186 mid
-- With no ramp, the bill would give about 6,500 by 2031. The ramp takes off about 2,450
+- No-weight is the payoff weight for tracts that fail the test. Tracts that fail give 26% of the HB 2186 mid
+- With no ramp, the bill would give about 6,650 by 2031. The ramp takes off about 2,440
+- Spreading by the permit model, not by people, adds about 400 under HB 2186 and 190 today. It moves ADUs toward towns that are building
 - The limited factor applies today to towns with no rule file (49% of people) and to discretionary, family-only and conversion-only towns (27% more). It sets most of the gap between today and the bill
-- Across all 54 combinations of permit rate, no-weight, limited factor and demand, the HB 2186 mid runs from 1,099 to 8,557 and today from 166 to 1,949
+- Across all 54 combinations of permit rate, no-weight, limited factor and the permit model on or off, the HB 2186 mid runs from 1,099 to 8,810 and today from 166 to 2,248
 
 Old vs new inputs (mid, by 2031):
 
 <!-- source: ~/musa-drive/processed/5500/forecast_old_vs_new.csv -->
 | Inputs | Today | HB 2186 | SB 1346 |
 |---|---|---|---|
-| Old: pilot room, 12-town list | 436 | 3,889 | 3,803 |
-| New room, 12-town list | 423 | 3,974 | 3,913 |
-| Pilot room, rule-file classes | 715 | 4,006 | 3,920 |
-| New: new room, rule-file classes | 711 | 4,095 | 4,033 |
+| Old: pilot room, 12-town list | 436 | 3,872 | 3,747 |
+| New room, 12-town list | 428 | 4,039 | 3,952 |
+| Pilot room, rule-file classes | 837 | 4,040 | 3,915 |
+| New: new room, rule-file classes | 844 | 4,213 | 4,126 |
 
 - **New room** adds about 89 under HB 2186 and 114 under SB 1346, and changes today by -4. The lots index is relative to the state ratio, so better room data moves ADUs between places more than it changes the total. The two cities fall, because their measured room is far below the old pilot rate
 - **Rule-file classes** add about 287 today and about 121 under HB 2186. Towns found to be by right today run at full pace from 2027 instead of ramping up. The 94 towns with no ADU text or a ban drop to near zero today
 - The low to high range comes from the permit rate (12 to 53 per 100,000) and the rule factors. It shows the assumptions, not statistical error. The room range (section 9) is not carried into these totals. They use the mid room estimate
-- **This is scenario arithmetic, not a fitted forecast. ADU permit data is thin.** The Census permit survey does not count ADUs on their own, and Pennsylvania has no ADU permit series. So the scenario cannot be fit or tested against real ADU counts. The model in section 5 only ranks where housing grows. Treat the totals as "what the stated assumptions imply"
-- The permit rate alone would give PA 1,562 to 6,900 a year at full pace (12 and 53 per 100,000 times 13,018,639 people). The HB 2186 mid case (819 a year) is below that, because of the ramp and because most tracts fail the payoff test and take a weight of 0.5 or 0.2
-- HB 2186 mid is about 2.7% of the new homes PA permits each year now (24,810 to 47,894 a year in 2021-2025)
-- Under today's rules the mid case is about 6 times smaller. 1,991 of the 4,095 HB 2186 mid comes from the towns with no rule file. Reading more town codes would change "today" the most
-- SB 1346 is close to HB 2186 because it reaches every town but the two big cities. Philadelphia stays at 6 mid under SB 1346 vs 67 under HB 2186
+- **This is scenario arithmetic, not a fitted forecast. ADU permit data is thin.** The Census permit survey does not count ADUs on their own, and Pennsylvania has no ADU permit series. So the scenario cannot be fit or tested against real ADU counts. The permit model (section 5b) predicts all new homes, not ADUs. It decides where ADUs go. Treat the totals as "what the stated assumptions imply"
+- The permit rate alone would give PA 1,562 to 6,900 a year at full pace (12 and 53 per 100,000 times 13,018,639 people). The HB 2186 mid case (843 a year) is below that, because of the ramp and because most tracts fail the payoff test and take a weight of 0.5 or 0.2
+- HB 2186 mid is about 2.8% of the new homes PA permits each year now (30,400 a year in 2020-24, 24,810 to 47,894 a year in 2021-2025)
+- Under today's rules the mid case is about 5 times smaller. 1,916 of the 4,213 HB 2186 mid comes from the towns with no rule file. Reading more town codes would change "today" the most
+- SB 1346 is close to HB 2186 because it reaches every town but the two big cities. Philadelphia stays at 8 mid under SB 1346 vs 95 under HB 2186
 
 Mid ADUs by 2031, by the town's legal class today:
 
 <!-- source: ~/musa-drive/processed/5500/forecast_by_rule_today.csv -->
 | Legal class | Rule file? | Today | HB 2186 | SB 1346 |
 |---|---|---|---|---|
-| by right | yes | 459 | 459 | 459 |
-| conversion only | yes | 10 | 120 | 58 |
-| discretionary | yes | 8 | 92 | 92 |
-| family only | yes | 63 | 754 | 754 |
-| none | yes | 6 | 678 | 678 |
-| unknown | no | 166 | 1,991 | 1,991 |
+| by right | yes | 581 | 581 | 581 |
+| conversion only | yes | 16 | 190 | 103 |
+| discretionary | yes | 12 | 139 | 139 |
+| family only | yes | 72 | 864 | 864 |
+| none | yes | 4 | 523 | 523 |
+| unknown | no | 159 | 1,916 | 1,916 |
 
 Top towns under HB 2186 (mid):
 
 <!-- source: data/processed/forecast_town.csv -->
 | Town | Class today | Rule file | People | Low | Mid | High | Today, mid |
 |---|---|---|---|---|---|---|---|
-| Philadelphia city | conversion only | verified | 1,579,706 | 30.4 | 67.3 | 141.9 | 5.6 |
-| Pittsburgh city | by right | verified | 304,759 | 28.1 | 60.9 | 123.8 | 60.9 |
-| Lower Paxton township | by right | drafted | 54,657 | 18.1 | 39.2 | 80.0 | 39.2 |
-| Northampton township | none | verified | 39,920 | 17.3 | 37.7 | 77.0 | 0.3 |
-| Lower Merion township | family only | verified | 64,174 | 15.0 | 33.3 | 70.2 | 2.8 |
-| McCandless township | by right | verified | 29,100 | 14.6 | 31.5 | 64.3 | 31.5 |
-| Haverford township | none | verified | 50,874 | 13.2 | 28.7 | 58.7 | 0.2 |
-| Radnor township | none | drafted | 33,718 | 12.8 | 27.8 | 57.0 | 0.2 |
-| Marshall township | by right | verified | 10,226 | 12.5 | 27.0 | 55.0 | 27.0 |
-| Cranberry township | by right | drafted | 34,098 | 12.4 | 26.9 | 54.9 | 26.9 |
+| Cranberry township | by right | drafted | 34,098 | 48.6 | 105.3 | 214.7 | 105.3 |
+| Philadelphia city | conversion only | verified | 1,579,706 | 42.9 | 94.9 | 200.1 | 7.9 |
+| Pittsburgh city | by right | verified | 304,759 | 29.7 | 64.4 | 131.2 | 64.4 |
+| Marshall township | by right | verified | 10,226 | 29.5 | 63.9 | 130.2 | 63.9 |
+| Upper Merion township | none | drafted | 34,977 | 28.2 | 61.4 | 125.7 | 0.5 |
+| Upper Macungie township | conversion only | verified | 27,850 | 25.7 | 56.8 | 119.9 | 4.7 |
+| Adams township | family only | drafted | 15,164 | 25.6 | 56.7 | 119.6 | 4.7 |
+| Lower Paxton township | by right | drafted | 54,657 | 25.7 | 55.7 | 113.5 | 55.7 |
+| Upper Uwchlan township | family only | drafted | 13,010 | 23.9 | 52.8 | 111.4 | 4.4 |
+| West Goshen township | family only | verified | 23,553 | 23.7 | 52.4 | 110.6 | 4.4 |
 
-- Philadelphia check. Today's class gives 1 to 23 ADUs by 2031 (6 mid), about 1 a year. The real record is about 10 in 12+ years
-- Pittsburgh is 61 of the 711 "today" mid case. The bills change nothing there or in the other by-right towns
-- 3 of the top ten towns under HB 2186 have no ADU text in their code today, and 5 are by right already. By-right towns rank high because they run at full pace from 2027, while what the bill adds ramps up
+- Philadelphia check. Today's class gives 2 to 32 ADUs by 2031 (8 mid), about 2 a year. The real record is about 10 in 12+ years
+- Pittsburgh is 64 of the 844 "today" mid case. The bills change nothing there or in the other by-right towns
+- 1 of the top ten towns under HB 2186 has no ADU text in its code today, and 4 are by right already. By-right towns rank high because they run at full pace from 2027, while what the bill adds ramps up. Fast-building suburbs (Cranberry, Marshall, Upper Merion, Upper Macungie) rank higher than before because the permit model now decides where
 
 ![ADUs by 2031 under HB 2186](figures/04_forecast_map.png)
 
@@ -624,7 +696,7 @@ Local rules beyond the class. Of the 128 rule files that allow some kind of ADU,
 - Payoff: a new 600 sq ft 1-bedroom unit pays for itself at $250 / sq ft and 6.53% in about 10% of tracts (356), mostly around Philadelphia. With rent moved by its margin of error the count runs from 171 to 689. With realistic financing (35% running costs, 7.18%) it halves to 173. A 10% change in cost or in rent moves the result by the same amount. Cost is the least certain input, so it moves the answer most in the tests here
 - Why not today: in Philadelphia the law is the binding limit. In Pittsburgh every lot has a legal path and the yard is the limit. 17 of the 36 largest other towns have no ADU text
 - Room: measured lot by lot, 7.7% of Philadelphia lots and 46.4% of Pittsburgh lots have room for a 600 sq ft unit under state-reform setbacks. Elsewhere the model gives about 2.9 million lots with room (1.5 to 3.6 million), and most of that is extrapolation beyond the two cities. In the two cities 19% and 38% of lots with room are on flood, steep or landslide land, so the estimate is likely high
-- Forecast: housing growth is only modestly predictable. With counties held out the model has about 14% lower error (MAE) than a constant guess (R2 about 0.2 over ten years, about 0.02 over five). Under a statewide by-right rule like HB 2186 the stated assumptions give about 4,100 ADUs by 2031 (1,900 to 8,600), with a sourced permit rate and a slow start. Under today's rules, about 700 (257 to 1,961), and that number rests on a default for the 49% of people in towns whose code has not been read. The totals are mostly set by the settings (1,099 to 8,557 for the HB 2186 mid across the settings tested). The analysis mainly decides where the ADUs go
+- Forecast: survey-based housing growth is only modestly predictable (R2 about 0.2 over ten years, about 0.02 over five, because the five-year target is mostly a Census correction). Building permits are predictable: the permit model explains 49% of where towns built in 2020-24 (past permits alone 44%). Under a statewide by-right rule like HB 2186 the forecast gives about 4,200 ADUs by 2031 (1,900 to 8,800), with a sourced permit rate and a slow start. Under today's rules, about 840 (316 to 2,257), and that number rests on a default for the 49% of people in towns whose code has not been read. The totals are mostly set by the settings (1,099 to 8,810 for the HB 2186 mid across the settings tested). The permit model decides where the ADUs go
 
 ## Limits
 

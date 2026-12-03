@@ -17,7 +17,8 @@ NB = ROOT / "notebooks"
 FIGURES = [
     "01_trend_change_map.png", "01_moe.png", "02_groups_map.png", "02_k_metrics.png", "03_developed.png",
     "03_job_access.png", "04_payoff_map.png", "04_payoff_sensitivity.png", "04_model_compare.png",
-    "04_backtest.png", "04_importance_pdp.png", "04_forecast_map.png", "06_places_shares.png",
+    "04_backtest.png", "04_importance_pdp.png", "04_forecast_map.png", "06_places_shares.png", "04_permit_trials.png",
+    "04_permit_map.png",
 ]
 
 # (output name, notebook, a line the cell's code contains)

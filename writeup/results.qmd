@@ -5,8 +5,8 @@ subtitle: "The bill opens the door. The rent decides."
 
 ::: {.big-numbers}
 <div><b>10%</b><span>of tracts where an ADU pays off today (356 of 3,445)</span></div>
-<div><b>~700</b><span>ADUs by 2031 under today's rules (257 to 1,961)</span></div>
-<div><b>~4,100</b><span>ADUs by 2031 under a statewide by-right rule like HB 2186 (1,900 to 8,600)</span></div>
+<div><b>~800</b><span>ADUs by 2031 under today's rules (316 to 2,257)</span></div>
+<div><b>~4,200</b><span>ADUs by 2031 under a statewide by-right rule like HB 2186 (1,900 to 8,800)</span></div>
 <div><b>~2.9M</b><span>home lots with room for a unit</span></div>
 :::
 
@@ -28,7 +28,11 @@ subtitle: "The bill opens the door. The rent decides."
 
 **The limit differs by place.** In Philadelphia the law is the limit: only 1.2% of lots have any legal ADU path, though 73 tracts pass the payoff test. In Pittsburgh every lot has a legal path since Oct 2026, and the yard is the limit. Of the 36 largest other towns, 17 have no ADU text in their code.
 
-**A by-right rule multiplies ADUs about 6 times.** Under today's rules the forecast gives about 700 ADUs from 2027 to 2031. Under a statewide by-right rule like HB 2186 it gives about 4,100, about 820 a year. That is still only 2.7% of the homes Pennsylvania permits each year now, because most places fail the payoff test and a new rule starts slowly. A rule like SB 1346 gives almost the same total. These totals are scenario arithmetic, mostly set by the settings. Across the settings tested the HB 2186 case runs from about 1,100 to 8,600. The analysis mainly decides where the ADUs go.
+**Building permits can be forecast.** The first model's five-year backtest scored R² 0.02, because its target was mostly the Census correcting its estimates to the 2020 count. A building permit model, picked on 2015-19 and tested once on 2020-24, explains 49% of the spread across 1,784 towns. Past permits alone explain 44%. It predicts about 31,500 new homes a year for 2025-29 and decides where ADUs go.
+
+![Predicted new homes, 2025-29](figures/04_permit_map.png)
+
+**A by-right rule multiplies ADUs about 5 times.** Under today's rules the forecast gives about 800 ADUs from 2027 to 2031. Under a statewide by-right rule like HB 2186 it gives about 4,200, about 840 a year. That is still only 2.8% of the homes Pennsylvania permits each year now, because most places fail the payoff test and a new rule starts slowly. A rule like SB 1346 gives almost the same total. How many still rests on the stated settings. Across the settings tested the HB 2186 case runs from about 1,100 to 8,800. The permit model decides where the ADUs go.
 
 ![ADUs by 2031 under a rule like HB 2186](figures/04_forecast_map.png)
 

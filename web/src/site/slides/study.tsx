@@ -7,6 +7,7 @@ import { cx } from '../../lib/cx';
 import { BLUE, Frame, GOLD, MINT, ROSE } from './parts';
 import type { SlideProps } from './content';
 import { asset } from '../config';
+import { HEADLINE } from '../../lib/numbers';
 
 const fmt = (v: number) => v.toLocaleString('en-US');
 const GROW = { duration: 0.8, ease: [0.22, 1, 0.36, 1] } as const;
@@ -389,28 +390,29 @@ export function RoomSlide({ portrait, n, total }: SlideProps) {
 // ------------------------------------------------------------------ Step 5. The forecast model
 
 export function ModelSlide({ portrait, n, total }: SlideProps) {
-  /** The 10 variables (pipeline/tract/forecast.py features, base year 2010) and where each comes from. */
+  /** The 10 variables the trials picked (pipeline/tract/permit_model.py, set T5) and where each comes from. */
   const vars: [string, string][] = [
-    ['Homes', 'Census'],
-    ['Housing density', 'Census'],
-    ['Jobs located here', 'LODES'],
-    ['Workers living here', 'LODES'],
-    ['Jobs per home', 'LODES'],
-    ['Land area', 'TIGER'],
-    ['Developed land', 'NLCD'],
-    ['Dense developed land', 'NLCD'],
+    ['Permits, all homes', 'Census BPS'],
+    ['Permits, 1-unit', 'Census BPS'],
+    ['Permits, 5+ units', 'Census BPS'],
+    ['County permits', 'Census BPS'],
+    ['Neighbors’ permits', 'Census BPS'],
+    ['Urban share of homes', 'Census'],
+    ['Distance to a big city', 'TIGER'],
+    ['Homes', 'ACS'],
     ['Longitude', 'Tract center'],
     ['Latitude', 'Tract center'],
   ];
+  const pm = HEADLINE.permit_model;
   return (
-    <Frame n={n} total={total} label="Step 5 · Machine learning" title="Where will housing grow?" how="scikit-learn. Trained on 80% of counties, tested on the 20% it never saw (GroupKFold)." note="No ADU permit data exists, so the model predicts housing growth." next="Next: the model’s map">
+    <Frame n={n} total={total} label="Step 5 · Machine learning" title="Where will new homes be built?" how={`scikit-learn. ${pm?.trials ?? 30} trials: 6 variable sets × 5 models. Picked on 2015-19 with whole counties held out. Tested once on 2020-24.`} note="Building permits are real counts, so the model predicts homes permitted per 1,000 homes a year." next="Next: the model’s map">
       <div className={cx('grid h-full gap-x-8 gap-y-6', portrait ? 'grid-rows-[1fr_auto]' : 'grid-cols-[1.05fr_0.95fr] items-center')}>
         <div className="h-full min-h-0">
-          <Figure src="model_simple.png" alt="Four models ranked by average error with whole counties held out: gradient boosting, random forest, simple guess, ridge" />
+          <Figure src="model_simple.png" alt={`Forward test R2 by town: old model 0.02, old variables with the permit target ${pm?.old_features_town_r2}, past permits alone ${pm?.baseline_town_r2}, new model ${pm?.test_town_r2}`} />
         </div>
         <div className="space-y-5">
           <div>
-            <Head>10 variables per tract</Head>
+            <Head>Random forest, 10 variables per tract</Head>
             <ol className="mt-3 grid grid-cols-2 gap-1.5">
               {vars.map(([k, src]) => (
                 <li key={k} className="flex items-baseline justify-between gap-2 rounded-[6px] bg-white/[0.07] px-3 py-1.5">
@@ -429,10 +431,12 @@ export function ModelSlide({ portrait, n, total }: SlideProps) {
 // ------------------------------------------------------------------ Step 5. The model's map
 
 export function GrowthMapSlide({ n, total }: SlideProps) {
+  const pm = HEADLINE.permit_model;
+  const homes = pm ? `About ${pm.new_homes_per_year.toLocaleString('en-US')} new homes a year statewide (${pm.actual_new_homes_per_year_2020_24.toLocaleString('en-US')} in 2020-24).` : '';
   return (
-    <Frame n={n} total={total} label="Step 5 · The model’s answer" title="Housing is expected to grow in the southeast" how="Gradient boosting predictions for all 3,445 tracts." note="Green: fast growth expected. Red: shrinking." next="Next: where all three meet">
+    <Frame n={n} total={total} label="Step 5 · The model’s answer" title="New homes go to the suburban edge" how="Random forest predictions for all 3,445 tracts, 2025-29." note={`Darker green: more new homes a year per 1,000 homes. ${homes}`} next="Next: where all three meet">
       <div className="h-full min-h-0">
-        <Figure src="growth_simple.png" alt="Map of predicted 10-year growth in homes for every Pennsylvania tract: fast in the southeast and around Pittsburgh, shrinking in most rural tracts" />
+        <Figure src="growth_simple.png" alt="Map of predicted new homes a year per 1,000 homes for every Pennsylvania tract: fastest north of Pittsburgh, around State College, from Harrisburg to Lancaster and in Chester County" />
       </div>
     </Frame>
   );
@@ -440,19 +444,22 @@ export function GrowthMapSlide({ n, total }: SlideProps) {
 
 // ------------------------------------------------------------------ Conclusion
 
+/** 843 -> "800", 4213 -> "4,200" */
+const about = (v: number) => (Math.round(v / 100) * 100).toLocaleString('en-US');
+
 export function FindingsSlide({ portrait, n, total }: SlideProps) {
   const f = [
     { v: '0.95% → 0.31%', k: 'Demand is slowing', why: 'Job growth a year fell by two thirds after 2019.', c: BLUE },
     { v: '1 in 10', k: 'Rent decides where it pays', why: '356 tracts, mostly around Philadelphia.', c: GOLD },
     { v: '93 tracts', k: 'All three line up in few places', why: 'Demand, payoff and room meet mostly in the Philadelphia suburbs.', c: MINT },
-    { v: '~700 → ~4,100', k: 'A statewide rule helps a lot', why: 'About 6 times more ADUs by 2031 under a rule like HB 2186.', c: ROSE },
+    { v: `~${about(HEADLINE.adus_by_2031.current.mid)} → ~${about(HEADLINE.adus_by_2031.hb2186.mid)}`, k: 'A statewide rule helps a lot', why: `About ${Math.round(HEADLINE.adus_by_2031.hb2186.mid / HEADLINE.adus_by_2031.current.mid)} times more ADUs by 2031 under a rule like HB 2186.`, c: ROSE },
   ];
   const limits = [
     'Build cost is a guess, and it moves the answer most',
     'Tract survey numbers are noisy',
     'Room is measured in only 2 cities',
-    'The model explains only part of growth',
-    'ADUs by 2031 is a scenario, not a forecast',
+    'Most of the model’s skill is past permits',
+    'How many ADUs rests on stated settings',
   ];
   return (
     <Frame n={n} total={total} label="Conclusion" title="Legal is not enough: rent and cost decide" note="Estimates, not legal advice. HB 2186 is not law.">

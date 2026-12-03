@@ -33,7 +33,8 @@ House Bill 2186 would allow a small backyard home (an ADU) on every home lot in 
 - An ADU pays off in about 1 tract in 10 (356 tracts), mostly around Philadelphia.
 - With realistic financing, that drops to 173 tracts.
 - Demand, payoff and room all line up in only 93 tracts, mostly in the Philadelphia suburbs.
-- By 2031: about 700 ADUs under today's rules, about 4,100 under HB 2186.
+- Building permits can be forecast: a model picked on 2015-19 explains 49% of where towns built in 2020-24 (past permits alone: 44%). The older survey-based growth model scored 2%, because its target was mostly a Census correction.
+- By 2031: about 800 ADUs under today's rules, about 4,200 under HB 2186. The permit model decides where they go.
 
 ## Data
 

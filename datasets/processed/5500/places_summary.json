@@ -4,29 +4,29 @@
   "status_pop_share": {
     "by_right": 0.052,
     "no_zoning": 0.0497,
-    "limited": 0.3155,
-    "not_addressed": 0.1433,
+    "limited": 0.3166,
+    "not_addressed": 0.1421,
     "prohibited": 0.008,
     "unknown": 0.4317
   },
   "status_places": {
     "by_right": 15,
     "no_zoning": 527,
-    "limited": 142,
-    "not_addressed": 94,
+    "limited": 143,
+    "not_addressed": 93,
     "prohibited": 3,
     "unknown": 1791
   },
   "tier_pop_share": {
-    "verified": 0.4743,
-    "drafted": 0.0341,
+    "verified": 0.4974,
+    "drafted": 0.0111,
     "reported": 0.0599,
     "text_search": 0.0078,
     "baseline": 0.4239
   },
   "tier_places": {
-    "verified": 203,
-    "drafted": 24,
+    "verified": 217,
+    "drafted": 10,
     "reported": 554,
     "text_search": 52,
     "baseline": 1739
@@ -40,13 +40,13 @@
   "legal_pays_room": {
     "today": {
       "lots_room_mid_all": 2890096.0,
-      "lots_room_mid_legal": 444934.80213986314,
-      "lots_room_mid_legal_pays_yes_maybe": 85163.61433928467,
+      "lots_room_mid_legal": 447769.15881919756,
+      "lots_room_mid_legal_pays_yes_maybe": 87048.62063509147,
       "lots_room_mid_legal_pays_yes": 22319.997637877077,
-      "lots_room_low_legal_pays_yes_maybe": 44917.37757679429,
-      "lots_room_high_legal_pays_yes_maybe": 113025.16808062528,
-      "pop_legal": 1841735.2985177082,
-      "pop_legal_pays_yes_maybe": 502237.85895562207,
+      "lots_room_low_legal_pays_yes_maybe": 45778.38058051891,
+      "lots_room_high_legal_pays_yes_maybe": 115377.17769254406,
+      "pop_legal": 1857194.6047757443,
+      "pop_legal_pays_yes_maybe": 510075.9330154562,
       "pop_all": 13018639.0
     },
     "hb2186": {
@@ -63,8 +63,8 @@
   },
   "forecast_alt": {
     "mid_current_rules": {
-      "saved": 710.630419772093,
-      "places_table": 935.766725712668
+      "saved": 843.9585053168786,
+      "places_table": 1155.583222715026
     },
     "rebuild_matches_saved": true
   }
