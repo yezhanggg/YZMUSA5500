@@ -1,0 +1,71 @@
+{
+  "built_from": "processed/places/pa_places.csv (built in the MUSA 6950 repo)",
+  "pop_total": 13060017.0,
+  "status_pop_share": {
+    "by_right": 0.052,
+    "no_zoning": 0.0497,
+    "limited": 0.3155,
+    "not_addressed": 0.1433,
+    "prohibited": 0.008,
+    "unknown": 0.4317
+  },
+  "status_places": {
+    "by_right": 15,
+    "no_zoning": 527,
+    "limited": 142,
+    "not_addressed": 94,
+    "prohibited": 3,
+    "unknown": 1791
+  },
+  "tier_pop_share": {
+    "verified": 0.4743,
+    "drafted": 0.0341,
+    "reported": 0.0599,
+    "text_search": 0.0078,
+    "baseline": 0.4239
+  },
+  "tier_places": {
+    "verified": 203,
+    "drafted": 24,
+    "reported": 554,
+    "text_search": 52,
+    "baseline": 1739
+  },
+  "known_status_pop_share": 0.5683472693795115,
+  "scenario_by_right_or_no_zoning_pop_share": {
+    "today": 0.10164037305617596,
+    "hb2186": 1.0,
+    "sb1346": 0.8794579670148974
+  },
+  "legal_pays_room": {
+    "today": {
+      "lots_room_mid_all": 2890096.0,
+      "lots_room_mid_legal": 444934.80213986314,
+      "lots_room_mid_legal_pays_yes_maybe": 85163.61433928467,
+      "lots_room_mid_legal_pays_yes": 22319.997637877077,
+      "lots_room_low_legal_pays_yes_maybe": 44917.37757679429,
+      "lots_room_high_legal_pays_yes_maybe": 113025.16808062528,
+      "pop_legal": 1841735.2985177082,
+      "pop_legal_pays_yes_maybe": 502237.85895562207,
+      "pop_all": 13018639.0
+    },
+    "hb2186": {
+      "lots_room_mid_all": 2890096.0,
+      "lots_room_mid_legal": 2890096.0,
+      "lots_room_mid_legal_pays_yes_maybe": 898402.0,
+      "lots_room_mid_legal_pays_yes": 266007.0,
+      "lots_room_low_legal_pays_yes_maybe": 448353.0,
+      "lots_room_high_legal_pays_yes_maybe": 1190641.0,
+      "pop_legal": 13018639.0,
+      "pop_legal_pays_yes_maybe": 5216487.0,
+      "pop_all": 13018639.0
+    }
+  },
+  "forecast_alt": {
+    "mid_current_rules": {
+      "saved": 710.630419772093,
+      "places_table": 935.766725712668
+    },
+    "rebuild_matches_saved": true
+  }
+}

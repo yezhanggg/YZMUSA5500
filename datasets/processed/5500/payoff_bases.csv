@@ -1,0 +1,5 @@
+rent_basis,label,tracts,median,median_ratio_to_headline,corr_with_headline
+rent_b1,"1-bedroom, tract median x county B25031 ratio (headline, same as the tool)",3445,956.0,1.0,0.9999999999999999
+rent_b1_tract,"1-bedroom, raw tract B25031 median",2146,906.0,1.035574804852533,0.8792835633105381
+safmr_1br,"1-bedroom, HUD SAFMR FY2026 by ZIP",3445,1178.0100314198858,1.2490289115648205,0.779566891049766
+median_rent_all,"All units, tract median B25064 (first report)",3261,1149.0,1.2163682864450127,0.9879805509063069

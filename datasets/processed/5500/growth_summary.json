@@ -1,0 +1,169 @@
+{
+  "windows": {
+    "before": "ACS 2010-14 to 2015-19 (midpoints 2012 to 2017)",
+    "after": "ACS 2015-19 to 2020-24 (midpoints 2017 to 2022)",
+    "jobs_before": "LODES 2010 to 2019",
+    "jobs_after": "LODES 2019 to 2024"
+  },
+  "statewide": {
+    "pop": {
+      "before": 0.0005136455383421001,
+      "after": 0.0035259750129055245,
+      "change": 0.0030123294745634244
+    },
+    "units": {
+      "before": 0.004086680160026779,
+      "after": 0.003943195853653325,
+      "change": -0.00014348430637345366
+    },
+    "jobs": {
+      "before": 0.00945631205515407,
+      "after": 0.003097176142875302,
+      "change": -0.006359135912278768
+    },
+    "rent (median tract, real)": {
+      "before": 0.007584006596579984,
+      "after": 0.004076817961105927,
+      "change": -0.0035071886354740567
+    }
+  },
+  "share_sped_up": {
+    "pop": {
+      "share_sped_up": 0.5425253991291727,
+      "tracts_with_data": 3407.0
+    },
+    "units": {
+      "share_sped_up": 0.4795355587808418,
+      "tracts_with_data": 3385.0
+    },
+    "jobs": {
+      "share_sped_up": 0.42002902757619737,
+      "tracts_with_data": 3370.0
+    },
+    "rent": {
+      "share_sped_up": 0.43454281567489117,
+      "tracts_with_data": 3214.0
+    }
+  },
+  "moe": [
+    {
+      "measure": "pop",
+      "part": "before",
+      "tracts": 3445,
+      "share_within_moe": 0.7195936139332366
+    },
+    {
+      "measure": "pop",
+      "part": "after",
+      "tracts": 3445,
+      "share_within_moe": 0.6862119013062409
+    },
+    {
+      "measure": "pop",
+      "part": "change",
+      "tracts": 3407,
+      "share_within_moe": 0.7135309656589375
+    },
+    {
+      "measure": "units",
+      "part": "before",
+      "tracts": 3445,
+      "share_within_moe": 0.7846153846153846
+    },
+    {
+      "measure": "units",
+      "part": "after",
+      "tracts": 3445,
+      "share_within_moe": 0.7158200290275762
+    },
+    {
+      "measure": "units",
+      "part": "change",
+      "tracts": 3385,
+      "share_within_moe": 0.7542097488921713
+    },
+    {
+      "measure": "rent",
+      "part": "before",
+      "tracts": 3294,
+      "share_within_moe": 0.8093503339404978
+    },
+    {
+      "measure": "rent",
+      "part": "after",
+      "tracts": 3218,
+      "share_within_moe": 0.8008079552517091
+    },
+    {
+      "measure": "rent",
+      "part": "change",
+      "tracts": 3180,
+      "share_within_moe": 0.8493710691823899
+    }
+  ],
+  "inflation": [
+    {
+      "window": "2010-14",
+      "measure": "median_rent",
+      "nominal": 820.0,
+      "dollars_2024": 1086.547800081103,
+      "cpi_factor": 1.325058292781833
+    },
+    {
+      "window": "2010-14",
+      "measure": "median_value",
+      "nominal": 153000.0,
+      "dollars_2024": 202733.91879562047,
+      "cpi_factor": 1.325058292781833
+    },
+    {
+      "window": "2010-14",
+      "measure": "median_income",
+      "nominal": 52083.0,
+      "dollars_2024": 69013.01106295621,
+      "cpi_factor": 1.325058292781833
+    },
+    {
+      "window": "2015-19",
+      "measure": "median_rent",
+      "nominal": 917.0,
+      "dollars_2024": 1125.1513277555473,
+      "cpi_factor": 1.2269916333212076
+    },
+    {
+      "window": "2015-19",
+      "measure": "median_value",
+      "nominal": 163400.0,
+      "dollars_2024": 200490.43288468532,
+      "cpi_factor": 1.2269916333212076
+    },
+    {
+      "window": "2015-19",
+      "measure": "median_income",
+      "nominal": 60016.0,
+      "dollars_2024": 73639.12986540559,
+      "cpi_factor": 1.2269916333212076
+    },
+    {
+      "window": "2020-24",
+      "measure": "median_rent",
+      "nominal": 1149.0,
+      "dollars_2024": 1149.0,
+      "cpi_factor": 1.0
+    },
+    {
+      "window": "2020-24",
+      "measure": "median_value",
+      "nominal": 230200.0,
+      "dollars_2024": 230200.0,
+      "cpi_factor": 1.0
+    },
+    {
+      "window": "2020-24",
+      "measure": "median_income",
+      "nominal": 74844.0,
+      "dollars_2024": 74844.0,
+      "cpi_factor": 1.0
+    }
+  ]
+}

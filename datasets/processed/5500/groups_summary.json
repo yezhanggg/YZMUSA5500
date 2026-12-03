@@ -1,0 +1,20 @@
+{
+  "k": 7,
+  "method": "kmeans",
+  "tracts": 3163,
+  "no_data": 282,
+  "silhouette": 0.13565495006622774,
+  "davies_bouldin": 1.5795388036834903,
+  "ari_bootstrap": 0.9137321305679121,
+  "ari_seeds": 0.9543591382621571,
+  "counts": {
+    "Steady: close to the state median": 1001,
+    "Steady: people grew fast before 2019": 490,
+    "Steady: rents rose fast after 2019": 478,
+    "Shrinking: jobs grew fast before 2019": 433,
+    "Steady: rents rose fast before 2019": 404,
+    "Not enough data": 282,
+    "Growing: jobs jumped after 2019": 265,
+    "Growing: population jump after 2019": 92
+  }
+}

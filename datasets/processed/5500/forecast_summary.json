@@ -1,0 +1,93 @@
+{
+  "model": "gradient_boosting",
+  "use_migration": false,
+  "migration_gain_r2": 0.006407986391154696,
+  "training_tracts": 3394,
+  "target_median_growth": 0.013136399797402092,
+  "conformal_halfwidth_log": 0.20395700032514597,
+  "conformal_coverage_mean": 0.8983758532574428,
+  "conformal_coverage_min": 0.8455882352941176,
+  "quantile_gb": {
+    "coverage": 0.7613435474366529,
+    "median_width": 0.1704560037064319
+  },
+  "top4": [
+    "log_units",
+    "log_workers",
+    "units_per_km2",
+    "dev_share"
+  ],
+  "totals": {
+    "current": {
+      "by_2031.low": 257.1485459358003,
+      "by_2031.mid": 710.630419772093,
+      "by_2031.high": 1960.61421571646,
+      "per_year.low": 51.429709187160064,
+      "per_year.mid": 142.1260839544186,
+      "per_year.high": 392.122843143292,
+      "per_100k_per_year.low": 0.39504674173053006,
+      "per_100k_per_year.mid": 1.0917123053678546,
+      "per_100k_per_year.high": 3.012011033897568
+    },
+    "hb2186": {
+      "by_2031.low": 1860.2411503909432,
+      "by_2031.mid": 4094.9820920164107,
+      "by_2031.high": 8561.65282777631,
+      "per_year.low": 372.0482300781886,
+      "per_year.mid": 818.9964184032822,
+      "per_year.high": 1712.330565555262,
+      "per_100k_per_year.low": 2.857812019199462,
+      "per_100k_per_year.mid": 6.29095267487855,
+      "per_100k_per_year.high": 13.152915335890809
+    },
+    "sb1346": {
+      "by_2031.low": 1830.8816423679475,
+      "by_2031.mid": 4033.3171389409013,
+      "by_2031.high": 8442.56706819324,
+      "per_year.low": 366.1763284735895,
+      "per_year.mid": 806.6634277881802,
+      "per_year.high": 1688.5134136386482,
+      "per_100k_per_year.low": 2.8127082137663506,
+      "per_100k_per_year.mid": 6.196219342038598,
+      "per_100k_per_year.high": 12.96996877813916
+    }
+  },
+  "pa_pop_2024": 13018639.0,
+  "room_source": "room_tract.csv (measured in Philadelphia and Pittsburgh, modelled elsewhere)",
+  "legal_source": "town_legal_class.csv (shared/rules town files, unknown elsewhere)",
+  "totals_old_inputs": {
+    "current": {
+      "by_2031.low": 114.43212409023053,
+      "by_2031.mid": 435.91999532317175,
+      "by_2031.high": 1526.6241979570016,
+      "per_year.low": 22.886424818046105,
+      "per_year.mid": 87.18399906463435,
+      "per_year.high": 305.3248395914003,
+      "per_100k_per_year.low": 0.17579736881901484,
+      "per_100k_per_year.mid": 0.6696859715108034,
+      "per_100k_per_year.high": 2.3452900075914256
+    },
+    "hb2186": {
+      "by_2031.low": 1758.27751055847,
+      "by_2031.mid": 3888.554437990307,
+      "by_2031.high": 8194.26237266236,
+      "per_year.low": 351.65550211169403,
+      "per_year.mid": 777.7108875980614,
+      "per_year.high": 1638.8524745324721,
+      "per_100k_per_year.low": 2.701169470262552,
+      "per_100k_per_year.mid": 5.973826354644763,
+      "per_100k_per_year.high": 12.588508480283325
+    },
+    "sb1346": {
+      "by_2031.low": 1717.321531198667,
+      "by_2031.mid": 3802.532950729496,
+      "by_2031.high": 8028.139905361118,
+      "per_year.low": 343.4643062397334,
+      "per_year.mid": 760.5065901458992,
+      "per_year.high": 1605.6279810722235,
+      "per_100k_per_year.low": 2.6382504825560753,
+      "per_100k_per_year.mid": 5.841675079444934,
+      "per_100k_per_year.high": 12.333301361780011
+    }
+  }
+}

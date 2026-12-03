@@ -2,10 +2,20 @@
 
 Ye Zhang. MUSA 5500 Geospatial Data Science in Python, Fall 2026.
 
-**Website (GitHub Pages):** https://yezhanggg.github.io/YZMUSA5500/
-**Mirror (Vercel):** https://musa5500.vercel.app/
+## Where to look
 
-The site has four pages. A menu pill at the top leads to every page, and its Report link opens the Quarto write-up. **Home** is one screen: an interactive map of every tract by the payoff test fills the left, and the question and the map's controls sit on the right. Pick a build cost and the tracts recolor, point at one for its rent, click a county for its numbers (data from `web/build_home_map.py`). **Slides** has the House Bill and the method (9 slides on a turning ring). **Tool** is the interactive map. **Code** shows the analysis notebook the way the course lab pages show one: prose, each code cell with its outputs right below it (tables, figures, Altair charts, folium maps) and an "On this page" list of its parts. Quarto renders it (`web/render_notebooks.py`). The maps and charts load only when they scroll into view.
+| What | Where |
+|---|---|
+| **Website** | https://yezhanggg.github.io/YZMUSA5500/ (GitHub Pages). Copy on Vercel: https://musa5500.vercel.app/ |
+| **Notebook** (the whole analysis) | [`notebooks/adu_analysis.ipynb`](notebooks/adu_analysis.ipynb). The same notebook in four parts: [`01_trends`](notebooks/01_trends.ipynb), [`02_groups`](notebooks/02_groups.ipynb), [`03_land_access`](notebooks/03_land_access.ipynb), [`04_payoff_forecast`](notebooks/04_payoff_forecast.ipynb) |
+| **Data collection code** | [`get_data.py`](get_data.py) downloads every source (Census API, LODES, permits, IRS, Freddie Mac, NLCD land cover, OpenStreetMap). [`shared/get_boundaries.py`](shared/get_boundaries.py) gets the tract, town and county boundaries |
+| **Analysis code** | [`pipeline/`](pipeline) (the Python modules the notebook calls) and [`shared/`](shared) (costs, rates and town rule files) |
+| **Datasets** | [`datasets/`](datasets). The tables the analysis builds and its results, with a list of every file |
+| **Figures** | [`docs/figures/`](docs/figures) |
+| **Website code** | [`web/`](web) (React + Vite) |
+| **Tests** | [`tests/`](tests) (pytest) |
+
+The website has four pages, linked from the menu at the top. **Home** is the start page. **Slides** has the bill and the method. **Tool** is the interactive map. **Code** shows the analysis notebook with each code cell and its outputs (tables, figures, Altair charts, folium maps). Quarto renders it (`web/render_notebooks.py`).
 
 ## What this project is
 
@@ -50,16 +60,22 @@ Methods: tract crosswalks and margin-of-error checks, clustering (K-means, Gauss
 ## Repository
 
 ```
-get_data.py     downloads every source
-notebooks/      adu_analysis.ipynb (the whole analysis), built from the four parts 01 to 04
-pipeline/       tested Python modules behind each notebook step
+README.md       this file
+notebooks/      the analysis: adu_analysis.ipynb (all of it) and the four parts 01 to 04
+get_data.py     downloads every data source
+pipeline/       Python modules behind each notebook step
 shared/         assumptions.json (every cost and rate) and the town rule files
+datasets/       the processed tables and results (raw downloads are too big for GitHub)
 tests/          pytest
-docs/           proposal, report, methods, results, talk
+docs/           methods, results, data notes, figures, talk slides
+figures/        an interactive tract chart saved from the notebook
+writeup/        Quarto pages for collection, analysis, visualization and results
 web/            the website (React + Vite)
 ```
 
 ## Run it
+
+To look at the results without downloading anything, use the tables in `datasets/` (see [`datasets/README.md`](datasets/README.md)). To rebuild everything from the raw data:
 
 ```bash
 pip install -r requirements.txt

@@ -1,0 +1,66 @@
+{
+  "what": "Separate 2031 run. Same tract inputs and factors as the saved forecast (forecast_tract_inputs.csv, room_tract.csv). Only the town legal classes change: they come from pa_places (rule files as before, plus no-zoning places counted as by right and reported inventory statuses). Not adopted: forecast_summary.json and town_legal_class.csv are unchanged.",
+  "rebuild_matches_saved": true,
+  "class_factors": {
+    "by_right": {
+      "low": 1.0,
+      "mid": 1.0,
+      "high": 1.0
+    },
+    "discretionary": {
+      "low": 0.02,
+      "mid": 0.05,
+      "high": 0.1
+    },
+    "family_only": {
+      "low": 0.02,
+      "mid": 0.05,
+      "high": 0.1
+    },
+    "conversion_only": {
+      "low": 0.02,
+      "mid": 0.05,
+      "high": 0.1
+    },
+    "none": {
+      "low": 0.0,
+      "mid": 0.005,
+      "high": 0.01
+    },
+    "unknown": {
+      "low": 0.02,
+      "mid": 0.05,
+      "high": 0.1
+    }
+  },
+  "mid_by_2031_current_rules": {
+    "saved": 710.630419772093,
+    "places_table": 935.766725712668
+  },
+  "mid_by_class_current_rules_places_table": {
+    "by_right": 696.9,
+    "conversion_only": 10.4,
+    "discretionary": 9.1,
+    "family_only": 63.9,
+    "none": 6.0,
+    "unknown": 149.6
+  },
+  "mid_by_class_current_rules_rebuilt": {
+    "by_right": 458.7,
+    "conversion_only": 10.0,
+    "discretionary": 7.7,
+    "family_only": 62.8,
+    "none": 5.8,
+    "unknown": 165.6
+  },
+  "classes_places_table": {
+    "unknown": 1791,
+    "by_right": 566,
+    "none": 98,
+    "family_only": 85,
+    "discretionary": 26,
+    "conversion_only": 6
+  },
+  "mid_by_2031_current_rules_no_zoning_only": 928.5146138441103,
+  "note_no_zoning_only": "Rule files plus the no-zoning places only (inventory statuses left unknown), to split the difference between the two sources"
+}

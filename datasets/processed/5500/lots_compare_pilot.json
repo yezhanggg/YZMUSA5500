@@ -1,0 +1,31 @@
+{
+  "lots": {
+    "matched_lots": 25367,
+    "share_fit_old_raster": 0.48551267394646586,
+    "share_fit_new_vector": 0.3951196436314897,
+    "agree": 0.7917372964875626,
+    "old_yes_new_no": 0.14932786691370678,
+    "old_no_new_yes": 0.05893483659873063,
+    "single_family_detached_share_of_matched": 0.9597114361177909,
+    "pilot_lots_philadelphia": 26269
+  },
+  "tracts": {
+    "tracts": 385,
+    "corr_count_old_fit_vs_new_fit600_state": 0.7242002536953773,
+    "mean_diff_count_new_minus_old": -26.366233766233766,
+    "corr_share_old_vs_new_sfd": 0.031312588046320124,
+    "old_share_sd": 0.004834730198340759,
+    "new_sfd_share_sd": 0.31816605030147993,
+    "mean_old_share": 0.7195108910891089,
+    "mean_new_sfd_share": 0.3650056105610561,
+    "mean_diff_share_new_minus_old": -0.35450528052805286,
+    "tracts_with_sfd": 303,
+    "sum_old_lots_total_acs_sfd": 63206.0,
+    "sum_new_sfd_lots": 26949.0,
+    "sum_new_lots": 459998.0,
+    "sum_old_lots_fit": 45469.0,
+    "sum_new_sfd_fit600_state_reform": 14435.0,
+    "sum_new_fit600_state_reform": 35318.0,
+    "sum_new_room600_today_setbacks": 22257.0
+  }
+}

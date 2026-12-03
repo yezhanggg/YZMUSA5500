@@ -1,0 +1,66 @@
+{
+  "rent_basis": "rent_b1",
+  "rate": 0.0653,
+  "rate_now": 0.0718,
+  "build_cost": {
+    "low": 120749.99999999999,
+    "mid": 172500.0,
+    "high": 206999.99999999997
+  },
+  "monthly_payment": {
+    "low": 765.6060346651625,
+    "mid": 1093.722906664518,
+    "high": 1312.4674879974216
+  },
+  "breakeven_rent": {
+    "low": 1093.722906664518,
+    "mid": 1562.4612952350258,
+    "high": 1874.953554282031
+  },
+  "tracts_with_rent": 3445,
+  "tracts": 3445,
+  "share_yes": 0.10333817126269956,
+  "share_maybe": 0.26037735849056604,
+  "share_no": 0.6362844702467344,
+  "count": {
+    "no": 2192,
+    "maybe": 897,
+    "yes": 356
+  },
+  "pop_share": {
+    "yes": 0.11590551055298484,
+    "maybe": 0.28478821787746017,
+    "no": 0.599306271569555
+  },
+  "share_yes_all_units": 0.20331186752529898,
+  "share_yes_safmr": 0.16545718432510886,
+  "share_yes_rate_now": 0.07343976777939042,
+  "safmr_tract_coverage": 1.0,
+  "checks": {
+    "headline": {
+      "yes": 356,
+      "maybe": 897,
+      "no": 2192
+    },
+    "philadelphia_cost": {
+      "yes": 328,
+      "maybe": 888,
+      "no": 2229
+    },
+    "septic": {
+      "yes": 346,
+      "maybe": 852,
+      "no": 2247
+    },
+    "realistic_financing": {
+      "yes": 173,
+      "maybe": 627,
+      "no": 2645
+    },
+    "all": {
+      "yes": 159,
+      "maybe": 563,
+      "no": 2723
+    }
+  }
+}

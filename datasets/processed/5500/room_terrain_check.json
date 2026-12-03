@@ -1,0 +1,24 @@
+{
+  "philadelphia": {
+    "lots": 459998,
+    "room600": 35318,
+    "share_room600": 0.07677859468954212,
+    "room_flood": 262,
+    "room_steep_slope": 6568,
+    "room_landslide": 0,
+    "room_any_flag": 6821,
+    "share_of_room_flagged": 0.19313098136927345,
+    "share_room600_unflagged": 0.06195026934899717
+  },
+  "pittsburgh": {
+    "lots": 92081,
+    "room600": 42675,
+    "share_room600": 0.46345065757322357,
+    "room_flood": 144,
+    "room_steep_slope": 14564,
+    "room_landslide": 5843,
+    "room_any_flag": 16254,
+    "share_of_room_flagged": 0.3808787346221441,
+    "share_room600_unflagged": 0.2869321575569336
+  }
+}
