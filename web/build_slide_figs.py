@@ -77,13 +77,13 @@ def developed_simple(g: gpd.GeoDataFrame) -> None:
     share_names = ["Under 25%", "25 to 50%", "50 to 90%", "Over 90%"]
     share_cols = dict(zip(share_names, ["#eeece6", "#c3c7c4", "#7d8784", "#2f3a38"]))
     x["share"] = pd.cut(x.dev_2025, [-1, 0.25, 0.5, 0.9, 2], labels=share_names).astype(str)
-    gain_names = ["Under 1 point", "1 to 5 points", "5 to 10 points", "Over 10 points"]
+    gain_names = ["Under 1%", "1 to 5%", "5 to 10%", "Over 10%"]  # share of the tract's land newly developed
     gain_cols = dict(zip(gain_names, ["#f4eee9", "#f0b9a6", "#d9694f", "#9e2a1c"]))
     x["gain"] = pd.cut(x.dev_change_10_25, [-1, 0.01, 0.05, 0.10, 2], labels=gain_names).astype(str)
     fig, axes = plt.subplots(1, 2, figsize=(16, 5.6))
     for ax, col, names, cols, title in [
         (axes[0], "share", share_names, share_cols, "Developed land, 2025"),
-        (axes[1], "gain", gain_names, gain_cols, "New developed land since 2010"),
+        (axes[1], "gain", gain_names, gain_cols, "Land newly developed since 2010"),
     ]:
         x.plot(ax=ax, color=x[col].map(cols).fillna(NONE), linewidth=0)
         ax.set_axis_off()

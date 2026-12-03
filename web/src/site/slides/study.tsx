@@ -82,9 +82,10 @@ function MiniHouse() {
 }
 
 /** One beat of the story: a label, one picture or number, one bold line, one quiet line. */
-function Beat({ label, visual, line, quiet, first, portrait }: { label: string; visual: ReactNode; line: string; quiet: string; first?: boolean; portrait: boolean }) {
+function Beat({ label, visual, line, quiet, first, last, portrait }: { label: string; visual: ReactNode; line: string; quiet: string; first?: boolean; last?: boolean; portrait: boolean }) {
+  // Room on both sides of each divider line, so no text or bar touches it.
   return (
-    <section className={cx('flex flex-col', !first && !portrait && 'pl-10')}>
+    <section className={cx('flex min-w-0 flex-col', !portrait && (first ? 'pr-9' : last ? 'pl-9' : 'px-9'))}>
       <Head>{label}</Head>
       <div className="mt-4 flex h-[92px] flex-col justify-end">{visual}</div>
       <p className="mt-4 text-[21px] font-semibold leading-snug text-white">{line}</p>
@@ -104,7 +105,7 @@ export function PurposeSlide({ portrait, n, total }: SlideProps) {
   return (
     <Frame n={n} total={total} label="Purpose" title="ADU (Accessory Dwelling Unit)" note="My project checks all three for every one of Pennsylvania’s 3,445 census tracts.">
       <div className="flex h-full flex-col justify-center gap-9">
-        <div className={cx('grid gap-x-10 gap-y-8', portrait ? 'grid-cols-1' : 'grid-cols-3 divide-x divide-white/10')}>
+        <div className={cx('grid gap-y-8', portrait ? 'grid-cols-1' : 'grid-cols-3 divide-x divide-white/10')}>
           <Beat first portrait={portrait} label="What it is" visual={<MiniHouse />} line="A small second home on a house lot" quiet="A backyard cottage or a garage apartment" />
           <Beat
             portrait={portrait}
@@ -124,6 +125,7 @@ export function PurposeSlide({ portrait, n, total }: SlideProps) {
             quiet="Passed the House. The Senate never voted. Not law."
           />
           <Beat
+            last
             portrait={portrait}
             label="The catch"
             visual={<span className="text-[84px] font-semibold leading-[0.85] tracking-[-0.03em] tnum" style={{ color: ROSE }}>~10</span>}
@@ -331,9 +333,31 @@ export function PayoffSlide({ portrait, n, total }: SlideProps) {
 // ------------------------------------------------------------------ Step 4. Lots with room
 
 export function RoomSlide({ portrait, n, total }: SlideProps) {
+  const methods: [string, string, string][] = [
+    ['1', 'Measured: Philadelphia and Pittsburgh', 'Vector GIS test on every lot: does a 600 sq ft box fit after the house and 4 ft setbacks?'],
+    ['2', 'Modelled: the rest of the state', 'Ridge regression trained on the two cities, using density, home types and developed land'],
+  ];
   return (
-    <Frame n={n} total={total} label="Step 4 · Lots with room" title="The yard also needs space" how="Vector GIS parcel test in 2 cities. Ridge regression for the rest." note="Room = a 600 sq ft unit fits under HB 2186 setbacks." next="Next: where housing grows">
-      <div className={split(portrait, 'grid-cols-[1.1fr_0.9fr]')}>
+    <Frame n={n} total={total} label="Step 4 · Lots with room" title="The yard also needs space" note="Room = a 600 sq ft unit fits under HB 2186 setbacks." next="Next: where housing grows">
+      <div className={split(portrait, 'grid-cols-[1fr_1fr]')}>
+        <div>
+          <Head>How</Head>
+          <ol className="mt-4 space-y-5">
+            {methods.map(([k, t, d]) => (
+              <li key={k} className="flex gap-4">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/10 text-[16px] font-semibold text-white tnum">{k}</span>
+                <div>
+                  <p className="text-[20px] font-semibold text-white">{t}</p>
+                  <p className="mt-1 text-[16px] leading-snug text-white/65">{d}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-6 border-l-4 pl-4" style={{ borderColor: GOLD }}>
+            <p className="text-[18px] font-semibold text-white">Test: trained on one city, tested on the other</p>
+            <p className="mt-1 text-[16px] text-white/60">Much closer than a simple average</p>
+          </div>
+        </div>
         <div>
           <Head>Lots with room, measured</Head>
           <div className="mt-5">
@@ -346,15 +370,10 @@ export function RoomSlide({ portrait, n, total }: SlideProps) {
               ]}
             />
           </div>
-          <div className="mt-8 border-l-4 pl-5" style={{ borderColor: GOLD }}>
+          <div className="mt-8 border-l-4 pl-5" style={{ borderColor: MINT }}>
             <div className="text-[44px] font-semibold leading-none text-white tnum">~2.9 M lots</div>
             <div className="mt-2 text-[18px] text-white/60">with room statewide, estimated (1.5 to 3.6 M)</div>
           </div>
-        </div>
-        <div>
-          <Head>Test</Head>
-          <p className="mt-3 text-[22px] leading-snug text-white/85">Trained on one city, tested on the other</p>
-          <p className="mt-2 text-[18px] leading-snug text-white/60">Much closer than a simple average</p>
         </div>
       </div>
     </Frame>
@@ -385,7 +404,7 @@ export function ModelSlide({ portrait, n, total }: SlideProps) {
         </div>
         <div className="space-y-5">
           <div>
-            <Head>10 variables per tract, from 2010</Head>
+            <Head>10 variables per tract</Head>
             <ol className="mt-3 grid grid-cols-2 gap-1.5">
               {vars.map(([k, src]) => (
                 <li key={k} className="flex items-baseline justify-between gap-2 rounded-[6px] bg-white/[0.07] px-3 py-1.5">
