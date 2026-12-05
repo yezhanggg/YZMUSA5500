@@ -28,8 +28,8 @@ website:
       - href: results.qmd
         text: 4. Results
     right:
-      - href: ../index.html
-        text: Website
+      - href: ../index.html#/notebooks
+        text: "← Back to Code"
       - icon: github
         href: https://github.com/yezhanggg/YZMUSA5500
         aria-label: Code on GitHub
