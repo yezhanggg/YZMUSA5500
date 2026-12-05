@@ -313,6 +313,9 @@ function TitleBlock({ page }: { page: NotebookPage | null }) {
         <a href={RAW_FILE} download={`${NB.id}.ipynb`} className="tap inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-small font-semibold text-slate-800 ring-1 ring-slate-900/15 hover:bg-slate-50 hover:text-slate-900">
           <Download className="h-4 w-4" /> Download .ipynb
         </a>
+        <a href={asset('writeup/index.html')} className="tap inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-small font-semibold text-slate-800 ring-1 ring-slate-900/15 hover:bg-slate-50 hover:text-slate-900">
+          <Quarto className="h-4 w-4" /> Quarto site
+        </a>
         <a href={href('map')} className="tap inline-flex items-center gap-2 rounded-full px-3 py-2 text-small font-semibold text-violet-700 hover:text-violet-900">
           Open the tool →
         </a>
@@ -503,6 +506,18 @@ function Skeleton() {
         <div key={i} className="h-3.5 animate-pulse rounded bg-slate-100" style={{ width: `${w}%` }} />
       ))}
     </div>
+  );
+}
+
+/** The Quarto mark: a circle in four quarters. */
+function Quarto({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" className={className} aria-hidden>
+      <path d="M8 1a7 7 0 0 0-7 7h7z" fill="#75AADB" />
+      <path d="M8 1a7 7 0 0 1 7 7H8z" fill="#4D8BC9" />
+      <path d="M1 8a7 7 0 0 0 7 7V8z" fill="#4D8BC9" />
+      <path d="M15 8a7 7 0 0 1-7 7V8z" fill="#3A6FA8" />
+    </svg>
   );
 }
 
