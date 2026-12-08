@@ -15,12 +15,7 @@ The results are shown in four ways. Each one is built for a different reader.
 
 ## The tool
 
-The main output is an interactive map of every tract, town and county in Pennsylvania. Try it here, or [open it full screen](../index.html#/map).
-
-::: {.column-screen-inset}
-<iframe class="viz" src="../index.html#/map" height="680" loading="lazy" title="The interactive map"></iframe>
-<p class="viz-note">Live. Pick a layer on the left. Hover any place for its value. Click a place for its results.</p>
-:::
+The main output is an interactive map of every tract, town and county in Pennsylvania. It lives on the main site: [open the tool](../index.html#/map).
 
 What you can do on the map:
 
