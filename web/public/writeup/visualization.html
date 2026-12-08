@@ -169,7 +169,7 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<p>The results are shown in four ways. Each one is built for a different reader.</p>
+<p>The results are shown in a few ways, each for a different reader.</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 33%">
@@ -180,7 +180,7 @@ ul.task-list li input[type="checkbox"] {
 <tr class="header">
 <th>Where</th>
 <th>Built with</th>
-<th>For whom</th>
+<th>For</th>
 </tr>
 </thead>
 <tbody>
@@ -201,27 +201,27 @@ ul.task-list li input[type="checkbox"] {
 </tr>
 <tr class="even">
 <td>The slides</td>
-<td>The same website, as a 15-slide deck: purpose, data, the five steps and the results</td>
-<td>The class presentation</td>
+<td>The same website, as a 15-slide deck</td>
+<td>The class talk</td>
 </tr>
 <tr class="odd">
 <td>The home page</td>
-<td>A map of every tract, with random tracts lighting up (<code>web/build_home_map.py</code>)</td>
+<td>A map of every tract (<code>web/build_home_map.py</code>)</td>
 <td>Anyone landing on the site</td>
 </tr>
 </tbody>
 </table>
 <section id="the-tool" class="level2">
 <h2 class="anchored" data-anchor-id="the-tool">The tool</h2>
-<p>The main output is an interactive map of every tract, town and county in Pennsylvania. It lives on the main site: <a href="../index.html#/map">open the tool</a>.</p>
-<p>What you can do on the map:</p>
+<p>The main output is an interactive map of every tract, town and county in Pennsylvania: <a href="../index.html#/map">open the tool</a>.</p>
+<p>On the map you can:</p>
 <ul>
-<li><strong>Pick a layer.</strong> Pays Off comes first, then ADU Rules and Lots with Room. Then the growth layers: Jobs (a switch shows the job growth shift, after 2019 against before), People, Homes, Rent and Towns by Year. Last, ADUs by 2031. The trend groups and the tracts over time stay in the notebook.</li>
-<li><strong>Change the settings.</strong> The settings for the layer that is on sit right under it in the left panel: the ADU, build cost and loan rate for Pays Off, the rules, the years. The legend sits at the bottom right and only explains the colors.</li>
-<li><strong>Switch the rules.</strong> Compare today’s town rules with a statewide rule like HB 2186 or SB 1346, and map only what the bill adds.</li>
-<li><strong>Play the years.</strong> The Towns by Year layer steps from 2010 to 2025 with a Play button, for people or for new homes permitted.</li>
-<li><strong>Click a place.</strong> See its growth, whether an ADU pays off, the rent it would need, the most it could cost to build, and the highest loan rate that still works.</li>
-<li><strong>Use the table.</strong> Sort and search every county and town, click a row to zoom there, or download it as a CSV.</li>
+<li>Pick a layer: Pays Off, ADU Rules, Lots with Room, Jobs (with a switch for after 2019 vs before), People, Homes, Rent, Towns by Year and ADUs by 2031</li>
+<li>Change the settings for that layer in the left panel (ADU size, build cost, loan rate, rules, years)</li>
+<li>Compare today’s town rules with a rule like HB 2186 or SB 1346, or map only what the bill adds</li>
+<li>Play Towns by Year from 2010 to 2025, for people or new homes permitted</li>
+<li>Click a place to see its growth, whether an ADU pays off, the rent it needs, the most it could cost and the highest loan rate that works</li>
+<li>Sort and search every county and town, zoom to a row or download a CSV</li>
 </ul>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
@@ -238,7 +238,7 @@ ul.task-list li input[type="checkbox"] {
 </section>
 <section id="notebook-charts" class="level2 page-columns page-full">
 <h2 class="anchored" data-anchor-id="notebook-charts">Notebook charts</h2>
-<p>Each notebook has interactive charts made with Altair, with menus, brushing and clickable legends. The maps are made with folium. They are shown live on the <a href="./analysis.html">Analysis</a> page. One more is below: the linked tract explorer. Pick a county on the map and the charts filter to it.</p>
+<p>The notebook charts use Altair, with menus, brushing and clickable legends. The maps use folium. They are live on the <a href="./analysis.html">Analysis</a> page. One more is below. Pick a county on the map and the charts filter to it.</p>
 <div class="column-screen-inset">
 <iframe class="viz" src="viz/linked_view.html" height="870" loading="lazy" title="Linked tract explorer">
 </iframe>
@@ -250,20 +250,20 @@ Interactive. Click a county to filter. Drag on the scatter to select tracts.
 <section id="design-choices" class="level2">
 <h2 class="anchored" data-anchor-id="design-choices">Design choices</h2>
 <ul>
-<li><strong>Color with a meaning.</strong> Amounts use steps of one hue, dark teal for the most. Growth uses red for loss and green for gain, split at zero. Trend groups get their own distinct colors in the notebook. Places with no data are grey.</li>
-<li><strong>Plain labels.</strong> “Pays off”, “Close” and “Does not pay” instead of model terms. Each legend says what the colors mean.</li>
-<li><strong>Ranges, not single numbers.</strong> Every ADU count shows a low and high. The bills are always labeled as bills, not law.</li>
-<li><strong>Phones too.</strong> The map works on a phone, with the panels as a sheet that slides up.</li>
+<li>Amounts use steps of one color, dark teal for the most. Growth is red for loss and green for gain. No data is grey.</li>
+<li>Plain labels like “Pays off”, “Close” and “Does not pay”</li>
+<li>Every ADU count shows a low and high. The bills are always called bills, not law.</li>
+<li>The map works on a phone</li>
 </ul>
 </section>
 <section id="how-the-website-is-built" class="level2">
 <h2 class="anchored" data-anchor-id="how-the-website-is-built">How the website is built</h2>
 <ol type="1">
 <li>The notebooks write clean tables to the data drive.</li>
-<li><code>web/build_data.py</code> joins them to boundaries and writes small GeoJSON files for the map.</li>
-<li>The React site reads those files. MapLibre draws them, and the colors change in the browser when you switch a layer, a year or a rule.</li>
-<li>The notebooks are rendered to HTML (<code>web/render_notebooks.py</code>), and this write-up is rendered with Quarto.</li>
-<li>The site is published on GitHub Pages and Vercel from the same build.</li>
+<li><code>web/build_data.py</code> joins them to boundaries and writes small GeoJSON files.</li>
+<li>The React site reads them. MapLibre draws them and recolors in the browser when you switch a layer, year or rule.</li>
+<li><code>web/render_notebooks.py</code> renders the notebooks. This site is rendered with Quarto.</li>
+<li>The same build goes to GitHub Pages and Vercel.</li>
 </ol>
 
 

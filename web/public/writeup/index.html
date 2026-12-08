@@ -167,17 +167,18 @@ ul.task-list li input[type="checkbox"] {
 </div>
 <section id="why-this-project" class="level2">
 <h2 class="anchored" data-anchor-id="why-this-project">Why this project</h2>
-<p>House Bill 2186 would have allowed one accessory dwelling unit (ADU) on every home lot in Pennsylvania. An ADU is a small second home on a house lot, like a backyard cottage or a unit over the garage. The bill covered every town with zoning, Philadelphia and Pittsburgh included. A Senate bill, SB 1346, would have done the same outside the two big cities. HB 2186 passed the House 139 to 62 on June 1, 2026. The Senate never voted on it. It is not law. SB 1346 cleared a Senate committee 10 to 1 on July 12, 2026 and was laid on the table on Nov 17, 2026. It is not law. So this project models a statewide by-right rule like HB 2186, and one like SB 1346.</p>
-<p>But legal does not mean built. Philadelphia has allowed ADUs in parts of the city since 2012, and only about 10 have been built legally. An ADU gets built where three things line up:</p>
+<p>An ADU (accessory dwelling unit) is a small second home on a house lot, like a backyard cottage or a unit over the garage. House Bill 2186 would allow one ADU on every home lot in Pennsylvania, Philadelphia and Pittsburgh included. SB 1346 would do the same outside the two big cities.</p>
+<p>HB 2186 passed the House 139 to 62 on June 1, 2026. The Senate never voted on it. SB 1346 cleared a Senate committee 10 to 1 on July 12, 2026 and was laid on the table on Nov 17, 2026. Neither is law. So this project models a statewide by-right rule like each bill.</p>
+<p>Legal does not mean built. Philadelphia has allowed ADUs in parts of the city since 2012, and only about 10 have been built legally. An ADU gets built where three things line up:</p>
 <ul>
-<li><strong>Demand.</strong> People and jobs are growing.</li>
-<li><strong>Payoff.</strong> The rent covers the cost to build.</li>
-<li><strong>Room.</strong> The yard has space for a unit.</li>
+<li>Demand: people and jobs are growing</li>
+<li>Payoff: the rent covers the cost to build</li>
+<li>Room: the yard has space for a unit</li>
 </ul>
 </section>
 <section id="the-question" class="level2">
 <h2 class="anchored" data-anchor-id="the-question">The question</h2>
-<p>If a rule like the bill came into force, where would ADUs actually get built? Four parts:</p>
+<p>If a rule like the bill passed, where would ADUs actually get built?</p>
 <ol type="1">
 <li>Where are people, homes, jobs and rents growing?</li>
 <li>Did that change after 2019?</li>
@@ -205,8 +206,8 @@ ul.task-list li input[type="checkbox"] {
 </div>
 </div>
 </section>
-<section id="pages-in-this-write-up" class="level2">
-<h2 class="anchored" data-anchor-id="pages-in-this-write-up">Pages in this write-up</h2>
+<section id="pages" class="level2">
+<h2 class="anchored" data-anchor-id="pages">Pages</h2>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -217,19 +218,19 @@ ul.task-list li input[type="checkbox"] {
 <tbody>
 <tr class="odd">
 <td><a href="./collection.html">1. Collection</a></td>
-<td>The eight sources, how each was collected, and how they were joined</td>
+<td>The eight sources and how they were joined</td>
 </tr>
 <tr class="even">
 <td><a href="./analysis.html">2. Analysis</a></td>
-<td>Trends, clustering, raster analysis, street networks, the payoff test and the machine learning model</td>
+<td>Trends, clustering, rasters, street networks, payoff and the ML model</td>
 </tr>
 <tr class="odd">
 <td><a href="./visualization.html">3. Visualization</a></td>
-<td>How the charts, maps, website and slides were built, with the interactive pieces</td>
+<td>Charts, maps, the website and the slides</td>
 </tr>
 <tr class="even">
 <td><a href="./results.html">4. Results</a></td>
-<td>What it found, the limits, and what would change the answer</td>
+<td>What it found and the limits</td>
 </tr>
 </tbody>
 </table>
@@ -245,7 +246,7 @@ ul.task-list li input[type="checkbox"] {
 </thead>
 <tbody>
 <tr class="odd">
-<td>Data from an API, not just downloads</td>
+<td>Data from an API</td>
 <td>Census API in <code>get_data.py</code> (<a href="./collection.html">Collection</a>)</td>
 </tr>
 <tr class="even">
@@ -254,7 +255,7 @@ ul.task-list li input[type="checkbox"] {
 </tr>
 <tr class="odd">
 <td>Complex geospatial operations</td>
-<td>Block crosswalk from 2010 to 2020 tracts, blocks summed to tracts, zonal statistics, spatial joins to towns</td>
+<td>2010 to 2020 tract crosswalk, blocks summed to tracts, zonal statistics, spatial joins to towns</td>
 </tr>
 <tr class="even">
 <td>Street networks with OSMnx</td>
@@ -262,7 +263,7 @@ ul.task-list li input[type="checkbox"] {
 </tr>
 <tr class="odd">
 <td>Clustering with scikit-learn</td>
-<td>K-means against a Gaussian mixture and Ward (<a href="./analysis.html#clustering">Analysis, step 2</a>)</td>
+<td>K-means vs Gaussian mixture and Ward (<a href="./analysis.html#clustering">Analysis, step 2</a>)</td>
 </tr>
 <tr class="even">
 <td>Raster analysis</td>
@@ -270,11 +271,11 @@ ul.task-list li input[type="checkbox"] {
 </tr>
 <tr class="odd">
 <td>Machine learning with scikit-learn</td>
-<td>Gradient boosting with spatial cross-validation and GridSearchCV (<a href="./analysis.html#machine-learning">Analysis, step 6</a>)</td>
+<td>Gradient boosting, spatial cross-validation, GridSearchCV (<a href="./analysis.html#machine-learning">Analysis, step 6</a>)</td>
 </tr>
 <tr class="even">
 <td>Interactive visualizations</td>
-<td>Altair charts with menus, brushing and legend picks, folium maps, and the web map (<a href="./visualization.html">Visualization</a>)</td>
+<td>Altair charts, folium maps and the web map (<a href="./visualization.html">Visualization</a>)</td>
 </tr>
 </tbody>
 </table>

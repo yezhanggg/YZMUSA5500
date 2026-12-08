@@ -3,7 +3,7 @@ title: "1. Data Collection"
 subtitle: "Eight public sources, one script, one common unit"
 ---
 
-All data is free and public. One script, `get_data.py`, downloads everything. Raw files go to `data/raw/`. Clean tables go to `data/processed/`. Large files are not committed to GitHub.
+All data is free and public. One script, `get_data.py`, downloads all of it. Raw files go to `data/raw/` and clean tables to `data/processed/`. Large files are not on GitHub.
 
 ```bash
 python get_data.py
@@ -11,7 +11,7 @@ python get_data.py
 
 ## Sources
 
-| Data | Source | How it is collected | Years | Level |
+| Data | Source | How | Years | Level |
 |---|---|---|---|---|
 | Population, rent, home value, income, renters | ACS 5-year | **Census API** (free key) | 2010-14, 2015-19, 2020-24 | Tract |
 | Housing units | Decennial Census | **Census API** | 2010, 2020 | Tract |
@@ -25,11 +25,11 @@ python get_data.py
 | Boundaries and crosswalk | Census TIGER | Script download | 2010, 2020 | All |
 | Rent for a 1 bedroom | HUD Small Area Fair Market Rents | Feature service | FY2026 | ZIP |
 
-Town ADU rules come from each town's zoning code, read by hand into rule files with the section cited.
+Town ADU rules were read by hand from each town's zoning code, with the section cited.
 
 ## The Census API
 
-The ACS tables come from the Census API, one request per 5-year window. This is the core of the download:
+The ACS tables come from the Census API, one request per 5-year window:
 
 ```python
 r = requests.get(
@@ -48,18 +48,18 @@ df["GEOID"] = df.state + df.county + df.tract
 df[num] = df[num].mask(df[num] < 0)   # Census uses -666666666 for "no data"
 ```
 
-The land cover rasters come from a web map service in 60 km tiles, which are then put together into one statewide mosaic per year.
+The land cover rasters come in 60 km tiles and are joined into one statewide mosaic per year.
 
 ## Putting it all on one map
 
-The sources come at different levels and years. Everything is moved to **2020 census tracts**:
+The sources come at different levels and years. Everything is moved to 2020 census tracts.
 
-- **Tracts changed in 2020.** The 2010-14 and 2015-19 ACS use 2010 tracts. They are moved to 2020 tracts with the Census block crosswalk, splitting by land area.
-- **Jobs** come by block and are summed to tracts.
-- **Permits and population by year** come by town. They stay at the town level and feed the town forecast.
-- **Dollars** are put in 2024 terms with CPI-U, so rents from different years compare fairly.
-- **Margins of error.** Each ACS change is checked against its 90% margin of error, so noise is not read as growth.
+- Old tracts: the 2010-14 and 2015-19 ACS use 2010 tracts. The Census block crosswalk moves them to 2020 tracts, split by land area.
+- Jobs come by block and are summed to tracts.
+- Permits and population by year stay at the town level and feed the town forecast.
+- Dollars are in 2024 terms (CPI-U), so rents from different years compare fairly.
+- Each ACS change is checked against its 90% margin of error, so noise is not read as growth.
 
 ![Most single-tract changes sit inside their margin of error](figures/01_moe.png){width=85%}
 
-The latest year differs by source: ACS 2020-24, population 2025, jobs 2024, permits 2025, migration 2022-23 and land cover 2025.
+Latest year by source: ACS 2020-24, population 2025, jobs 2024, permits 2025, migration 2022-23, land cover 2025.

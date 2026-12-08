@@ -470,7 +470,7 @@ function RunIt() {
     <div className="nb-doc">
       <section id={RUN_ID}>
         <h1>Run it yourself</h1>
-        <p>Every output above is as saved in the notebook. To run it again, clone the repository and run these lines from its folder.</p>
+        <p>The outputs above are saved from the last run. To run it yourself, clone the repo and run these lines.</p>
         <div className="cell">
           <div className="code-copy-outer-scaffold">
             <div className="sourceCode">

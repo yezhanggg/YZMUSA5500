@@ -14,17 +14,19 @@ toc: false
 
 ## Why this project
 
-House Bill 2186 would have allowed one accessory dwelling unit (ADU) on every home lot in Pennsylvania. An ADU is a small second home on a house lot, like a backyard cottage or a unit over the garage. The bill covered every town with zoning, Philadelphia and Pittsburgh included. A Senate bill, SB 1346, would have done the same outside the two big cities. HB 2186 passed the House 139 to 62 on June 1, 2026. The Senate never voted on it. It is not law. SB 1346 cleared a Senate committee 10 to 1 on July 12, 2026 and was laid on the table on Nov 17, 2026. It is not law. So this project models a statewide by-right rule like HB 2186, and one like SB 1346.
+An ADU (accessory dwelling unit) is a small second home on a house lot, like a backyard cottage or a unit over the garage. House Bill 2186 would allow one ADU on every home lot in Pennsylvania, Philadelphia and Pittsburgh included. SB 1346 would do the same outside the two big cities.
 
-But legal does not mean built. Philadelphia has allowed ADUs in parts of the city since 2012, and only about 10 have been built legally. An ADU gets built where three things line up:
+HB 2186 passed the House 139 to 62 on June 1, 2026. The Senate never voted on it. SB 1346 cleared a Senate committee 10 to 1 on July 12, 2026 and was laid on the table on Nov 17, 2026. Neither is law. So this project models a statewide by-right rule like each bill.
 
-- **Demand.** People and jobs are growing.
-- **Payoff.** The rent covers the cost to build.
-- **Room.** The yard has space for a unit.
+Legal does not mean built. Philadelphia has allowed ADUs in parts of the city since 2012, and only about 10 have been built legally. An ADU gets built where three things line up:
+
+- Demand: people and jobs are growing
+- Payoff: the rent covers the cost to build
+- Room: the yard has space for a unit
 
 ## The question
 
-If a rule like the bill came into force, where would ADUs actually get built? Four parts:
+If a rule like the bill passed, where would ADUs actually get built?
 
 1. Where are people, homes, jobs and rents growing?
 2. Did that change after 2019?
@@ -43,24 +45,24 @@ flowchart LR
   D --> E["Results<br/>ADUs by 2031,<br/>today vs the bill"]
 ```
 
-## Pages in this write-up
+## Pages
 
 | Page | What it covers |
 |---|---|
-| [1. Collection](collection.qmd) | The eight sources, how each was collected, and how they were joined |
-| [2. Analysis](analysis.qmd) | Trends, clustering, raster analysis, street networks, the payoff test and the machine learning model |
-| [3. Visualization](visualization.qmd) | How the charts, maps, website and slides were built, with the interactive pieces |
-| [4. Results](results.qmd) | What it found, the limits, and what would change the answer |
+| [1. Collection](collection.qmd) | The eight sources and how they were joined |
+| [2. Analysis](analysis.qmd) | Trends, clustering, rasters, street networks, payoff and the ML model |
+| [3. Visualization](visualization.qmd) | Charts, maps, the website and the slides |
+| [4. Results](results.qmd) | What it found and the limits |
 
 ## Course requirements
 
 | Requirement | Where |
 |---|---|
-| Data from an API, not just downloads | Census API in `get_data.py` ([Collection](collection.qmd)) |
+| Data from an API | Census API in `get_data.py` ([Collection](collection.qmd)) |
 | Three or more sources | Eight: ACS, decennial census, LODES jobs, permits, IRS migration, Freddie Mac rates, NLCD rasters, OpenStreetMap |
-| Complex geospatial operations | Block crosswalk from 2010 to 2020 tracts, blocks summed to tracts, zonal statistics, spatial joins to towns |
+| Complex geospatial operations | 2010 to 2020 tract crosswalk, blocks summed to tracts, zonal statistics, spatial joins to towns |
 | Street networks with OSMnx | Jobs within 30 minutes ([Analysis, step 4](analysis.qmd#street-network)) |
-| Clustering with scikit-learn | K-means against a Gaussian mixture and Ward ([Analysis, step 2](analysis.qmd#clustering)) |
+| Clustering with scikit-learn | K-means vs Gaussian mixture and Ward ([Analysis, step 2](analysis.qmd#clustering)) |
 | Raster analysis | rasterio and rasterstats on NLCD land cover ([Analysis, step 3](analysis.qmd#raster-analysis)) |
-| Machine learning with scikit-learn | Gradient boosting with spatial cross-validation and GridSearchCV ([Analysis, step 6](analysis.qmd#machine-learning)) |
-| Interactive visualizations | Altair charts with menus, brushing and legend picks, folium maps, and the web map ([Visualization](visualization.qmd)) |
+| Machine learning with scikit-learn | Gradient boosting, spatial cross-validation, GridSearchCV ([Analysis, step 6](analysis.qmd#machine-learning)) |
+| Interactive visualizations | Altair charts, folium maps and the web map ([Visualization](visualization.qmd)) |

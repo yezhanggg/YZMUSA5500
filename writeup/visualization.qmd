@@ -3,28 +3,28 @@ title: "3. Visualization"
 subtitle: "From notebook charts to a map anyone can use"
 ---
 
-The results are shown in four ways. Each one is built for a different reader.
+The results are shown in a few ways, each for a different reader.
 
-| Where | Built with | For whom |
+| Where | Built with | For |
 |---|---|---|
 | Static figures | matplotlib and GeoPandas (`docs/figures`, and plain versions for the slides from `web/build_slide_figs.py`) | The write-up and the slides |
 | Notebook charts and maps | Altair and folium (GeoPandas `.explore()`) | Anyone checking the method |
 | The web map (the tool) | React, MapLibre GL and GeoJSON from `web/build_data.py` | Planners, homeowners, the public |
-| The slides | The same website, as a 15-slide deck: purpose, data, the five steps and the results | The class presentation |
-| The home page | A map of every tract, with random tracts lighting up (`web/build_home_map.py`) | Anyone landing on the site |
+| The slides | The same website, as a 15-slide deck | The class talk |
+| The home page | A map of every tract (`web/build_home_map.py`) | Anyone landing on the site |
 
 ## The tool
 
-The main output is an interactive map of every tract, town and county in Pennsylvania. It lives on the main site: [open the tool](../index.html#/map).
+The main output is an interactive map of every tract, town and county in Pennsylvania: [open the tool](../index.html#/map).
 
-What you can do on the map:
+On the map you can:
 
-- **Pick a layer.** Pays Off comes first, then ADU Rules and Lots with Room. Then the growth layers: Jobs (a switch shows the job growth shift, after 2019 against before), People, Homes, Rent and Towns by Year. Last, ADUs by 2031. The trend groups and the tracts over time stay in the notebook.
-- **Change the settings.** The settings for the layer that is on sit right under it in the left panel: the ADU, build cost and loan rate for Pays Off, the rules, the years. The legend sits at the bottom right and only explains the colors.
-- **Switch the rules.** Compare today's town rules with a statewide rule like HB 2186 or SB 1346, and map only what the bill adds.
-- **Play the years.** The Towns by Year layer steps from 2010 to 2025 with a Play button, for people or for new homes permitted.
-- **Click a place.** See its growth, whether an ADU pays off, the rent it would need, the most it could cost to build, and the highest loan rate that still works.
-- **Use the table.** Sort and search every county and town, click a row to zoom there, or download it as a CSV.
+- Pick a layer: Pays Off, ADU Rules, Lots with Room, Jobs (with a switch for after 2019 vs before), People, Homes, Rent, Towns by Year and ADUs by 2031
+- Change the settings for that layer in the left panel (ADU size, build cost, loan rate, rules, years)
+- Compare today's town rules with a rule like HB 2186 or SB 1346, or map only what the bill adds
+- Play Towns by Year from 2010 to 2025, for people or new homes permitted
+- Click a place to see its growth, whether an ADU pays off, the rent it needs, the most it could cost and the highest loan rate that works
+- Sort and search every county and town, zoom to a row or download a CSV
 
 ![Towns by Year: population change, with Play](figures/site_yearly.png)
 
@@ -32,7 +32,7 @@ What you can do on the map:
 
 ## Notebook charts
 
-Each notebook has interactive charts made with Altair, with menus, brushing and clickable legends. The maps are made with folium. They are shown live on the [Analysis](analysis.qmd) page. One more is below: the linked tract explorer. Pick a county on the map and the charts filter to it.
+The notebook charts use Altair, with menus, brushing and clickable legends. The maps use folium. They are live on the [Analysis](analysis.qmd) page. One more is below. Pick a county on the map and the charts filter to it.
 
 ::: {.column-screen-inset}
 <iframe class="viz" src="viz/linked_view.html" height="870" loading="lazy" title="Linked tract explorer"></iframe>
@@ -41,15 +41,15 @@ Each notebook has interactive charts made with Altair, with menus, brushing and 
 
 ## Design choices
 
-- **Color with a meaning.** Amounts use steps of one hue, dark teal for the most. Growth uses red for loss and green for gain, split at zero. Trend groups get their own distinct colors in the notebook. Places with no data are grey.
-- **Plain labels.** "Pays off", "Close" and "Does not pay" instead of model terms. Each legend says what the colors mean.
-- **Ranges, not single numbers.** Every ADU count shows a low and high. The bills are always labeled as bills, not law.
-- **Phones too.** The map works on a phone, with the panels as a sheet that slides up.
+- Amounts use steps of one color, dark teal for the most. Growth is red for loss and green for gain. No data is grey.
+- Plain labels like "Pays off", "Close" and "Does not pay"
+- Every ADU count shows a low and high. The bills are always called bills, not law.
+- The map works on a phone
 
 ## How the website is built
 
 1. The notebooks write clean tables to the data drive.
-2. `web/build_data.py` joins them to boundaries and writes small GeoJSON files for the map.
-3. The React site reads those files. MapLibre draws them, and the colors change in the browser when you switch a layer, a year or a rule.
-4. The notebooks are rendered to HTML (`web/render_notebooks.py`), and this write-up is rendered with Quarto.
-5. The site is published on GitHub Pages and Vercel from the same build.
+2. `web/build_data.py` joins them to boundaries and writes small GeoJSON files.
+3. The React site reads them. MapLibre draws them and recolors in the browser when you switch a layer, year or rule.
+4. `web/render_notebooks.py` renders the notebooks. This site is rendered with Quarto.
+5. The same build goes to GitHub Pages and Vercel.

@@ -3,17 +3,17 @@ title: "2. Analysis"
 subtitle: "Six steps, in four notebooks"
 ---
 
-The four notebooks run in order. The logic of each step is a tested Python module in `pipeline/tract/`. The charts and maps in frames below are live. They are the same outputs the notebooks show.
+The four notebooks run in order. The logic lives in tested modules in `pipeline/tract/`. The charts below are the same live outputs the notebooks show.
 
 ## 1. Trends {#trends}
 
-*Notebook 01.* Growth before 2019 is compared with growth after 2019 for people, homes, jobs and rent.
+*Notebook 01.* Growth before and after 2019, for people, homes, jobs and rent.
 
-- Statewide, **job growth fell** from 0.95% a year to 0.31%.
-- **Real rent growth fell** from 0.76% a year to 0.41%.
-- Housing held near 0.4% a year.
-- Population seems to speed up (0.05% to 0.35%), but part of that comes from the new population base of the 2020-24 ACS.
-- About 69% to 85% of single-tract changes are inside their margin of error. Statewide totals and group medians are firm. One tract alone is not.
+- Job growth fell from 0.95% a year to 0.31%
+- Real rent growth fell from 0.76% to 0.41%
+- Housing held near 0.4% a year
+- Population seems to speed up (0.05% to 0.35%), but part of that is the new population base in the 2020-24 ACS
+- 69% to 85% of single-tract changes are inside their margin of error. Statewide totals are firm. One tract alone is not.
 
 <iframe class="viz" src="viz/growth_scatter.html" height="560" loading="lazy" title="Growth before and after 2019"></iframe>
 <p class="viz-note">Interactive. Pick a measure from the menu. Drag a box on the scatter to filter the histogram. Each dot is a tract.</p>
@@ -24,11 +24,11 @@ The four notebooks run in order. The logic of each step is a tested Python modul
 
 *Notebook 02.* Tracts are grouped by how they changed, with scikit-learn.
 
-- Six yearly growth rates are standardized and clustered.
-- k from 2 to 10 is scored by silhouette, Davies-Bouldin, the gap statistic and stability across seeds and subsamples (adjusted Rand index).
-- K-means is compared with a Gaussian mixture and Ward clustering.
+- Six yearly growth rates, standardized
+- k from 2 to 10, scored by silhouette, Davies-Bouldin, the gap statistic and stability (adjusted Rand index)
+- K-means vs a Gaussian mixture and Ward
 
-Silhouette stays between 0.11 and 0.14 for every k, so the groups overlap a lot. K-means with **k = 7** is the stable choice (ARI 0.95 across seeds). The three methods agree poorly with each other (ARI 0.16 to 0.24). The groups describe a smooth spread of growth paths. They are a description, not a finding. One group matters for ADUs: 478 tracts where real rent fell before 2019 and then rose 4.8% a year.
+Silhouette stays between 0.11 and 0.14 for every k, so the groups overlap a lot. K-means with k = 7 is the stable choice (ARI 0.95 across seeds). The three methods agree poorly (ARI 0.16 to 0.24). So the groups are a summary, not a finding. One group matters for ADUs: 478 tracts where real rent fell before 2019 and then rose 4.8% a year.
 
 <iframe class="viz" src="viz/k_scores.html" height="400" loading="lazy" title="Scores for each k"></iframe>
 <p class="viz-note">Interactive. Pick a score from the menu to compare k from 2 to 10.</p>
@@ -40,7 +40,7 @@ Silhouette stays between 0.11 and 0.14 for every k, so the groups overlap a lot.
 
 ## 3. Raster analysis {#raster-analysis}
 
-*Notebook 03.* The NLCD land cover rasters (30 m pixels) give the developed share of every tract by zonal statistics (rasterio and rasterstats).
+*Notebook 03.* Zonal statistics on the NLCD rasters (30 m pixels) give the developed share of every tract, with rasterio and rasterstats.
 
 | Year | Developed km² | Share of PA land |
 |---|---|---|
@@ -48,22 +48,22 @@ Silhouette stays between 0.11 and 0.14 for every k, so the groups overlap a lot.
 | 2019 | 17,374 | 14.97% |
 | 2025 | 17,812 | 15.34% |
 
-Pennsylvania added about 1,070 km² of developed land from 2010 to 2025. 72% of tracts gained some, but the median tract changed only 0.4 points. Most change is in a few tracts at the edge of the suburbs.
+Pennsylvania added about 1,070 km² of developed land from 2010 to 2025. 72% of tracts gained some, but the median tract changed only 0.4 points. Most change is at the edge of the suburbs.
 
 ![The pixels behind the numbers: developed land around the fastest changing tract, read with a rasterio window](figures/03_raster_window.png)
 
 <iframe class="viz" src="viz/raster_overlay.html" height="520" loading="lazy" title="New developed land on a web map"></iframe>
-<p class="viz-note">Interactive. The new developed pixels, reprojected to web map coordinates and laid over the streets. Zoom and pan.</p>
+<p class="viz-note">Interactive. New developed pixels over the streets. Zoom and pan.</p>
 
 ## 4. Street network {#street-network}
 
-*Notebook 03.* OSMnx builds the street networks of Philadelphia, Pittsburgh and Harrisburg. Each tract counts the jobs (LODES 2024) it can reach within 30 minutes by car.
+*Notebook 03.* OSMnx builds the street networks of Philadelphia, Pittsburgh and Harrisburg. Each tract counts the jobs (LODES 2024) it can reach in 30 minutes by car.
 
-- The median Philadelphia tract reaches about 1.4 million jobs, 90% of the jobs in the network area.
-- Center City and North Philadelphia reach the most. The far south and far northeast reach the least.
-- The median Pittsburgh tract reaches about 718,000 jobs (75% of its area). The median Harrisburg tract reaches about 365,000 (77%).
-- The public OpenStreetMap servers timed out on Nov 10 and Nov 26, 2026. A mirror answered on Nov 29, so Harrisburg and Pittsburgh were added then.
-- Job access covers 924 of 3,445 tracts, so it is shown as context and not used in the model.
+- Philadelphia: the median tract reaches about 1.4 million jobs (90% of the network area). Center City and North Philadelphia reach the most, the far south and far northeast the least.
+- Pittsburgh: about 718,000 (75%)
+- Harrisburg: about 365,000 (77%)
+- Harrisburg and Pittsburgh were added Nov 29, 2026, after the OpenStreetMap servers timed out on Nov 10 and Nov 26
+- This covers 924 of 3,445 tracts, so it is context only and not in the model.
 
 <iframe class="viz" src="viz/job_access_map.html" height="520" loading="lazy" title="Jobs within 30 minutes"></iframe>
 <p class="viz-note">Interactive. Hover a tract to see the jobs it reaches within 30 minutes.</p>
@@ -72,25 +72,25 @@ Pennsylvania added about 1,070 km² of developed land from 2010 to 2025. 72% of 
 
 *Notebook 04.* Does the rent cover the cost to build?
 
-- A 600 sq ft 1-bedroom unit costs $175, $250 or $300 per sq ft, plus 15% soft costs.
-- All of it is borrowed for 30 years at 6.53%, the 2026 average.
-- 30% of the rent goes to vacancy, repairs, tax and insurance.
-- At $250 per sq ft the unit needs **$1,562 a month** in rent.
+- 600 sq ft 1-bedroom at $175, $250 or $300 per sq ft, plus 15% soft costs
+- All borrowed for 30 years at 6.53%, the 2026 average
+- 30% of rent goes to vacancy, repairs, tax and insurance
+- At $250 per sq ft the unit needs $1,562 a month in rent
 
 <iframe class="viz" src="viz/payoff_sensitivity.html" height="420" loading="lazy" title="Payoff sensitivity"></iframe>
-<p class="viz-note">Interactive. Pick a loan rate from the menu. A 10% change in cost or in rent moves the result by the same amount. Cost is the least certain input, so it moves the answer most in the tests here.</p>
+<p class="viz-note">Interactive. Pick a loan rate from the menu. A 10% change in cost or rent moves the result the same amount. Cost is the least certain input, so it moves the answer most.</p>
 
 ## 6. Machine learning {#machine-learning}
 
 *Notebook 04.* A model predicts housing growth from 2010 to 2020 by tract, from 2010 features only.
 
-- **Models.** A baseline, ridge, a random forest and gradient boosting, all in scikit-learn.
-- **Honest validation.** Whole counties are held out (GroupKFold), and so are 40 km grid blocks, so the model is never scored on its neighbors.
-- **Tuning.** GridSearchCV inside a Pipeline, with counties held out. It changed the error by less than 0.001.
-- **Backtest.** Trained on the past and scored five years ahead.
-- **Intervals.** 90% conformal intervals for each tract.
+- Models: a baseline, ridge, random forest and gradient boosting (scikit-learn)
+- Validation: whole counties held out (GroupKFold), and 40 km grid blocks, so a tract is never scored on its neighbors
+- Tuning: GridSearchCV in a Pipeline, counties held out. It changed the error by less than 0.001.
+- Backtest: trained on the past, scored five years ahead
+- 90% conformal intervals for each tract
 
-Gradient boosting wins with counties held out. Its error is about 14% lower (MAE) than a constant guess (0.092 against 0.107 log points). Its R² is 0.20, against about 0 for the constant guess. It was picked over the random forest named in the proposal (MAE 0.100).
+Gradient boosting wins. Its MAE is about 14% lower than a constant guess (0.092 vs 0.107 log points). Its R² is 0.20, vs about 0 for the constant guess. It beat the random forest from the proposal (MAE 0.100).
 
 ```python
 search = GridSearchCV(
@@ -107,18 +107,18 @@ search.fit(X, y, groups=county)
 
 ![What drives predicted growth](figures/04_importance_pdp.png)
 
-Five years ahead, the backtest explains only about 2% of the spread. That turned out to be a problem with the target, not the model.
+Five years ahead, the backtest explains only about 2% of the spread. The problem turned out to be the target, not the model.
 
 ### The building permit model
 
-The growth model's backtest target was the ACS change in homes from 2015-19 to 2020-24. 89% of its variance is the Census correcting its estimates to the 2020 count, not new homes. No model can predict that. Building permits are real counts, filed by every town every year. So a second model predicts homes permitted per 1,000 existing homes a year over the next 5 years.
+The backtest target was the ACS change in homes from 2015-19 to 2020-24. 89% of its variance is the Census correcting to the 2020 count, not new homes. No model can predict that. Building permits are real counts from every town every year. So a second model predicts homes permitted per 1,000 existing homes a year over the next 5 years.
 
-- **Honest design.** Train on 2014 (permits 2015-19). Test once on 2019 (permits 2020-24). Variables only use years up to the base year.
-- **30 trials.** 6 variable sets (the old variables, ACS, past permits, momentum, place) x 5 models (ridge, random forest, two gradient boosting set-ups, their average).
-- **Picked on the training years only**, by county-held-out CV. The test plays no part in the choice.
-- **Baseline to beat.** Each town keeps its last 5-year permit rate.
+- Train on 2014 (permits 2015-19). Test once on 2019 (permits 2020-24). Variables only use years up to the base year.
+- 30 trials: 6 variable sets (old variables, ACS, past permits, momentum, place) x 5 models (ridge, random forest, two gradient boosting set-ups, their average)
+- Picked on the training years only, by county-held-out CV. The test plays no part.
+- Baseline: each town keeps its last 5-year permit rate
 
-The rule picks a random forest on 10 permit and place variables. On the forward test by town (1,784 towns) its R² is 0.49 (Spearman 0.70). Past permits alone score 0.44, the old variables 0.34. It holds across seeds, without 2021 (0.47), on 2021-25 (0.45) and in a town bootstrap (0.44 to 0.52). Most of its skill is past permits: places that built keep building.
+The pick is a random forest on 10 permit and place variables. On the forward test (1,784 towns) its R² is 0.49 (Spearman 0.70). Past permits alone score 0.44, the old variables 0.34. It holds without 2021 (0.47), on 2021-25 (0.45) and in a town bootstrap (0.44 to 0.52). Most of the skill is past permits. Places that built keep building.
 
 ```python
 def pick(trials):
@@ -138,6 +138,6 @@ def pick(trials):
 
 > an ADU permit rate × people, spread by the permit model's new homes × payoff × lots with room × the town's rule
 
-The permit rate is 26 per 100,000 people a year at full pace (12 to 53), from Pew's 2025 rate for big cities with permissive ADU rules outside California and California's statewide record. What a bill adds starts slowly: 25% of the full pace in 2027, rising to 85% in 2031, as in California and Seattle.
+The permit rate is 26 per 100,000 people a year at full pace (12 to 53). It comes from Pew's 2025 rate for big cities with permissive ADU rules outside California, and California's statewide record. What a bill adds starts slowly: 25% of full pace in 2027, up to 85% in 2031, as in California and Seattle.
 
-Each factor has a low, mid and high value. The town's rule changes between today and the bill. The result is a range for every town and county. The total is scenario arithmetic, mostly set by these settings. The analysis mainly decides where the ADUs go. See [Results](results.qmd).
+Each factor has a low, mid and high value, so every town and county gets a range. The settings mostly set the total. The analysis decides where. See [Results](results.qmd).

@@ -23,7 +23,7 @@ PARTS = [
 
 INTRO = """# ADUs in Pennsylvania: the analysis
 
-One notebook, four parts, run top to bottom. The logic lives in `pipeline/tract/` and `shared/`. The notebook loads, calls and shows.
+One notebook in four parts. Run it top to bottom. The code is in `pipeline/tract/` and `shared/`. The notebook just loads it and shows the results.
 
 1. Trends: growth before and after 2019
 2. Trend groups: K-means on the growth rates
